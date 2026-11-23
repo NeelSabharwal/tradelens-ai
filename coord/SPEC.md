@@ -1,0 +1,229 @@
+# SPEC — TradeLens AI (v1: a cited research assistant for historical BTC/ETH hourly trading patterns)
+
+Status: approved for v1 planning · Written 23 Nov 2026 in the Claude app · Owner: human (see CLAUDE.md)
+
+Course: AIDAMS Business Data Science group project (Prof. Hassan Amraoui). Brief: `Group_Project_Brief.pdf` (summarised in `docs/research/01_scope_requirements_proposal_deltas.md` §1). Research behind every choice below: `docs/research/` (doc 01–05). Final submission **Tue 15 Dec 2026** (confirm, see §11); **submission-ready target Sun 13 Dec**.
+
+---
+
+## 1. Goal
+
+Retail traders and students ask questions like "does momentum still work on BTC?" or "how do I test mean reversion without look-ahead bias?" and get either hype or unsourced answers. TradeLens answers from **cited, licensed sources** plus **numbers computed by a deterministic Python pipeline** on Binance BTCUSDT/ETHUSDT hourly data, and **refuses** forecasts, advice and questions its sources can't answer.
+
+The project exists to pass the brief with a good grade. The brief's grading rule is the design rule: *"A modest assistant that works on my inputs, is measured honestly and whose failures you understand gets a good grade."*
+
+v1 must prove, measured on held-out data and reported honestly (targets fixed now, never moved after seeing test results):
+1. **RAG**: on 26 test questions (19 answerable, 7 unanswerable): retrieval Hit@4 ≥ 16/19, correct refusals ≥ 6/7, false refusals ≤ 2/19, ≥ 70 % of answers graded correct, **0 invented numbers**, 100 % valid citations.
+2. **Fine-tuning**: a fine-tuned DistilBERT 6-class intent classifier beats every baseline (majority, keywords, TF-IDF+LR, frozen base model, plain-prompt Qwen) on macro-F1 on a hand-written hard set, with `out_of_scope` recall ≥ 0.90.
+3. **Quant**: three patterns and K-Means regimes evaluated once on the 2025 test split, after costs, against buy-and-hold, flat and random-timing baselines, with no look-ahead.
+4. **Demo**: a public Gradio app (a Hugging Face Space if the hosting decision in §11 allows it) that answers the professor's own inputs, including one with no answer in the data, and keeps answering (extractive mode) when no LLM is available.
+
+A missed target is reported as missed, with the reason. That is an acceptable outcome; a hidden miss is not.
+
+## 2. Users and roles
+
+| Role | Who | Can do |
+|---|---|---|
+| Visitor | The professor (logged out or logged in to HF), classmates | Ask questions in the Ask tab, browse precomputed pattern/regime results, read sources and limits. Nothing is stored about them. |
+| Owner | Atul (GitHub NeelSabharwal) | Approves spec, answers `coord/QUESTIONS.md`, says "freeze", writes or commissions the hard classifier set, grades RAG answers by hand, approves deployment and publishing, merges PRs, writes the report. |
+| Host (pending) | Decided by the professor's reply (§11.1). No teammate has a Hugging Face account older than 30 days (confirmed 23 Nov). | Whoever owns the hosting account creates the Space once and issues a token scoped to it. No code access needed. |
+| Agents | Claude Code (planner/reviewer) and Codex (implementer) | Everything in CLAUDE.md. Never deploy, publish, merge or run test-split evaluation without the owner. |
+
+The proposal lists four members (Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa). Atul builds everything; the task split in the proposal is not followed.
+
+## 3. Core flows
+
+**Visitor, Ask tab**
+1. Types a question (or clicks one of ~8 examples, including one forecast request and one unanswerable question).
+2. The classifier predicts one of 6 intents with a confidence.
+3. If `out_of_scope` with p ≥ 0.6 → fixed refusal message, no retrieval, no LLM call.
+4. Otherwise retrieve top-4 chunks (MiniLM + FAISS). If the best score < τ → "I couldn't find this in the TradeLens sources." with the scores shown.
+5. Otherwise attach the results card for the intent (pattern intents only) and call the LLM with the fixed prompt (doc 03 §5.6).
+6. Post-check citations; invalid citations removed; if none remain, or the GPU call fails, show the extractive answer (top 2 passages + card).
+7. Show: answer, mode badge (LLM / extractive / refused), intent + confidence, sources table (ID, title, source, licence, link, score), results card.
+
+**Visitor, Patterns & regimes tab**: pick asset, pattern, split → metrics table vs baselines, cost sensitivity, equity curve, regime PCA scatter, per-regime table. All read from precomputed files.
+
+**Visitor, About & limits tab**: data licence credit, source licences, "not investment advice", known failure modes, links to repo and report.
+
+**Owner, pipeline**: `make setup` → `make data` → `make test` → `make results` → `make corpus` → `make eval` → `make app`. `make all` runs data → results → corpus → eval on train/val. With `FREEZE=1` (only after the owner's "freeze"), `make results` and `make eval` also run the test split.
+
+**Owner, freeze and final evaluation**: owner answers the freeze question in `coord/QUESTIONS.md` → agents run the test evaluations exactly once → results land in `eval/results/` with config hash and commit → owner grades RAG answers by hand with the rubric → report tables generated from those files.
+
+## 4. Screens / interfaces
+
+- Gradio app, three tabs as in §3 (layout detail: doc 03 §7). English only. Footer on every tab: "Historical research only. Not investment advice. Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial."
+- CLI: thin scripts in `scripts/`, driven by a `Makefile`. No other interface.
+
+## 5. Tech choices and defaults
+
+Decided (Claude Code may change any of these that are reversible and log it in `coord/DECISIONS.md`):
+- Python 3.12, one `.venv`, `pyproject.toml` (or `requirements.txt`), pytest, ruff, GitHub Actions CI (tests + ruff on every PR). Layout per doc 03 §1.1: `src/tradelens/`, `scripts/`, `configs/config.yaml`, `data/`, `artifacts/`, `eval/`, `app/`, `notebooks/`, `tests/`, `notes/`.
+- All settings in `configs/config.yaml` (symbols, dates, splits, grids, costs, seeds, τ, k, model names). Seeds 42, 43, 44.
+- pandas, pyarrow, numpy, scikit-learn, statsmodels, matplotlib/plotly; sentence-transformers `all-MiniLM-L6-v2`; faiss-cpu `IndexFlatIP`; transformers + torch (CPU wheels locally); `Qwen/Qwen2.5-1.5B-Instruct` for generation on the Space, `Qwen/Qwen2.5-0.5B-Instruct` for local CPU dev; `distilbert-base-uncased` for the classifier; Gradio ≥ 4 and the `spaces` package.
+- **CPU-first, host-agnostic app.** The same `app/app.py` must run unchanged (a) locally on CPU, (b) on any HF Space type (CPU Basic or ZeroGPU), and (c) from Colab or a laptop with `share=True`. Nothing in the app may require a GPU.
+- **LLM backend is a setting** (`llm.backend` in config, overridable by the env var `TRADELENS_LLM_BACKEND`): `extractive` (no LLM; default in tests and CI), `cpu` (Qwen2.5-0.5B-Instruct on CPU; **default for the app**), `gpu` (Qwen2.5-1.5B-Instruct on `cuda`; optional). `auto` picks `gpu` only when CUDA is available, else `cpu`. The `spaces` package is an optional import: if it is installed and running on ZeroGPU, the generate call is wrapped in `@spaces.GPU(duration=30)`; otherwise it is a plain function. Every code path must work with `extractive`. Classifier, embeddings and FAISS always run on CPU.
+- **Launch modes**: `make app` (local, `127.0.0.1`), `make app-share` / `python app/app.py --share` (Gradio `share=True` public link from a laptop or Colab, fallback demo), and the Space entry point (same file). A Colab cell in `notebooks/demo_share.ipynb` clones the repo, installs `app/requirements.txt`, downloads the prepared artifacts and launches with `share=True`.
+- Heavy training (classifier fine-tune, offline LLM evaluation) runs in a notebook on free Colab or local CPU; the notebook calls the same `src/tradelens` code.
+- CI never downloads market data or models: tests use small fixtures in `tests/fixtures/`. Tests that need a model are marked `slow` and skipped in CI.
+- **Hosting assumption: local only until the owner approves deployment. Where the public demo lives is an open decision pending the professor's reply (§11.1).** Facts (doc 03 §8): new free HF accounts can't create Gradio Spaces on CPU Basic and only become ZeroGPU-eligible after 30 days (Atul's account: ~23 Dec, after the deadline); no teammate has an account older than 30 days. The build therefore assumes nothing about the host: the app is CPU-first and host-agnostic (above), and deployment is a GitHub Actions workflow that pushes `app/` + needed artifacts to whatever Space the decision yields, **manual-dispatch only until the owner approves**, with the token stored as a repo secret by the owner. Fallback demo if no Space is possible: the `share=True` link run live from Colab or the laptop.
+- The classifier model is published to a free public HF Hub model repo on Atul's account (`<hf-user>/tradelens-intent-distilbert`) — publishing needs the owner's OK; until then the app loads it from a local path.
+
+## 6. Data
+
+| Entity | Where | Key fields / rules |
+|---|---|---|
+| Hourly klines | `data/processed/klines_1h.parquet` (+ `DATA_LICENSE.md`); raw zips in `data/raw/` (git-ignored) | `symbol, open_time (ms UTC), open, high, low, close, volume, close_time, quote_asset_volume, number_of_trades, taker_buy_base, taker_buy_quote, missing, split`. BTCUSDT + ETHUSDT, 1h, 2020-12 → 2025-12 from `data.binance.vision` monthly spot files (doc 02 §A1–A2). µs timestamps from 2025 normalised to ms. Missing hours kept as rows with `missing=True`, never forward-filled into signals. |
+| Splits | `configs/config.yaml` | warm-up 2020-12; **train 2021-01-01 → 2023-12-31; val 2024; test 2025** (doc 02 §A3). Protected: changed only with owner approval. Optional "fresh check" 2026-01 → 2026-10 only if the owner asks. |
+| Features, signals, positions, backtests, event studies, regimes | `artifacts/` (parquet + JSON) | Every artifact records split, config hash, git commit, seed. |
+| Results cards | `artifacts/cards/TL-RESULTS-*.md` | Generated from tables only, by code. Each number carries split, period, cost assumption and baseline. |
+| RAG corpus | `data/corpus/{doc_id}.txt` + `manifest.csv` | The 40 documents in doc 02 §B2 with pinned versions (commit / revid / arXiv version), licence, URL, sha256. Plus project docs TL-METHOD, TL-DATA, TL-RESULTS-* (not counted toward 30). Link-only list (doc 02 §B4) is never shipped as full text. |
+| Chunks + index | `artifacts/chunks.parquet`, `artifacts/faiss.index` | Metadata per chunk per doc 03 §5.3; ~160 words, 30 overlap, title prepended. |
+| RAG question sets | `eval/rag_dev.yaml` (~15, owner writes, may be used freely), **`eval/rag_test.yaml`** (26, protected), `eval/rag_results_questions.yaml` (R1–R5) | Test set = doc 04 §1.2 copied verbatim. |
+| Intent dataset | `data/intents/{seeds,train,val,test}.csv`, **`data/intents/hard.csv`** (protected), `LABELING.md` | `text, label, group_id, source (seed/template/paraphrase/noise/hard_negative)`. 6 labels: `momentum_trend, mean_reversion, volatility_regime, volume_orderflow, backtest_methodology, out_of_scope`. Target 750 (6 × 125). Group split 70/15/15. |
+| Evaluation outputs | `eval/results/*.json`, `eval/grades/*.csv` | Raw model outputs kept, so grades can be re-checked. |
+| AI usage log | `notes/ai_log.md` | Every notable AI mistake or correction, dated (needed for the report). |
+
+**Must NOT collect or store:** any personal data, visitor questions or logs from the app, API keys or tokens in the repo, the full text of link-only or default-arXiv-licence papers, any data from sites that forbid scraping.
+
+## 7. Out of scope for v1
+
+- Live market data, any exchange API connection, order execution, live or paper trading.
+- Price forecasts, buy/sell/hold advice, portfolio advice.
+- Anything paid: HF PRO, paid inference, paid GPUs, paid hosting, Colab compute units, any service needing a card.
+- Order-book, aggTrades or tick data; futures/funding data; assets other than BTCUSDT and ETHUSDT.
+- LoRA or other fine-tuning of the LLM.
+- User accounts, saved history, analytics.
+- Optional extensions, only if M1–M6 are done by **Sun 6 Dec** and the owner says yes: taker-buy/volume event study, HDBSCAN comparison, UMAP plot, walk-forward re-selection, 2026 fresh check.
+
+## 8. Constraints
+
+- **Budget €0.** No dependency or service that costs money or needs a card.
+- **Licences.** Binance Vision data: CC BY-NC-SA 4.0, non-commercial, attribution, share-alike (doc 02 §A5); credit in `DATA_LICENSE.md`, README and app footer. Corpus: Apache-2.0 (QuantConnect), CC BY-SA 4.0 (Wikipedia), CC BY 4.0 / CC BY-NC-ND 4.0 (arXiv AX01–AX04; AX04 verbatim excerpts only), MIT (Binance README). Code licence: MIT by default (§11).
+- **Honesty.** No profitability claims anywhere. Results phrased as "in the 2025 test period, after X bps per side, P1 returned A % vs buy-and-hold B %". Every grid combination's test result is published, not only the chosen one.
+- **Reproducibility.** `make all` (or `notebooks/reproduce.ipynb` on free Colab) rebuilds every reported number from the raw Binance zips and pinned corpus sources.
+- **Performance.** Classifier < 200 ms per query on CPU; the app answers within ~30 s on the Space (cold start excluded); app RAM ≤ ~4 GB.
+- **Language.** English only. Plain, short UI text.
+- **Brief rules.** No personal data; data shareable with the professor; the repo must be visible to the professor by submission (§11).
+
+## 9. Acceptance criteria (automated test unless marked *manual*)
+
+Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engine, held-out test integrity, refusal / no invented results, licence compliance.
+
+### M1 Setup, data pipeline, hosting smoke test (target Wed 25 Nov)
+- **AC1.1** `make setup` creates `.venv` and installs pinned dependencies; `make test` and `ruff check .` pass; GitHub Actions runs both on every PR.
+- **AC1.2** `configs/config.yaml` holds symbols, interval, months, split dates (doc 02 §A3), costs (10 bps fee + 2 bps slippage per side; sensitivity 0/5/10/20), seeds, and model names; no magic numbers in `src/`.
+- **AC1.3** `scripts/download_binance.py` builds URLs directly (no listing scrape, no API keys), downloads each monthly zip + `.CHECKSUM`, skips files already present, retries with backoff.
+- **AC1.4 [critical]** A zip whose SHA-256 does not match its `.CHECKSUM` raises and is not used (fixture test).
+- **AC1.5 [critical]** Timestamp normalisation: a ms row and a µs row (2025) both map to the same ms UTC value; after normalisation every `open_time` is a multiple of 3,600,000.
+- **AC1.6 [critical]** Reindexing inserts missing hours as rows with `missing=True` and NaN prices; prices are never forward-filled; BTC and ETH share the same hourly index.
+- **AC1.7** `data/processed/klines_1h.parquet` has the schema in §6 and a `split` column whose boundaries equal the config dates.
+- **AC1.8** `reports/data_quality.md` reports every check in doc 02 §A4 per symbol: rows, duplicates, missing hours with a list of gaps > 1 h, OHLC violations, |log-return| > 15 % bars, first/last timestamps. A failed check exits non-zero unless it is listed as a logged exception in config.
+- **AC1.9 [critical]** `data/processed/DATA_LICENSE.md` contains the Binance Vision credit, "CC BY-NC-SA 4.0", "non-commercial" and "modified by TradeLens" (test checks the strings).
+- **AC1.10** `space_smoke/app.py`: a minimal Gradio app with MiniLM + a 10-document FAISS index and Qwen2.5-0.5B, all on CPU, using the backend switch and optional `spaces` import from §5. Runs locally with `extractive` and `cpu`, and with `--share` produces a public link. CI imports it with `extractive` and without `spaces` installed (test). *(manual, owner)*: the `share=True` link answers a question from a phone or another browser; and, once the host decision allows a Space, the same file answers from a logged-out browser there.
+- **AC1.11** `notes/ai_log.md` exists with a dated template line.
+- **AC1.12** *(manual, owner, Mon 23 – Tue 24 Nov)*: email the professor about hosting (§11.1); create Atul's own HF account today so it ages and can own the model repo.
+
+### M2 Features, patterns, backtest engine, baselines (train/val only) (target Fri 27 Nov)
+- **AC2.1 [critical]** Shifting test: for 50 random t, every feature and signal computed on the full series equals the one computed on the series truncated at t.
+- **AC2.2 [critical]** Future-poison test: replacing all prices after t with NaN does not change any feature, signal or position at ≤ t.
+- **AC2.3 [critical]** Positions are decided at the close of t and applied to bar t+1: on a toy series, a signal at t never earns the return of bar t (test).
+- **AC2.4 [critical]** Patterns match doc 03 §3.2 on hand-computed toy series: P1 SMA crossover; P2 z-score entry < −k, exit at z ≥ 0 or after 48 bars; P3 Donchian channel excludes the current bar, exit channel m = n/2.
+- **AC2.5 [critical]** Any input window containing a `missing` bar forces the position flat.
+- **AC2.6 [critical]** Metrics unit tests on toy series with known values: cumulative return, CAGR and Sharpe annualised with 8,760 h, max drawdown, turnover, exposure, trades, win rate, costs paid. Strategy return = w·(P_{t+1}/P_t − 1) − c·|Δw|.
+- **AC2.7** Baselines on the same split/asset: buy-and-hold, flat, and 1,000 random-timing series with the same number of trades and exposure; the strategy's Sharpe percentile is reported.
+- **AC2.8** Event study (doc 03 §3.3): non-overlapping onsets, h ∈ {1, 4, 24}, n, mean, median, hit rate, Newey-West p-value (lag h) and block-bootstrap p-value (block 24, 2,000 resamples); "too few events" when n < 30.
+- **AC2.9 [critical]** Parameter selection uses validation Sharpe after costs only; the selection function cannot read test rows (test).
+- **AC2.10 [critical]** Test-split guard: any results or evaluation entry point asked for `split=test` raises unless `FREEZE=1` is set; CI never sets it (test).
+- **AC2.11** `make results` writes train/val tables for 3 patterns × 2 assets × full grid × 4 cost levels, each artifact carrying config hash, commit and seed. Same inputs → byte-identical tables on rerun.
+
+### M3 RAG corpus, chunks, index, retrieval on dev (target Sun 29 Nov)
+- **AC3.1 [critical]** `scripts/build_corpus.py` builds exactly the doc 02 §B2 register from pinned versions (QC commits `ea9b5a5` / `d89cf67`, Wikipedia revid, arXiv version) and writes `manifest.csv` with every register column + sha256. A document whose licence is not in the allowed list in config is rejected (test). Link-only IDs (LX*) never appear in `data/corpus/`.
+- **AC3.2** ≥ 30 core documents present (target 40); count printed by the build and asserted.
+- **AC3.3** Cleaning strips HTML, code blocks, PHP, nav, References/See also/External links; chunks ~160 words, 30 overlap, title prepended, chunks < 40 words dropped; no chunk exceeds 256 MiniLM word-pieces (test).
+- **AC3.4** Every chunk carries the doc 03 §5.3 metadata including licence and URL.
+- **AC3.5** TL-METHOD and TL-DATA documents exist in the repo and are indexed with IDs `TL-METHOD`, `TL-DATA`.
+- **AC3.6** Retrieval eval script reports Hit@4 and MRR on `eval/rag_dev.yaml` (owner writes the dev set; until then the script runs on a 3-question fixture). If dev Hit@4 < 80 %, add BM25 + reciprocal-rank fusion (doc 03 §5.4) and log the decision.
+- **AC3.7 [critical]** `eval/rag_test.yaml` is created once as a verbatim copy of doc 04 §1.2 (26 questions, gold docs, key points) and is never edited afterwards without owner approval. The build/eval code never reads it unless `FREEZE=1` (test).
+- **AC3.8** Wikipedia fetches use a descriptive User-Agent with no personal email; per-request delay ≥ 1 s.
+
+### M4 Intent dataset, baselines, fine-tuned classifier (target Thu 3 Dec)
+- **AC4.1** `data/intents/LABELING.md` with the 6 class definitions, 5 positives and 3 near-misses each, and the tie-break rules of doc 03 §6.2.
+- **AC4.2** Dataset tooling: owner-written seeds (15 per class; agents create the template and may propose seeds in a separate file the owner reviews) → template + paraphrase + noise expansion → MiniLM dedup at cosine > 0.95 → ~750 rows with `group_id` and `source`. The paraphrasing model used is recorded.
+- **AC4.3 [critical]** `GroupShuffleSplit` 70/15/15: no `group_id` appears in more than one split; no hard-set text (exact or cosine > 0.95) appears in train/val/test (test).
+- **AC4.4 [critical]** `data/intents/hard.csv` is written by the owner (or a teammate) after the generator is frozen — 60 rows, 10 per class, including the proposal's 3 inputs. Agents create only an empty file with the header and never add, edit or label rows. Training and tuning code cannot read it (test).
+- **AC4.5** Baselines B0 majority, B1 keyword rules, B2 TF-IDF(1–2)+LR, B3 frozen DistilBERT [CLS] + LR, B4 Qwen 0.5B/1.5B zero-shot and 1-shot plain prompt — all evaluated on the synthetic val set and, after freeze, on the synthetic test and hard sets, in one table.
+- **AC4.6** Fine-tune script/notebook: distilbert-base-uncased, max_length 64, lr 5e-5, batch 16, 4 epochs, wd 0.01, warm-up 10 %, epoch chosen by val macro-F1, seeds 42/43/44 → mean ± sd. Runs on free Colab and on local CPU.
+- **AC4.7** Predict function returns label + probability; max softmax < 0.5 → `backtest_methodology`; CPU latency per query measured and reported (target < 200 ms).
+- **AC4.8** Data-size curve (50 / 150 / all) and per-class F1 + confusion matrix on val.
+
+### M5 Regimes and results cards (target Sat 5 Dec)
+- **AC5.1 [critical]** Features f1–f5 (doc 03 §3.5) are backward-looking (covered by AC2.1/AC2.2 tests extended to regime features).
+- **AC5.2 [critical]** Winsorisation bounds and `StandardScaler` fit on train rows only; the scaler's `n_samples_seen_` equals the train row count; val/test use `transform` only.
+- **AC5.3 [critical]** `KMeans(n_init=20, random_state=42)` fit on train only; val/test labels come from `predict`; no refit (test).
+- **AC5.4** K selection table for K = 2…8: inertia, silhouette (10k sample), Davies–Bouldin, Calinski–Harabasz, bootstrap ARI stability, cluster share ≥ 5 %, median run length ≥ 12 h; K chosen by the doc 03 §3.5 rule, logged.
+- **AC5.5** Centroids in original units, rule-based names, PCA 2-D plot + loadings, regime share per split, per-regime strategy table (regime known at decision time) with bootstrap 95 % CI.
+- **AC5.6 [critical]** `cards.py` writes TL-RESULTS cards only from computed tables: every number in a card appears in its source table (test), and each card states split, period, cost assumption, baseline and n.
+- **AC5.7 [critical]** No card, README or app string contains forbidden claims ("profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now") — test greps generated cards and app text.
+
+### M6 Ask pipeline and Gradio app (local) (target Sat 5 Dec)
+- **AC6.1 [critical]** Refusal layer 1: classifier `out_of_scope` with p ≥ 0.6 → fixed refusal, no retrieval and **no LLM call** (test with a mock LLM that fails if called). P3 ("What exact price will ETH reach next Tuesday at 14:00?") returns a refusal with no digits in the answer.
+- **AC6.2 [critical]** Refusal layer 2: best retrieval score < τ → "I couldn't find this in the TradeLens sources." with the best score and τ shown. τ is chosen on the dev set only and stored in config.
+- **AC6.3 [critical]** Prompt is the doc 03 §5.6 text; greedy decoding, `max_new_tokens=220`.
+- **AC6.4 [critical]** Post-check: citations not in the retrieved set are removed; no valid citation left → extractive answer. Any number in an LLM answer that does not appear verbatim in an attached TL-RESULTS card or retrieved chunk → answer replaced by the extractive answer (test with a mock LLM that invents a number).
+- **AC6.5** Extractive fallback (doc 03 §5.7) on GPU error, quota error, timeout or post-check failure; the app never shows a stack trace (test with a mock LLM that raises).
+- **AC6.6** Pattern intents always attach their results card; `backtest_methodology` attaches none; `volume_orderflow` adds the note that order flow is limited to kline taker-buy fields.
+- **AC6.7** App: three tabs per §4, ~8 example questions, mode badge, sources table with licence + score, footer text. Runs locally with `make app` in `extractive` and `local_cpu` modes.
+- **AC6.8** App reads prepared files only: no network calls except model downloads from the HF Hub (test that `src/tradelens/app*` imports no exchange/HTTP client and the app starts with network to data.binance.vision blocked).
+- **AC6.9** *(manual)* Owner runs the proposal inputs P1–P3 and 3 unanswerable questions locally; behaviour matches doc 04 §4.
+
+### M7 Deployment pack (target Sun 6 Dec; deploying needs owner approval)
+- **AC7.1** `app/` is self-contained and host-agnostic: `app.py`, `requirements.txt` (Gradio ≥ 4, CPU torch; `spaces` optional), Space README front-matter (`sdk: gradio`, hardware not assumed), and the artifacts it needs (≤ a few hundred MB, no raw zips). The same folder runs on CPU Basic, on ZeroGPU and via `--share` without edits (smoke test in CI with `extractive`).
+- **AC7.1b** On 2 vCPU with the `cpu` backend, a typical answer completes in ≤ 60 s; if it does not, the app defaults to `extractive` with an "Generate with LLM (slow)" button, and the decision is logged.
+- **AC7.2** `.github/workflows/deploy-space.yml` pushes `app/` to the Space using a repo secret; it runs only on manual dispatch (`workflow_dispatch`) until the owner enables it on merge. Agents never create, read or print the token.
+- **AC7.3** *(manual, owner)* After approval: the chosen host (Space, or the `share=True` fallback) answers P1–P3 from a logged-out browser and falls back to extractive mode when the LLM is unavailable. README and Space card credit the host account and Binance Vision.
+- **AC7.4** README: how to reproduce (`make all` and the Colab notebook), how to run the demo locally and with `--share`, data and corpus licences, demo link, "not investment advice", and one line on the hosting situation (new free HF accounts can't create Gradio Spaces before 30 days) with what was done about it.
+
+### M8 Frozen evaluation, reproducibility, report inputs (after the owner says "freeze"; target Tue 8 Dec)
+- **AC8.1 [critical]** Test evaluations run only with `FREEZE=1`, once, after the owner's freeze answer in `coord/QUESTIONS.md`. Each run writes `eval/results/<name>_<timestamp>.json` with config hash and commit; a second run on the test split refuses unless the owner approves a re-run (logged in DECISIONS.md with the reason).
+- **AC8.2** Quant test tables: each pattern × asset vs buy-and-hold, flat and random timing; cost sensitivity; event studies; all grid combinations; regimes per §M5.
+- **AC8.3** RAG test: retrieval Hit@4 and MRR on A01–A19; refusals on U01–U07; false refusals; raw answers saved; a grading sheet `eval/grades/rag_test.csv` with the rubric (correct / partial / wrong / invented number) for the owner to fill *(manual, owner)*; citation validity and R1–R5 numeric match computed automatically.
+- **AC8.4** Classifier tests T1–T8 (doc 04 §2) in one table, including seeds mean ± sd and the T8 error labels (*manual, owner* for "model error vs ambiguous").
+- **AC8.5** Ablations: Qwen 0.5B vs 1.5B, with/without τ, k = 2/4/6 on the same 26 questions (offline, Colab).
+- **AC8.6** `notebooks/reproduce.ipynb` runs top to bottom on a fresh free Colab and reproduces the reported tables (*manual*, owner confirms once).
+- **AC8.7** `reports/tables/` holds every table and figure the report uses, generated by code; the report text itself is written by the owner (*manual*).
+- **AC8.8** Results are reported against the §1 targets with "met / missed" and no target changed after the freeze (git history of config and this spec shows no change after the freeze commit).
+
+## 10. Success measures (business, not tests)
+
+- The professor's own inputs, including the unanswerable one, get a sensible cited answer or a clear refusal on the live Space.
+- The report (≤ 5 pages) shows numbers for every brief requirement, three working and three failing examples with a diagnosis, and an honest AI-usage note.
+- Submitted by 15 Dec with a 2-day buffer; Session 6 (≈ week of 30 Nov) shows a running skeleton.
+- Atul can explain every number and every choice if the professor asks any member.
+
+## 11. Open decisions (do not block the build)
+
+1. **Hosting — pending the professor's reply.** No teammate has an HF account older than 30 days (23 Nov), so the original plan A is gone. Owner emails the professor by Tue 24 Nov asking for one of: (a) a Space under a course/Team organisation or the professor's own account, with the team given push access; (b) permission to submit an alternative public link (e.g. a `share=True` Gradio link run live, a Space created later on Atul's account once it is 30 days old, or a non-HF host); (c) how other groups are handling it. The build does not wait: the app is host-agnostic (§5) and deployment needs the owner's approval whatever the answer. Also ask any friend/classmate outside the group with an older HF account — the brief does not require the Space owner to be a group member (state the owner in the README).
+2. **Deadline.** Brief says "Monday 15 December", but 15 Dec 2026 is a Tuesday. Confirm on the course platform; plan stays "ready by 13 Dec".
+3. **Session 6 date** and what to show (default: retrieval + extractive answers + patterns tab).
+4. **Freeze date** (default Sun 6 Dec). The owner says "freeze" in `coord/QUESTIONS.md`; agents never assume it.
+5. **Hard classifier set author** (default: a teammate writes `data/intents/hard.csv`; else Atul, after the generator is frozen).
+6. **Repo visibility and licence.** Repo starts private (playbook default). Before submission: make it public or invite the professor — owner's call. Code licence default MIT; data and derived tables stay CC BY-NC-SA 4.0.
+7. **Publishing the classifier** to Atul's HF Hub account (public model repo) — owner approves.
+8. **Contribution statement** in the report (Atul built it; four members listed) — owner writes.
+9. **Optional extensions** (§7) — owner decides on 6 Dec.
+10. **Go-live prerequisites:** host decided (item 1), Space created by the host account, scoped token stored as a repo secret by the owner, owner approval of AC7.3, cold-start check shortly before submission.
+
+## 12. Glossary
+
+- **Bar t**: the hourly candle ending at `close_time`; P_t its close.
+- **Look-ahead**: using any information from after the decision time t. Forbidden.
+- **Split**: warm-up / train (2021–23) / val (2024) / test (2025). Test is touched once, after freeze.
+- **Freeze**: the owner's declaration that the system is final; only then does test evaluation run.
+- **P1 / P2 / P3**: moving-average trend / z-score mean reversion / Donchian breakout. (Also used for the proposal's three example inputs in doc 04 §4; context makes it clear.)
+- **Regime**: a K-Means cluster of 5 backward-looking features, fit on train. Descriptive, not predictive.
+- **Results card (TL-RESULTS-…)**: a text file the pipeline writes from computed tables; the only source of numbers in LLM answers.
+- **τ (tau)**: retrieval-score threshold below which the assistant refuses.
+- **Extractive answer**: top passages shown verbatim with citations, used when the LLM is unavailable or fails the post-check.
+- **ZeroGPU**: Hugging Face's free shared-GPU Spaces; needs an account older than 30 days to host.
+- **Hard set**: 60 hand-written classifier questions never used for training or tuning.
