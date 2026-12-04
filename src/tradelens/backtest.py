@@ -54,6 +54,16 @@ def strategy_returns(w: pd.Series, ret: pd.Series, cost: float) -> pd.Series:
     return w * ret - cost * _bar_turnover(w)
 
 
+def sharpe(R: np.ndarray, hours_per_year: float) -> float:
+    """Annualize Sharpe using sample standard deviation and a zero risk-free rate."""
+    if len(R) < 2 or not np.any(R != R[0]):
+        return 0.0
+    std = R.std(ddof=1)
+    if std == 0.0:
+        return 0.0
+    return float(R.mean() / std * np.sqrt(hours_per_year))
+
+
 def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> dict[str, float | int]:
     """Summarize hourly returns and trades, including each completed trade's exit bar."""
     returns = R.to_numpy(dtype=float)
@@ -62,12 +72,6 @@ def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> d
     equity = np.cumprod(np.concatenate(([1.0], gross_returns)))
     peak = np.maximum.accumulate(equity)
     turnover = float(_bar_turnover(w).sum())
-
-    sharpe = 0.0
-    if n_hours >= 2 and np.any(returns != returns[0]):
-        std = returns.std(ddof=1)
-        if std != 0.0:
-            sharpe = float(returns.mean() / std * np.sqrt(hours_per_year))
 
     held = w.ne(0).to_numpy(dtype=bool)
     boundaries = np.flatnonzero(np.diff(held, prepend=False, append=False))
@@ -88,7 +92,7 @@ def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> d
         "n_hours": n_hours,
         "cum_return": float(equity[-1] - 1.0),
         "cagr": cagr,
-        "sharpe": sharpe,
+        "sharpe": sharpe(returns, hours_per_year),
         "max_drawdown": float(np.max(1.0 - equity / peak)),
         "turnover": turnover,
         "turnover_per_year": turnover_per_year,
@@ -100,16 +104,28 @@ def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> d
     }
 
 
+def split_mask(df: pd.DataFrame, split: str) -> pd.Series:
+    """Select the rows of a nonempty split."""
+    split_rows = df["split"].eq(split)
+    if not split_rows.any():
+        raise ValueError(f"No rows for split {split!r}")
+    return split_rows
+
+
+def evaluate_split_positions(
+    w: pd.Series, ret: pd.Series, cost_bps: float, cfg: dict
+) -> BacktestResult:
+    """Evaluate aligned split positions and bar returns from a flat start."""
+    cost = cost_rate(cost_bps)
+    returns = strategy_returns(w, ret, cost)
+    return BacktestResult(returns, w, metrics(returns, w, cost, cfg["project"]["hours_per_year"]))
+
+
 def run_backtest(df: pd.DataFrame, signal: pd.Series, split: str, cost_bps: float, cfg: dict) -> BacktestResult:
     """Evaluate one split using full-history prices and signals for the first bar."""
     if not signal.index.equals(df.index):
         raise ValueError("signal index must match df.index")
-    split_rows = df["split"].eq(split)
-    if not split_rows.any():
-        raise ValueError(f"No rows for split {split!r}")
-
+    split_rows = split_mask(df, split)
     w = positions(signal).loc[split_rows]
     ret = bar_returns(df["close"]).loc[split_rows]
-    cost = cost_rate(cost_bps)
-    returns = strategy_returns(w, ret, cost)
-    return BacktestResult(returns, w, metrics(returns, w, cost, cfg["project"]["hours_per_year"]))
+    return evaluate_split_positions(w, ret, cost_bps, cfg)
