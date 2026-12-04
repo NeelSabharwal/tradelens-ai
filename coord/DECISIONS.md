@@ -71,3 +71,8 @@ Newest last. Format: date · decision · reason · alternatives.
 ## 2026-12-04 · Result artifacts are committed
 - **Decision:** `artifacts/results/` (≈ 60 KB, train/val only) is committed so the app and report can read it without rerunning; provenance (`git_commit`) is the code commit that produced it (the artifacts commit follows it).
 - **Alternatives:** gitignore and rebuild with `make results` (10 s) — fine too, but the deploy pack needs files.
+
+## 2026-12-04 · M2 adversarial review (round 1) outcomes
+- **Fixed:** (1, high) every split-aware entry point (`run_backtest`, baselines, `random_timing`, `event_study`) checks the FREEZE guard first; (2) backtests require one symbol with strictly increasing `open_time`; (3) event windows must lie entirely inside the split; (4) `manifest.json` hashes only the rows the run was allowed to read; (5) selection refuses any `selection_split` other than `val`; (8) Newey-West uses the Student t reference; (9) random timing recomputes the strategy Sharpe at the requested cost.
+- **Deferred to T8.1:** (6) `FREEZE=1 make results` still runs train/val only. SPEC §3 says it should also run test; that path belongs to the one-time test runner with a run log and re-run refusal (AC8.1), so it is built there, not as a side effect of `make results` now.
+- **Kept, documented:** (7) the bootstrap block (24) is counted in events, not hours. SPEC AC2.8 says "block 24" without a unit; doc 03 §3.3 says 24 h. Events are already non-overlapping (≥ h hours apart), so a 24-event block is at least as conservative as a 24-hour block for dependence between events. Re-implementing as an hourly null-resampling test is listed in `coord/QUESTIONS.md` Q2 for the owner.

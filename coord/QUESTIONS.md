@@ -12,4 +12,12 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 **Recommendation:** B before you invite the professor or teammates, A until then.
 **Answer:**
 
+## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
+**Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
+**Options:**
+- A. Keep events (current). Simple, tested, conservative for dependence between events.
+- B. Hourly null test: resample 24-hour blocks of the split's forward-return series, draw n pseudo-events per resample, compare means. Closer to doc 03 wording; ~half a day of work and new tests.
+**Recommendation:** A, with the convention stated in the report's methods section.
+**Answer:**
+
 ## Answered

@@ -1,6 +1,7 @@
 """Build reproducible backtest, baseline, and event-study artifacts."""
 
 import fcntl
+import hashlib
 import json
 import os
 from collections.abc import Iterable
@@ -49,7 +50,7 @@ def _random_metrics(df: pd.DataFrame, strategy: backtest.BacktestResult, split: 
     comparison = baselines.random_timing(df, strategy, split, cost_bps, cfg)
     p05, median, p95 = np.percentile(comparison["sharpes"], [5, 50, 95])
     return {
-        "sharpe": strategy.metrics["sharpe"],
+        "sharpe": comparison["sharpe"],
         "sharpe_percentile": comparison["percentile"],
         "random_sharpe_median": median,
         "random_sharpe_p05": p05,
@@ -152,7 +153,9 @@ def run_results(cfg: dict, splits: Iterable[str] | None = None) -> dict[str, Pat
         "seed": settings["random_timing"]["seed"],
     }
     data_path = cfg["data"]["processed_path"]
-    data_sha256 = sha256_file(_REPO_ROOT / data_path)
+    # The loader sorts authorized history by symbol and open time.
+    data_csv = klines.to_csv(index=False, float_format="%.17g", lineterminator="\n")
+    data_sha256 = hashlib.sha256(data_csv.encode("utf-8")).hexdigest()
     output = _REPO_ROOT / cfg["results"]["dir"]
     paths = {name: output / f"{name}.parquet" for name in tables}
     paths["selection"] = output / "selection.json"

@@ -66,7 +66,7 @@ def test_event_study_values_match_manual_h1():
     uncond = np.nanmean(f.to_numpy())
     assert r["uncond_mean"] == pytest.approx(uncond)
     assert r["excess_mean"] == pytest.approx(x.mean() - uncond)
-    fit = sm.OLS(x - uncond, np.ones(len(x))).fit(cov_type="HAC", cov_kwds={"maxlags": 1})
+    fit = sm.OLS(x - uncond, np.ones(len(x))).fit(cov_type="HAC", cov_kwds={"maxlags": 1}, use_t=True)
     assert r["nw_pvalue"] == pytest.approx(float(fit.pvalues[0]))
     assert r["nw_pvalue"] < 0.01 and r["boot_pvalue"] < 0.01
     assert r["too_few"] is False

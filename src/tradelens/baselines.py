@@ -3,17 +3,19 @@
 import numpy as np
 import pandas as pd
 
-from tradelens import backtest
+from tradelens import backtest, guard
 from tradelens.backtest import BacktestResult
 
 
 def _split_bar_returns(df: pd.DataFrame, split: str) -> pd.Series:
+    backtest.validate_bars(df)
     split_rows = backtest.split_mask(df, split)
     return backtest.bar_returns(df["close"]).loc[split_rows]
 
 
 def buy_and_hold(df: pd.DataFrame, split: str, cost_bps: float, cfg: dict) -> BacktestResult:
     """Hold every split bar, paying the entry cost on the first bar."""
+    guard.check_split(split)
     ret = _split_bar_returns(df, split)
     w = pd.Series(1.0, index=ret.index)
     return backtest.evaluate_split_positions(w, ret, cost_bps, cfg)
@@ -21,6 +23,7 @@ def buy_and_hold(df: pd.DataFrame, split: str, cost_bps: float, cfg: dict) -> Ba
 
 def flat(df: pd.DataFrame, split: str, cost_bps: float, cfg: dict) -> BacktestResult:
     """Remain flat throughout the split."""
+    guard.check_split(split)
     return backtest.run_backtest(df, pd.Series(0.0, index=df.index), split, cost_bps, cfg)
 
 
@@ -74,6 +77,7 @@ def random_timing(
     seed: int | None = None,
 ) -> dict:
     """Compare strategy Sharpe to random series matched on split trades and exposure."""
+    guard.check_split(split)
     settings = cfg["backtest"]["random_timing"]
     n_series = settings["n_series"] if n_series is None else n_series
     seed = settings["seed"] if seed is None else seed
@@ -88,6 +92,8 @@ def random_timing(
     exposure_hours = int(strategy.positions.ne(0).sum())
     cost = backtest.cost_rate(cost_bps)
     hours_per_year = cfg["project"]["hours_per_year"]
+    strategy_returns = backtest.strategy_returns(strategy.positions, split_returns, cost)
+    strategy_sharpe = backtest.sharpe(strategy_returns.to_numpy(dtype=float), hours_per_year)
     rng = np.random.default_rng(seed)
 
     sharpes = np.empty(n_series, dtype=float)
@@ -98,8 +104,9 @@ def random_timing(
         sharpes[i] = backtest.sharpe(returns, hours_per_year)
 
     return {
+        "sharpe": strategy_sharpe,
         "sharpes": sharpes,
-        "percentile": sharpe_percentile(strategy.metrics["sharpe"], sharpes),
+        "percentile": sharpe_percentile(strategy_sharpe, sharpes),
         "n_series": n_series,
         "seed": seed,
         "n_trades": n_trades,

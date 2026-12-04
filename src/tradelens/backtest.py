@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from tradelens import guard
+
 METRIC_KEYS = (
     "n_hours",
     "cum_return",
@@ -104,6 +106,17 @@ def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> d
     }
 
 
+def validate_bars(df: pd.DataFrame) -> None:
+    """Require one symbol and strictly increasing bar times."""
+    if "symbol" not in df or df["symbol"].hasnans or df["symbol"].nunique() != 1:
+        raise ValueError("df must contain exactly one symbol")
+    if "open_time" not in df:
+        raise ValueError("df must contain open_time")
+    open_time = df["open_time"]
+    if not open_time.is_monotonic_increasing or not open_time.is_unique:
+        raise ValueError("df open_time must be strictly increasing")
+
+
 def split_mask(df: pd.DataFrame, split: str) -> pd.Series:
     """Select the rows of a nonempty split."""
     split_rows = df["split"].eq(split)
@@ -123,6 +136,8 @@ def evaluate_split_positions(
 
 def run_backtest(df: pd.DataFrame, signal: pd.Series, split: str, cost_bps: float, cfg: dict) -> BacktestResult:
     """Evaluate one split using full-history prices and signals for the first bar."""
+    guard.check_split(split)
+    validate_bars(df)
     if not signal.index.equals(df.index):
         raise ValueError("signal index must match df.index")
     split_rows = split_mask(df, split)

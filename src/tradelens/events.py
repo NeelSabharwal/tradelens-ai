@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
+from tradelens import guard
+
 EVENT_KEYS = (
     "h",
     "n",
@@ -65,13 +67,15 @@ def block_bootstrap_pvalue(x: np.ndarray, block: int, n_resamples: int, seed: in
 
 def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> list[dict]:
     """Summarize in-split forward returns and test excess returns at each horizon."""
+    guard.check_split(split)
     settings = cfg["event_study"]
     in_split = df["split"].eq(split)
     candidates = onsets(signal).to_numpy() & in_split.to_numpy()
     rows = []
     for horizon in settings["horizons"]:
         h = int(horizon)
-        in_split_window = in_split & in_split.shift(-h, fill_value=False)
+        window_size = h + 1
+        in_split_window = in_split.rolling(window_size).sum().shift(-h).eq(window_size)
         forward = forward_log_returns(df["close"], h).where(in_split_window).to_numpy()
         valid = ~np.isnan(forward)
         event_positions = non_overlapping(np.flatnonzero(candidates & valid).tolist(), h)
@@ -84,7 +88,7 @@ def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> l
 
         nw_pvalue = boot_pvalue = nan
         if n and not too_few:
-            fit = sm.OLS(excess, np.ones(n)).fit(cov_type="HAC", cov_kwds={"maxlags": h})
+            fit = sm.OLS(excess, np.ones(n)).fit(cov_type="HAC", cov_kwds={"maxlags": h}, use_t=True)
             nw_pvalue = float(fit.pvalues[0])
             boot_pvalue = block_bootstrap_pvalue(excess, **settings["bootstrap"])
 

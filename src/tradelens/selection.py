@@ -6,13 +6,15 @@ from tradelens import guard
 
 
 def select_params(table: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """Return the best finite Sharpe at the selection split and cost for each pattern and symbol."""
+    """Return the best finite validation Sharpe at base cost for each pattern and symbol."""
+    settings = cfg["backtest"]
+    if settings["selection_split"] != "val":
+        raise ValueError("selection_split must be 'val'.")
     if table["split"].isin(guard.SEALED_SPLITS).any():
         raise guard.SealedSplitError("Parameter selection received rows from a sealed split.")
 
-    settings = cfg["backtest"]
     candidates = table.loc[
-        table["split"].eq(settings["selection_split"]) & table["cost_bps"].eq(settings["base_cost_bps"])
+        table["split"].eq("val") & table["cost_bps"].eq(settings["base_cost_bps"])
     ]
     if candidates.empty:
         raise ValueError("No rows match the configured selection split and base cost.")
