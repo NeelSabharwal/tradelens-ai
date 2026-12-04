@@ -54,3 +54,9 @@ def make_kline_zip(tmp_path):
         return write_kline_zip(tmp_path / "raw" / name, rows)
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def _sealed_test_split(monkeypatch):
+    """AC2.10: tests always run with the test split sealed, whatever the developer's shell has."""
+    monkeypatch.delenv("FREEZE", raising=False)

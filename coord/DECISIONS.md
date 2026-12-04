@@ -53,3 +53,12 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** on an LLM failure the smoke app shows `LLM error: <type>: <message>` (owner request, first line, ≤ 300 chars) with token-like values and URL credentials redacted; the full traceback goes only to stderr (Space logs, owner-only). Smoke app only; the M6 app shows no exception text.
 - **Reason:** the owner needs the cause to diagnose the ZeroGPU failure (T1.11); the Codex stop-time review flagged raw exception text to logged-out visitors; CLAUDE.md forbids printing tokens.
 - **Alternatives:** no UI line, logs only (owner asked for the line); unredacted line (could leak a token or URL credentials).
+
+## 2026-12-04 · M2 architecture (quant engine)
+- **Decision:** modules `guard.py` (FREEZE + `load_klines(cfg, splits)` that cuts history by time at the end of the latest requested split), `features.py`, `patterns.py`, `backtest.py` (positions, costs, metrics, baselines), `events.py` (event study), `selection.py`, `results.py` (+ `scripts/run_results.py`, `make results`). Settings added to `configs/config.yaml` (`patterns`, `backtest`, `event_study`, `results`); split dates untouched.
+- **Timing:** a pattern returns the desired state s_t ∈ {0,1} at the close of t; `w_{t+1} = s_t`; strategy return `R_t = w_t·(P_t/P_{t-1} − 1) − c·|w_t − w_{t-1}|` (SPEC AC2.6). Features use history before a split's start (warm-up), never rows after its end.
+- **Missing bars:** a pattern whose input window contains a `missing` bar is flat (AC2.5); a bar return touching a missing price is set to 0 for every series (strategy and baselines alike, ≤ 18 h in 5 years) rather than filled.
+- **Cost levels:** base 12 bps per side (10 fee + 2 slippage) plus the sensitivity levels 0/5/10/20; selection and random-timing use the base level.
+- **Event-study forward windows never cross the split end** (otherwise a val onset in late Dec 2024 would read 2025 prices).
+- **Reason:** SPEC §9 M2, doc 03 §3, CLAUDE.md "No look-ahead".
+- **Alternatives:** one `quant.py` module (harder to review); dropping gap bars entirely (breaks the shared hourly index).
