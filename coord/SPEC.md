@@ -1,6 +1,6 @@
 # SPEC — TradeLens AI (v1: a cited research assistant for historical BTC/ETH hourly trading patterns)
 
-Status: approved for v1 planning · Written 23 Nov 2026 in the Claude app · Owner: human (see CLAUDE.md)
+Status: approved for v1 planning · Written 23 Nov 2026, **schedule re-planned 4 Dec 2026** in the Claude app (build had not started; scope and targets unchanged, see §13) · Owner: human (see CLAUDE.md)
 
 Course: AIDAMS Business Data Science group project (Prof. Hassan Amraoui). Brief: `Group_Project_Brief.pdf` (summarised in `docs/research/01_scope_requirements_proposal_deltas.md` §1). Research behind every choice below: `docs/research/` (doc 01–05). Final submission **Tue 15 Dec 2026** (confirm, see §11); **submission-ready target Sun 13 Dec**.
 
@@ -94,7 +94,7 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 - Order-book, aggTrades or tick data; futures/funding data; assets other than BTCUSDT and ETHUSDT.
 - LoRA or other fine-tuning of the LLM.
 - User accounts, saved history, analytics.
-- Optional extensions, only if M1–M6 are done by **Sun 6 Dec** and the owner says yes: taker-buy/volume event study, HDBSCAN comparison, UMAP plot, walk-forward re-selection, 2026 fresh check.
+- Optional extensions (taker-buy/volume event study, HDBSCAN comparison, UMAP plot, walk-forward re-selection, 2026 fresh check): **dropped for v1** after the 4 Dec re-plan. Only if M1–M8 are all done by Fri 11 Dec and the owner says yes.
 
 ## 8. Constraints
 
@@ -110,7 +110,7 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 
 Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engine, held-out test integrity, refusal / no invented results, licence compliance.
 
-### M1 Setup, data pipeline, hosting smoke test (target Wed 25 Nov)
+### M1 Setup, data pipeline, hosting smoke test (target Sat 5 Dec)
 - **AC1.1** `make setup` creates `.venv` and installs pinned dependencies; `make test` and `ruff check .` pass; GitHub Actions runs both on every PR.
 - **AC1.2** `configs/config.yaml` holds symbols, interval, months, split dates (doc 02 §A3), costs (10 bps fee + 2 bps slippage per side; sensitivity 0/5/10/20), seeds, and model names; no magic numbers in `src/`.
 - **AC1.3** `scripts/download_binance.py` builds URLs directly (no listing scrape, no API keys), downloads each monthly zip + `.CHECKSUM`, skips files already present, retries with backoff.
@@ -122,9 +122,9 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC1.9 [critical]** `data/processed/DATA_LICENSE.md` contains the Binance Vision credit, "CC BY-NC-SA 4.0", "non-commercial" and "modified by TradeLens" (test checks the strings).
 - **AC1.10** `space_smoke/app.py`: a minimal Gradio app with MiniLM + a 10-document FAISS index and Qwen2.5-0.5B, all on CPU, using the backend switch and optional `spaces` import from §5. Runs locally with `extractive` and `cpu`, and with `--share` produces a public link. CI imports it with `extractive` and without `spaces` installed (test). *(manual, owner)*: the `share=True` link answers a question from a phone or another browser; and, once the host decision allows a Space, the same file answers from a logged-out browser there.
 - **AC1.11** `notes/ai_log.md` exists with a dated template line.
-- **AC1.12** *(manual, owner, Mon 23 – Tue 24 Nov)*: email the professor about hosting (§11.1); create Atul's own HF account today so it ages and can own the model repo.
+- **AC1.12** *(manual, owner, by Sat 5 Dec if not already done)*: email the professor about hosting (§11.1); create Atul's own HF account if it doesn't exist yet so it can own the model repo.
 
-### M2 Features, patterns, backtest engine, baselines (train/val only) (target Fri 27 Nov)
+### M2 Features, patterns, backtest engine, baselines (train/val only) (target Sun 6 Dec)
 - **AC2.1 [critical]** Shifting test: for 50 random t, every feature and signal computed on the full series equals the one computed on the series truncated at t.
 - **AC2.2 [critical]** Future-poison test: replacing all prices after t with NaN does not change any feature, signal or position at ≤ t.
 - **AC2.3 [critical]** Positions are decided at the close of t and applied to bar t+1: on a toy series, a signal at t never earns the return of bar t (test).
@@ -137,7 +137,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC2.10 [critical]** Test-split guard: any results or evaluation entry point asked for `split=test` raises unless `FREEZE=1` is set; CI never sets it (test).
 - **AC2.11** `make results` writes train/val tables for 3 patterns × 2 assets × full grid × 4 cost levels, each artifact carrying config hash, commit and seed. Same inputs → byte-identical tables on rerun.
 
-### M3 RAG corpus, chunks, index, retrieval on dev (target Sun 29 Nov)
+### M3 RAG corpus, chunks, index, retrieval on dev (target Mon 7 Dec)
 - **AC3.1 [critical]** `scripts/build_corpus.py` builds exactly the doc 02 §B2 register from pinned versions (QC commits `ea9b5a5` / `d89cf67`, Wikipedia revid, arXiv version) and writes `manifest.csv` with every register column + sha256. A document whose licence is not in the allowed list in config is rejected (test). Link-only IDs (LX*) never appear in `data/corpus/`.
 - **AC3.2** ≥ 30 core documents present (target 40); count printed by the build and asserted.
 - **AC3.3** Cleaning strips HTML, code blocks, PHP, nav, References/See also/External links; chunks ~160 words, 30 overlap, title prepended, chunks < 40 words dropped; no chunk exceeds 256 MiniLM word-pieces (test).
@@ -147,7 +147,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC3.7 [critical]** `eval/rag_test.yaml` is created once as a verbatim copy of doc 04 §1.2 (26 questions, gold docs, key points) and is never edited afterwards without owner approval. The build/eval code never reads it unless `FREEZE=1` (test).
 - **AC3.8** Wikipedia fetches use a descriptive User-Agent with no personal email; per-request delay ≥ 1 s.
 
-### M4 Intent dataset, baselines, fine-tuned classifier (target Thu 3 Dec)
+### M4 Intent dataset, baselines, fine-tuned classifier (target Tue 8 Dec)
 - **AC4.1** `data/intents/LABELING.md` with the 6 class definitions, 5 positives and 3 near-misses each, and the tie-break rules of doc 03 §6.2.
 - **AC4.2** Dataset tooling: owner-written seeds (15 per class; agents create the template and may propose seeds in a separate file the owner reviews) → template + paraphrase + noise expansion → MiniLM dedup at cosine > 0.95 → ~750 rows with `group_id` and `source`. The paraphrasing model used is recorded.
 - **AC4.3 [critical]** `GroupShuffleSplit` 70/15/15: no `group_id` appears in more than one split; no hard-set text (exact or cosine > 0.95) appears in train/val/test (test).
@@ -157,7 +157,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC4.7** Predict function returns label + probability; max softmax < 0.5 → `backtest_methodology`; CPU latency per query measured and reported (target < 200 ms).
 - **AC4.8** Data-size curve (50 / 150 / all) and per-class F1 + confusion matrix on val.
 
-### M5 Regimes and results cards (target Sat 5 Dec)
+### M5 Regimes and results cards (target Wed 9 Dec)
 - **AC5.1 [critical]** Features f1–f5 (doc 03 §3.5) are backward-looking (covered by AC2.1/AC2.2 tests extended to regime features).
 - **AC5.2 [critical]** Winsorisation bounds and `StandardScaler` fit on train rows only; the scaler's `n_samples_seen_` equals the train row count; val/test use `transform` only.
 - **AC5.3 [critical]** `KMeans(n_init=20, random_state=42)` fit on train only; val/test labels come from `predict`; no refit (test).
@@ -166,7 +166,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC5.6 [critical]** `cards.py` writes TL-RESULTS cards only from computed tables: every number in a card appears in its source table (test), and each card states split, period, cost assumption, baseline and n.
 - **AC5.7 [critical]** No card, README or app string contains forbidden claims ("profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now") — test greps generated cards and app text.
 
-### M6 Ask pipeline and Gradio app (local) (target Sat 5 Dec)
+### M6 Ask pipeline and Gradio app (local) (target Wed 9 Dec)
 - **AC6.1 [critical]** Refusal layer 1: classifier `out_of_scope` with p ≥ 0.6 → fixed refusal, no retrieval and **no LLM call** (test with a mock LLM that fails if called). P3 ("What exact price will ETH reach next Tuesday at 14:00?") returns a refusal with no digits in the answer.
 - **AC6.2 [critical]** Refusal layer 2: best retrieval score < τ → "I couldn't find this in the TradeLens sources." with the best score and τ shown. τ is chosen on the dev set only and stored in config.
 - **AC6.3 [critical]** Prompt is the doc 03 §5.6 text; greedy decoding, `max_new_tokens=220`.
@@ -177,14 +177,14 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC6.8** App reads prepared files only: no network calls except model downloads from the HF Hub (test that `src/tradelens/app*` imports no exchange/HTTP client and the app starts with network to data.binance.vision blocked).
 - **AC6.9** *(manual)* Owner runs the proposal inputs P1–P3 and 3 unanswerable questions locally; behaviour matches doc 04 §4.
 
-### M7 Deployment pack (target Sun 6 Dec; deploying needs owner approval)
+### M7 Deployment pack (target Thu 10 Dec; deploying needs owner approval)
 - **AC7.1** `app/` is self-contained and host-agnostic: `app.py`, `requirements.txt` (Gradio ≥ 4, CPU torch; `spaces` optional), Space README front-matter (`sdk: gradio`, hardware not assumed), and the artifacts it needs (≤ a few hundred MB, no raw zips). The same folder runs on CPU Basic, on ZeroGPU and via `--share` without edits (smoke test in CI with `extractive`).
 - **AC7.1b** On 2 vCPU with the `cpu` backend, a typical answer completes in ≤ 60 s; if it does not, the app defaults to `extractive` with an "Generate with LLM (slow)" button, and the decision is logged.
 - **AC7.2** `.github/workflows/deploy-space.yml` pushes `app/` to the Space using a repo secret; it runs only on manual dispatch (`workflow_dispatch`) until the owner enables it on merge. Agents never create, read or print the token.
 - **AC7.3** *(manual, owner)* After approval: the chosen host (Space, or the `share=True` fallback) answers P1–P3 from a logged-out browser and falls back to extractive mode when the LLM is unavailable. README and Space card credit the host account and Binance Vision.
 - **AC7.4** README: how to reproduce (`make all` and the Colab notebook), how to run the demo locally and with `--share`, data and corpus licences, demo link, "not investment advice", and one line on the hosting situation (new free HF accounts can't create Gradio Spaces before 30 days) with what was done about it.
 
-### M8 Frozen evaluation, reproducibility, report inputs (after the owner says "freeze"; target Tue 8 Dec)
+### M8 Frozen evaluation, reproducibility, report inputs (after the owner says "freeze"; target Fri 11 Dec)
 - **AC8.1 [critical]** Test evaluations run only with `FREEZE=1`, once, after the owner's freeze answer in `coord/QUESTIONS.md`. Each run writes `eval/results/<name>_<timestamp>.json` with config hash and commit; a second run on the test split refuses unless the owner approves a re-run (logged in DECISIONS.md with the reason).
 - **AC8.2** Quant test tables: each pattern × asset vs buy-and-hold, flat and random timing; cost sensitivity; event studies; all grid combinations; regimes per §M5.
 - **AC8.3** RAG test: retrieval Hit@4 and MRR on A01–A19; refusals on U01–U07; false refusals; raw answers saved; a grading sheet `eval/grades/rag_test.csv` with the rubric (correct / partial / wrong / invented number) for the owner to fill *(manual, owner)*; citation validity and R1–R5 numeric match computed automatically.
@@ -198,20 +198,20 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 
 - The professor's own inputs, including the unanswerable one, get a sensible cited answer or a clear refusal on the live Space.
 - The report (≤ 5 pages) shows numbers for every brief requirement, three working and three failing examples with a diagnosis, and an honest AI-usage note.
-- Submitted by 15 Dec with a 2-day buffer; Session 6 (≈ week of 30 Nov) shows a running skeleton.
+- Submitted by 15 Dec with a 2-day buffer (report written Fri 11 – Sun 13 Dec).
 - Atul can explain every number and every choice if the professor asks any member.
 
 ## 11. Open decisions (do not block the build)
 
 1. **Hosting — pending the professor's reply.** No teammate has an HF account older than 30 days (23 Nov), so the original plan A is gone. Owner emails the professor by Tue 24 Nov asking for one of: (a) a Space under a course/Team organisation or the professor's own account, with the team given push access; (b) permission to submit an alternative public link (e.g. a `share=True` Gradio link run live, a Space created later on Atul's account once it is 30 days old, or a non-HF host); (c) how other groups are handling it. The build does not wait: the app is host-agnostic (§5) and deployment needs the owner's approval whatever the answer. Also ask any friend/classmate outside the group with an older HF account — the brief does not require the Space owner to be a group member (state the owner in the README).
 2. **Deadline.** Brief says "Monday 15 December", but 15 Dec 2026 is a Tuesday. Confirm on the course platform; plan stays "ready by 13 Dec".
-3. **Session 6 date** and what to show (default: retrieval + extractive answers + patterns tab).
-4. **Freeze date** (default Sun 6 Dec). The owner says "freeze" in `coord/QUESTIONS.md`; agents never assume it.
+3. **Session 6** has passed (week of 30 Nov); nothing to prepare.
+4. **Freeze date** (default Thu 10 Dec, re-planned 4 Dec). The owner says "freeze" in `coord/QUESTIONS.md`; agents never assume it.
 5. **Hard classifier set author** (default: a teammate writes `data/intents/hard.csv`; else Atul, after the generator is frozen).
 6. **Repo visibility and licence.** Repo starts private (playbook default). Before submission: make it public or invite the professor — owner's call. Code licence default MIT; data and derived tables stay CC BY-NC-SA 4.0.
 7. **Publishing the classifier** to Atul's HF Hub account (public model repo) — owner approves.
 8. **Contribution statement** in the report (Atul built it; four members listed) — owner writes.
-9. **Optional extensions** (§7) — owner decides on 6 Dec.
+9. **Optional extensions** (§7) — dropped by default; owner may revive on 11 Dec only if everything else is done.
 10. **Go-live prerequisites:** host decided (item 1), Space created by the host account, scoped token stored as a repo secret by the owner, owner approval of AC7.3, cold-start check shortly before submission.
 
 ## 12. Glossary
@@ -227,3 +227,29 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **Extractive answer**: top passages shown verbatim with citations, used when the LLM is unavailable or fails the post-check.
 - **ZeroGPU**: Hugging Face's free shared-GPU Spaces; needs an account older than 30 days to host.
 - **Hard set**: 60 hand-written classifier questions never used for training or tuning.
+
+## 13. Re-plan of 4 Dec 2026 (deadline mode)
+
+The build had not started by 4 Dec (setup branch only). Scope, acceptance criteria and §1 targets are unchanged; only dates moved. With 11 days left:
+
+| Day | Agents | Owner (Atul) |
+|---|---|---|
+| Fri 4 – Sat 5 Dec | M1 | Kick off the run; email the professor about hosting if not done (AC1.12) |
+| Sun 6 Dec | M2 | Write 15 intent seeds per class (or review the agents' proposed seeds) |
+| Mon 7 Dec | M3 | Write `eval/rag_dev.yaml` (~10 questions) or accept the agents' draft |
+| Tue 8 Dec | M4 | Write `data/intents/hard.csv` (60 rows) after the generator is frozen, or hand it to a teammate |
+| Wed 9 Dec | M5, M6 | Run the app locally, try P1–P3 (AC6.9) |
+| Thu 10 Dec | M7 | Answer "freeze" in `coord/QUESTIONS.md`; approve deployment once a host exists |
+| Fri 11 Dec | M8 | Grade the RAG test answers (AC8.3) and T8 errors (AC8.4) |
+| Sat 12 – Sun 13 Dec | fixes only | Write the ≤ 5-page report from `reports/tables/`; submission-ready Sun 13 Dec |
+
+**Owner inputs on the critical path:** intent seeds (AC4.2), RAG dev set (AC3.6), hard set (AC4.4), freeze (AC8.1), grading (AC8.3). Agents must never wait for them: build everything around them with fixtures, mark only the dependent tasks `blocked`, and keep going.
+
+**Pre-approved cut list.** If the run is more than one day behind this table, Claude Code may apply these cuts in this order without asking, logging each in `coord/DECISIONS.md` and reporting it in the handoff (they reduce depth, never the §1 targets or any **[critical]** AC):
+1. AC8.5 ablations: keep τ on/off only; drop the Qwen 1.5B and k = 2/4/6 runs.
+2. AC4.8: drop the data-size curve (keep per-class F1 and the confusion matrix).
+3. AC5.4: drop bootstrap ARI stability (keep the other K-selection metrics).
+4. AC4.5: drop B4 1-shot (keep B4 zero-shot with Qwen 0.5B only).
+5. AC4.6: seeds 42 and 43 only (report mean ± sd over 2).
+6. AC2.7: 200 random-timing series instead of 1,000.
+Anything beyond this list is a scope change and goes to `coord/QUESTIONS.md`.
