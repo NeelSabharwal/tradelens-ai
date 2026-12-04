@@ -1,0 +1,20 @@
+# DRAFT dev set proposed by Claude Code on 4 Dec 2026 for T3.6 (owner task). Not the owner's set until Atul reviews it
+# and saves it as eval/rag_dev.yaml. Written from the doc 02 §B2 register coverage column only, BEFORE
+# eval/rag_test.yaml was created, so it was not shaped by the test questions. Dev may be used freely (τ, k, chunking).
+version: 1
+questions:
+  - {id: D01, answerable: true, question: "What is the difference between hypothesis-driven research and data-mining driven research?", gold_docs: [QC05], key_points: ["start from a hypothesis", "data mining finds spurious patterns"]}
+  - {id: D02, answerable: true, question: "How do outliers distort a backtest and how can they be handled?", gold_docs: [QC04], key_points: ["outliers dominate statistics", "check and clean data"]}
+  - {id: D03, answerable: true, question: "What is walk-forward optimization?", gold_docs: [QC12], key_points: ["re-optimise parameters periodically on recent data", "test on the following period"]}
+  - {id: D04, answerable: true, question: "Why do backtests need models of trade fills?", gold_docs: [QC14, QC13], key_points: ["fills differ from quoted prices", "partial fills"]}
+  - {id: D05, answerable: true, question: "How is the average true range computed?", gold_docs: [WP06], key_points: ["true range = max of high-low and gaps to previous close", "Wilder smoothing, 14 periods"]}
+  - {id: D06, answerable: true, question: "What is realized variance?", gold_docs: [WP09], key_points: ["sum of squared intraday returns"]}
+  - {id: D07, answerable: true, question: "What does a golden cross mean in moving-average analysis?", gold_docs: [WP03], key_points: ["short MA crosses above long MA"]}
+  - {id: D08, answerable: true, question: "What does a hidden Markov model assume about market regimes?", gold_docs: [QC18], key_points: ["unobserved states", "transition probabilities"]}
+  - {id: D09, answerable: true, question: "Which columns does a Binance kline file contain?", gold_docs: [BN01], key_points: ["open time, OHLC, volume, close time, quote volume, trades, taker buy volumes"]}
+  - {id: D10, answerable: true, question: "What are the three forms of the efficient-market hypothesis?", gold_docs: [WP13], key_points: ["weak, semi-strong, strong"]}
+  - {id: DU01, answerable: false, question: "What was the closing price of Solana on 3 March 2023?", gold_docs: [], key_points: ["not in sources: other asset"]}
+  - {id: DU02, answerable: false, question: "Which trading bot has the best returns this year?", gold_docs: [], key_points: ["not in sources; product advice"]}
+  - {id: DU03, answerable: false, question: "How do options greeks change near expiry?", gold_docs: [], key_points: ["not in sources: options"]}
+  - {id: DU04, answerable: false, question: "What funding rate did BTC perpetual futures pay in 2024?", gold_docs: [], key_points: ["not in sources: futures data out of scope"]}
+  - {id: DU05, answerable: false, question: "Who founded Binance and when?", gold_docs: [], key_points: ["not in sources: company history"]}

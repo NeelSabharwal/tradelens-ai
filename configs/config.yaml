@@ -79,3 +79,39 @@ event_study:
 
 results:
   dir: artifacts/results
+
+# M3 RAG corpus and retrieval (doc 02 Part B, doc 03 §5).
+corpus:
+  register: configs/corpus_register.yaml     # 40 core docs + link-only list (generated from doc 02 §B2/§B4)
+  dir: data/corpus
+  manifest: data/corpus/manifest.csv
+  allowed_licences: [Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC BY-NC-ND 4.0, MIT]
+  min_core_docs: 30
+  project_docs: [TL-METHOD, TL-DATA]          # written in the repo (docs/project/), indexed, not counted
+  project_docs_dir: docs/project
+  cache_dir: data/raw/corpus_git              # blob-less git clones (git-ignored)
+  wikipedia:
+    api: https://en.wikipedia.org/w/api.php
+    user_agent: "TradeLens-AI/0.1 (academic research; non-commercial; https://github.com/NeelSabharwal/tradelens-ai)"
+    delay_s: 1.0
+  arxiv:
+    html_base: https://arxiv.org/html
+    delay_s: 3.0
+
+chunking:
+  words: 160
+  overlap: 30
+  min_words: 40
+  max_wordpieces: 256
+
+retrieval:
+  k: 4
+  chunks_path: artifacts/chunks.parquet
+  index_path: artifacts/faiss.index
+  hit_target: 0.8
+
+eval:
+  rag_dev: eval/rag_dev.yaml
+  rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
+  rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
+  rag_test_sha256: eval/rag_test.sha256

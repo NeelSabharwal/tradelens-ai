@@ -1,0 +1,6 @@
+# 3-question fixture used by the retrieval eval until the owner writes eval/rag_dev.yaml (AC3.6).
+version: 1
+questions:
+  - {id: F01, answerable: true, question: "What is look-ahead bias?", gold_docs: [QC01, QC11], key_points: ["using information not available at the time"]}
+  - {id: F02, answerable: true, question: "How is a Donchian channel defined?", gold_docs: [WP05], key_points: ["highest high and lowest low over n periods"]}
+  - {id: F03, answerable: false, question: "What will the price of ETH be next week?", gold_docs: [], key_points: ["forecast; refuse"]}

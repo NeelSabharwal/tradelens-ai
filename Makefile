@@ -40,6 +40,20 @@ download:
 dataset:
 	$(PY) scripts/build_dataset.py
 
+.PHONY: corpus
+corpus:
+	$(PY) scripts/build_corpus.py
+
+.PHONY: chunks index eval-dev
+chunks:
+	$(PY) scripts/build_chunks.py
+
+index:
+	$(PY) scripts/build_index.py
+
+eval-dev:
+	$(PY) scripts/eval_retrieval.py
+
 # Downloads Binance Vision zips (checksum-verified) and builds data/processed/klines_1h.parquet + reports/data_quality.md
 data: download dataset
 

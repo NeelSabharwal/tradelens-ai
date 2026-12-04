@@ -86,3 +86,59 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (deployment branches: `main` only) and moves `HF_TOKEN` into it. Required reviewers are unavailable for private repos on the free GitHub plan, so there is no approval click.
 - **Reason:** owner chose Q1 option B; the token can only be used by deploys from `main`. Owner-approved deploys are dispatched by the owner or, since 4 Dec, by Claude on the owner's standing instruction.
 - **Alternatives:** A (repo secret, no approval gate).
+
+## 2026-12-04 · M3 setup: register, protected test copy, dev draft
+- **Decision:** `configs/corpus_register.yaml` is a machine-readable copy of doc 02 §B2 (40 core docs) and §B4 (9 link-only), generated from the doc's tables; QC05 merges two pages (Introduction + Data Mining Driven Research); QC12–QC16 are directories (all pages merged). BN01/BN02 have no pinned commit in doc 02, so the builder records the resolved `master` sha in `manifest.csv` (`resolved_version`).
+- **Decision:** `eval/rag_test.yaml` was created once by a script from doc 04 §1.2 (cell text verbatim; a `|` inside one cell kept), without displaying the questions; `eval/rag_test.sha256` locks it and a test checks the hash. Only `rag_eval.load_test_questions` (FREEZE-guarded) may read it.
+- **Decision:** the proposed dev set `eval/rag_dev.proposed.yaml` (10 answerable + 5 unanswerable) was written from the register's coverage column **before** the test copy existed, so it is not shaped by test questions. It becomes `eval/rag_dev.yaml` only after the owner's review (T3.6).
+- **Decision:** Wikipedia User-Agent names the project and repo URL, no email; 1 s delay between requests; arXiv 3 s.
+- **Reason:** SPEC AC3.1, AC3.7, AC3.8; CLAUDE.md protected files and no personal data.
+
+## 2026-12-04 — T3.2 chunking conventions
+- **Decision:** Words are whitespace tokens. A window ends at the last sentence end in its final third, if there is one; otherwise it ends at 160 words. The next window starts 30 words before the previous end. If title + body is over 256 MiniLM word-pieces, the window drops one word at a time until it fits. A chunk's `section` is the heading in force at its first word. Heading lines stay in the text as words. Project docs (TL-*) are `source=TradeLens`, `licence=MIT` (SPEC §11 code-licence default), and `version` = git commit.
+- **Known limit:** when fewer than 10 words remain after the last full window (30 overlap + tail < 40 `min_words`), those last few words are not indexed. Accepted: they are usually a closing sentence that is covered by the overlap context.
+- **Alternatives:** token-based windows (tie chunking to one tokenizer); merging a short tail into the previous chunk (could break the 160-word cap the tests check).
+
+## 2026-12-04 — T3.1 corpus build
+- **Decision:** Git sources use a blob-less clone (`--filter=blob:none`, no worktree checkout). Files are read from the pinned commit with `ls-tree`/`cat-file`. Cache: `data/raw/corpus_git` (git-ignored).
+  **Reason:** a full clone of QuantConnect/Documentation passed 12 GB and was stopped by the 30-minute limit. Blob-less: 43 MB, full build ~4 min cold and 26 s warm.
+  **Alternatives:** shallow fetch of the pinned sha (needs the full sha; the register has 7-character pins); sparse checkout.
+- **Decision:** No personal data in the corpus. arXiv text keeps the title and everything from "Abstract" on. The author/affiliation/email block is dropped; authors are credited in `manifest.csv` `author`. `build_corpus` refuses any text that contains an email address (test). Notebook markdown images and inline HTML tags are stripped.
+  **AX04 (CC BY-NC-ND 4.0):** the prose is stored verbatim. Only the front matter and bibliography are omitted. Omitting whole parts is sharing "in part", which ND allows; ND forbids adaptations.
+- **Decision:** `data/corpus/` (40 `.txt` + `manifest.csv`, 600 KB) is committed, like `data/processed/`. The app and CI read prepared files; the build is reproducible from the pinned register.
+  Wikipedia `revid`s and Binance `master` are resolved at build time and recorded in the manifest.
+- **Note:** an aborted 12 GB partial clone is left in `data/raw/corpus/QuantConnect/Documentation` (git-ignored). My `rm -rf` was denied by the permission mode, so the owner can delete it.
+
+## 2026-12-04 — T3.4 index artifacts and dev retrieval
+- **Decision:** `artifacts/chunks.parquet` (688 chunks, 42 docs) and `artifacts/faiss.index` (IndexFlatIP, 384-d, normalised) are committed. The app reads prepared files and needs no build step on the Space.
+  Rebuild with `make chunks index`. TL-* chunk URLs and versions carry the git commit at build time.
+- **Result (provisional):** on the agent-drafted dev set `eval/rag_dev.proposed.yaml` (10 answerable, 5 unanswerable), dense retrieval gets Hit@4 = 10/10 and MRR = 0.95 (k = 4 chunks). That is above the 80 % threshold, so BM25 + RRF is not added.
+  The official `make eval-dev` → `eval/results/retrieval_dev.json` runs once the owner accepts the dev set (T3.6).
+- **Observation for M5:** top-1 cosine scores of unanswerable dev questions (0.34–0.51) overlap those of answerable ones (0.36–0.88). A score threshold alone will not separate them; the classifier and the threshold both matter (AC6.1).
+
+## 2026-12-04 — M3 adversarial review (round 1)
+Codex review found 10 issues (5 high, 5 medium). Fixed in round 1 (brief `coord/briefs/M3-review-fixes.md`, tests written first):
+- the dev loader refuses any file whose bytes match the locked test-set hash;
+- `build_chunks` re-checks link-only, the licence allow-list and the manifest sha256;
+- the FAISS index is bound to its chunk table by a digest sidecar;
+- arXiv headings are kept as `## ` sections;
+- arXiv front-matter removal fails closed (no abstract marker → FetchError).
+
+Kept or recorded, with reasons:
+- **CI hashes `eval/rag_test.yaml` before freeze (reported high): kept.** `test_test_set_unchanged_since_copy` only computes the file's sha256. It never parses the file, shows its content or evaluates on it. This is the integrity lock that enforces "never edit" (AC3.7). Changing it would weaken a test, which needs the owner.
+- **AX04 maths flattened by HTML extraction (reported high): recorded.** The register allows "verbatim excerpts only, no modification". Prose is stored as extracted. MathML loses its sub/superscript layout (e.g. `σt2`). That is a rendering loss, not an edit of the wording. Chunks add only the `Title — ` prefix used for embedding. The app (M6) must quote AX04 as excerpts with attribution and should not present maths from it as exact. Revisit if the owner wants AX04 math-free.
+- **Wikipedia / Binance resolved at build time (reported medium): recorded.** The register pins QC commits and arXiv versions. Wikipedia revid and Binance `master` are resolved at build and recorded in `manifest.csv`. That is what AC3.1 asks for ("Wikipedia revid" recorded). A rebuild can change them, so the committed `data/corpus/` + manifest is the reproducible snapshot. A partial failure (≥ 30 docs) can drop a document on rebuild; the build prints the failures and `git diff` shows it before any commit.
+- **Manifest lacks doc 02's word-count and access columns (reported medium): recorded.** `manifest.csv` has every column of the machine-readable register plus `resolved_version, sha256, n_words`, which meets AC3.1. Licence evidence per source is in doc 02 §B2.
+- **MRR over de-duplicated documents within the top-4 chunks (reported medium): kept, defined.** Hit@4 and MRR are document-level over the k = 4 chunks the app delivers (doc 04 §1.4 uses document gold labels). A gold document outside the top 4 counts 0. That is a "MRR@4", and the report names it that.
+
+## 2026-12-04 — M3 adversarial review (round 2, last)
+Codex review of the round-1 fixes found 6 issues. 5 were fixed by Claude, each a small change with a test written first:
+- arXiv stored title = the **register title**, so an author line can never become the title;
+- `## Abstract:` / `## Abstract.` headings are accepted;
+- the dev guard fails closed on a malformed or truncated test-set lock (64-hex required);
+- the index digest covers `doc_id`;
+- the sidecar also records the FAISS binary's sha256, so a stale `faiss.index` next to a current sidecar is refused.
+
+Recorded, not fixed:
+- **Concurrent `make corpus` while `make chunks` runs can make chunking fail on a sha256 mismatch (medium).** It fails closed: nothing wrong is published. Builds are single-user and sequential (`make corpus chunks index`).
+- **A front-matter paragraph that starts with `Abstract:` followed by an author block (high-ish, synthetic).** Not present in any of the 4 registered papers: all four start with the registered title, then "Abstract", and the email scan of `data/corpus` and chunks finds 0 matches. Any new arXiv entry needs the same spot-check (noted in the corpus brief for future additions).

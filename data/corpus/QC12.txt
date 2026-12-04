@@ -1,0 +1,48 @@
+Walk forward optimization is the practice of periodically adjusting the logic or parameters of a strategy to optimize some objective function over a trailing window of time.
+For example, say your strategy is to hold a long position when an asset is trading above its simple moving average (SMA) and to hold a short position when it's trading below the SMA.
+If your objective is to maximize returns, how many trailing data points should you use to compute the SMA?
+
+The parameter values that maximize your algorithm's performance are typically a function of the start and end dates of your training dataset.
+Market conditions change over time and a strategy that works well during one period may not perform as well during another.
+By continually adjusting the strategy parameters based on recent data, walk-forward optimization tailors your strategy to the latest market trends and patterns.
+
+There is a tradeoff when it comes to how often you optimize your algorithm's parameters.
+On one hand, if you frequently optimize your parameters, your parameters will be fit to the most recent, most meaningful market data.
+On the other hand, if you wait a long time between optimization sessions, your algorithm will run faster and you reduce the chance of overfitting.
+To define your optimization schedule, pass DateRules and TimeRules arguments to the train method.
+
+Follow these steps to implement walk forward optimization for an exponential moving average (EMA) crossover strategy:
+
+Define the backtest dates and starting cash.
+
+Enable the automatic indicator warm up setting.
+
+Subscribe to an asset.
+
+Add some members for the EMA indicators.
+
+Define the trading rules.
+
+Define a method that will adjust the algorithm's behavior, given a set of optimal parameters.
+
+Back in method, generate all the possible combinations of parameter values.
+
+Define the objective function.
+
+Define the optimization function.
+
+Schedule the optimization sessions.
+
+Add a warm-up period.
+
+The warm-up period ensures that the algorithm calls the method at least one time before the algorithm starts trading.
+
+The following algorithm combines the code snippets above into a single algorithm:
+
+The following list provides some ideas on how you could use walk forward optimization:
+
+Find the range of PE ratios that mazimize your algorithm's performance, and then use that range in your fundamental universe filter.
+
+Experiment with asset universe diversity and counts.
+
+Take 10 fundamental factors (PE, market cap, etc...). For each optimization session, step through and picks one factor at a time, using it as a ranking factor for the universe. Find the factor that leads to the greatest return over the lookback window and use it as the sole factor for the following month.

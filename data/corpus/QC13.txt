@@ -1,0 +1,43 @@
+Reality models make backtests as realistic as possible to how the strategy would perform in live trading. These reality models model the behavior of things like the portfolio, brokerage, fills, slippage, options, and strategy capacity. Some reality models are set on a security basis and some are set at the portfolio level. The default models assume you trade highly liquid assets. If you trade high volumes or on illiquid assets, you should create custom reality models to be more realistic.
+
+LEAN's philosophy is to make the models customizable per security as much as possible. The following models are security-level models:
+
+Fill
+
+Slippage
+
+Fee
+
+Brokerages
+
+Buying Power
+
+Settlement
+
+Short availability
+
+Option models
+
+Pricing
+
+Volatility
+
+Exercise
+
+Assignment
+
+Margin Interest Rate
+
+Dividend Yield
+
+To set a security-level reality model, call the set reality model method on the object. To get the correct method, see the preceding documentation page for each type of model.
+
+You can also set the security-specific models inside a security initializer.
+
+A portfolio is a semi-closed system where the state updates over time as the value and quantity of assets in the portfolio fluctuate. It's a semi-closed system because the portfolio usually incurs transaction fees and you can add and deposit capital from the portfolio. LEAN models the portfolio holdings to track and update the average price of each asset with every transaction.
+
+You can set the following portfolio-level models:
+
+Margin call model
+
+Risk free interest rate model

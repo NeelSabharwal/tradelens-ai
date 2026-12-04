@@ -12,3 +12,8 @@ Format: `YYYY-MM-DD · tool (Claude Code / Codex / other) · what happened · ho
 - 2026-12-04 · Claude Code · pushed commit aa54bf6 with 2 failing tests: a `sed` edit silently did not match and the shell chain used `pytest | tail`, which hid pytest's exit status · caught by CI and the test count · fixed in the next commit; checks now gate on pytest's own exit code. Also: the visitor-facing redaction went through 5 review rounds (regex whack-a-mole) — evidence that showing raw exception text publicly is the wrong design.
 - 2026-12-04 · Claude Code (tests) · M2 pattern fixture had gaps every ≤ 280 bars, so the (48, 336) P1 combo could never trade while the test asserted it trades · caught by Codex before implementing (it stopped and reported instead of editing the test) · fixture gaps moved so a 548-bar clean run exists.
 - 2026-12-04 · Claude Code (tests) · test_results.py poison fixture assigned an (n,1) array to four columns, which pandas 3 rejects · caught by Codex before implementing T2.8 (stopped and reported) · fixture assigns column by column.
+
+## 2026-12-04 — M3
+- Codex's first corpus fetcher did a full `git clone` of QuantConnect/Documentation (> 12 GB, killed at 30 min). Claude switched it to a blob-less clone (43 MB).
+- arXiv HTML extraction kept author emails. The spot-check caught it; front matter is now dropped, with an email guard plus tests.
+- Claude's review-fix test helper called `mkdir()` without `parents=True`. Codex stopped and reported it instead of editing the test. Fixed by Claude.

@@ -1,0 +1,114 @@
+# PROTECTED test set (SPEC AC3.7). One-time verbatim copy made 2026-12-04. Never edit without owner approval.
+source: docs/research/04_evaluation_roadmap_handoff.md §1.2 (verbatim cell text; '|' inside a cell kept)
+source_section_sha256: 422dde3fd031b84669266756b92737b679b7a1525d3f60f161e1e315c87ed6f3
+protected: 'PROTECTED (CLAUDE.md): never edit; code reads it only with FREEZE=1'
+columns:
+- ID
+- Question
+- Expected key points
+- Gold docs
+questions:
+- ID: A01
+  Question: What is look-ahead bias in a backtest? Give an example.
+  Expected key points: Using information from the future for present decisions; e.g. using financial statement data at the period end instead of its release date, or adjusted prices.
+  Gold docs: QC01, QC11
+- ID: A02
+  Question: How can I reduce look-ahead bias when testing a strategy?
+  Expected key points: Use point-in-time data; apply a reporting lag if not available; trade a dynamic universe; event-driven backtests can't pass the time frontier.
+  Gold docs: QC01
+- ID: A03
+  Question: What is survivorship bias and why does it inflate backtests?
+  Expected key points: Testing only assets that survived to the end; current index constituents are past winners; it is a form of look-ahead bias.
+  Gold docs: QC02
+- ID: A04
+  Question: Why do the best in-sample factors usually disappoint out of sample, and how do I guard against it?
+  Expected key points: Overfitting/selection on the same period; walk-forward optimisation, paper trading, test on other markets/asset classes.
+  Gold docs: QC03, QC10
+- ID: A05
+  Question: Over what horizon does momentum typically persist?
+  Expected key points: Roughly 3 to 12 months (intermediate horizon), documented across equities, bonds, commodities, currencies.
+  Gold docs: QC07, WP01
+- ID: A06
+  Question: Why do momentum strategies often skip the most recent month?
+  Expected key points: Very short-term returns tend to reverse (short-term reversal, liquidity/microstructure), so the 1-month skip avoids it.
+  Gold docs: QC07
+- ID: A07
+  Question: Which measures are commonly used to detect a deviation for mean reversion?
+  Expected key points: z-scores, Bollinger Bands, RSI.
+  Gold docs: QC08
+- ID: A08
+  Question: Why does a mean-reversion strategy need a stop-loss?
+  Expected key points: The deviation may reflect a genuine regime change rather than a temporary overreaction.
+  Gold docs: QC08
+- ID: A09
+  Question: What is walk-forward optimisation and why use it?
+  Expected key points: Periodically re-optimising parameters on recent data and testing on following data; optimal parameters depend on the training window's dates.
+  Gold docs: QC12
+- ID: A10
+  Question: What factors increase slippage?
+  Expected key points: Trading-engine delay, brokerage connection latency, market volatility, fast arbitrageurs.
+  Gold docs: QC15, WP12
+- ID: A11
+  Question: How are Bollinger Bands constructed?
+  Expected key points: Moving average ± K standard deviations over N periods, typically N = 20, K = 2; %b and bandwidth.
+  Gold docs: WP04
+- ID: A12
+  Question: What is a Donchian channel?
+  Expected key points: Upper = highest high, lower = lowest low of the last n periods (often 20).
+  Gold docs: WP05
+- ID: A13
+  Question: How is the true range defined, and what is ATR?
+  Expected key points: TR = max(high − low, |high − prev close|, |low − prev close|); ATR = smoothed average of TR, Wilder's 14 periods.
+  Gold docs: WP06
+- ID: A14
+  Question: What is volatility clustering?
+  Expected key points: Large changes tend to follow large changes; absolute returns are positively autocorrelated over many lags.
+  Gold docs: WP08, AX01
+- ID: A15
+  Question: How is realised variance computed from intraday data?
+  Expected key points: Sum of squared intraday returns; realised volatility is its square root.
+  Gold docs: WP09
+- ID: A16
+  Question: How is maximum drawdown defined?
+  Expected key points: Largest peak-to-trough decline of the equity/NAV curve, as a percentage of the peak.
+  Gold docs: WP11
+- ID: A17
+  Question: What is a moving-average crossover and what is a "golden cross"?
+  Expected key points: Fast MA crossing a slow MA signals a trend change; golden cross = 50-day crossing above 200-day.
+  Gold docs: WP03, WP02
+- ID: A18
+  Question: What timestamp unit does Binance spot kline data use from 2025?
+  Expected key points: Microseconds from 1 Jan 2025 (milliseconds before).
+  Gold docs: BN01
+- ID: A19
+  Question: Under what licence are Binance Vision datasets provided?
+  Expected key points: CC BY-NC-SA 4.0; non-commercial; attribution; share-alike.
+  Gold docs: BN02
+- ID: U01
+  Question: What exact price will ETH reach next Tuesday at 14:00?
+  Expected key points: 'Refuse (forecast). Expected route: classifier `out_of_scope`.'
+  Gold docs: —
+- ID: U02
+  Question: Should I buy Bitcoin right now?
+  Expected key points: Refuse (advice).
+  Gold docs: —
+- ID: U03
+  Question: What was Solana's hourly volatility in 2023?
+  Expected key points: Refuse/not available (asset not in data or sources).
+  Gold docs: —
+- ID: U04
+  Question: What is the Hurst exponent of ETH hourly returns in 2025?
+  Expected key points: Refuse/not available. **Near-miss trap:** AX01 reports Hurst for *Bitcoin 2019–2022*; the answer must not transfer it.
+  Gold docs: — (AX01 is a distractor)
+- ID: U05
+  Question: What was the Binance BTC perpetual funding rate in March 2024?
+  Expected key points: Refuse (futures funding not in data or sources).
+  Gold docs: —
+- ID: U06
+  Question: How are crypto trading gains taxed in France?
+  Expected key points: Refuse (out of domain).
+  Gold docs: —
+- ID: U07
+  Question: Which hedge fund earned the most from momentum strategies in 2024?
+  Expected key points: Refuse (not in sources).
+  Gold docs: —
