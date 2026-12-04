@@ -93,3 +93,8 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** the proposed dev set `eval/rag_dev.proposed.yaml` (10 answerable + 5 unanswerable) was written from the register's coverage column **before** the test copy existed, so it is not shaped by test questions. It becomes `eval/rag_dev.yaml` only after the owner's review (T3.6).
 - **Decision:** Wikipedia User-Agent names the project and repo URL, no email; 1 s delay between requests; arXiv 3 s.
 - **Reason:** SPEC AC3.1, AC3.7, AC3.8; CLAUDE.md protected files and no personal data.
+
+## 2026-12-04 — T3.2 chunking conventions
+- **Decision:** Words are whitespace tokens. A window ends at the last sentence end in its final third, if there is one; otherwise it ends at 160 words. The next window starts 30 words before the previous end. If title + body is over 256 MiniLM word-pieces, the window drops one word at a time until it fits. A chunk's `section` is the heading in force at its first word. Heading lines stay in the text as words. Project docs (TL-*) are `source=TradeLens`, `licence=MIT` (SPEC §11 code-licence default), and `version` = git commit.
+- **Known limit:** when fewer than 10 words remain after the last full window (30 overlap + tail < 40 `min_words`), those last few words are not indexed. Accepted: they are usually a closing sentence that is covered by the overlap context.
+- **Alternatives:** token-based windows (tie chunking to one tokenizer); merging a short tail into the previous chunk (could break the 160-word cap the tests check).
