@@ -231,3 +231,29 @@ def test_llm_error_line_checks_labels_on_later_lines(monkeypatch):
     assert "dXNlcjpw" not in answer
     expected = "LLM error: RuntimeError: [redacted: message mentions credentials; see the Space logs]"
     assert answer.rstrip().endswith(expected)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["a" * 200_000, "x1" * 100_000, "-" * 200_000 + "!", ("word " * 40_000), "https://" + "a" * 200_000],
+    ids=["letters", "alnum", "dashes", "words", "url"],
+)
+def test_redact_is_fast_on_long_messages(monkeypatch, raw):
+    """A huge exception message must not stall the extractive fallback."""
+    import time
+
+    app = _import_smoke(monkeypatch)
+    t0 = time.perf_counter()
+    out = app.redact(raw)
+    assert time.perf_counter() - t0 < 0.5
+    assert out == "[redacted: long message; see the Space logs]"
+
+
+def test_redact_linear_patterns_fast_below_cap(monkeypatch):
+    import time
+
+    app = _import_smoke(monkeypatch)
+    raw = "x" * 1990 + "1"
+    t0 = time.perf_counter()
+    app.redact(raw)
+    assert time.perf_counter() - t0 < 0.1

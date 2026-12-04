@@ -221,28 +221,35 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
-# If any word contains a secret-like stem, the whole message is hidden: a credential may appear before,
-# inside or after its label, in any quoting or separator syntax.
-_SECRET_KEYWORD = re.compile(
-    r"(?i)[\w-]*(?:key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic)[\w-]*"
-)
+# If the message contains a secret-like stem anywhere, the whole message is hidden: a credential may appear
+# before, inside or after its label, in any quoting or separator syntax. All patterns are linear-time.
+_SECRET_STEM = re.compile(r"(?i)key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic")
+_MAX_SHOWN_INPUT = 2000  # longer messages are hidden outright (no regex work on huge inputs)
 _REDACTIONS = [
-    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),  # URL userinfo
+    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]{0,20}://)[^/\s@]+@"), r"\1[redacted]@"),  # URL userinfo
     (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),  # URL query strings
     (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),  # Hugging Face tokens
-    # long opaque token-like strings (JWT segments, API keys, hex secrets)
-    (re.compile(r"(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{20,}"), "[redacted]"),
 ]
+_LONG_RUN = re.compile(r"[A-Za-z0-9_\-]{20,}")
+
+
+def _hide_opaque(match: re.Match) -> str:
+    """Long runs mixing letters and digits look like keys, JWT segments or hex secrets."""
+    run = match.group(0)
+    has_digit = any(c.isdigit() for c in run)
+    has_alpha = any(c.isalpha() for c in run)
+    return "[redacted]" if has_digit and has_alpha else run
 
 
 def redact(text: str) -> str:
     """Hide credential-like content before an error line is shown to visitors (full detail stays in logs)."""
+    if len(text) > _MAX_SHOWN_INPUT:
+        return "[redacted: long message; see the Space logs]"
+    if _SECRET_STEM.search(text):
+        return "[redacted: message mentions credentials; see the Space logs]"
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
-    if _SECRET_KEYWORD.search(text):
-        # A credential can sit before, inside or after its label, so hide the whole message.
-        return "[redacted: message mentions credentials; see the Space logs]"
-    return text
+    return _LONG_RUN.sub(_hide_opaque, text)
 
 
 def answer(question: str) -> tuple[str, str]:
