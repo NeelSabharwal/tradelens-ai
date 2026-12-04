@@ -521,3 +521,49 @@ def test_keyword_fallback_needs_most_query_words():
     )
     assert p.answer("q").answer.startswith(ask.NOT_FOUND)
     assert all(0 <= h["score"] <= 1 for h in hits)  # keyword scores are the matched fraction of query words
+
+
+# ---------- adversarial review round 2 ----------
+
+
+def test_html_entities_cannot_hide_a_sign():
+    hits = [dict(HITS[0], text="The Sharpe ratio was 1.25 in this study."), HITS[1]]
+    p, _ = pipe(hits=hits, reply="The Sharpe ratio was &minus;1.25 in this study period [QC08].")
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "unsupported_number"
+
+
+def test_stripping_html_cannot_assemble_an_image():
+    p, _ = pipe(reply="Use only data known at decision time ![QC08]<b></b>(//evil.example/i.png) [QC08].")
+    r = p.answer("q")
+    assert "evil.example" not in r.answer and "](" not in r.answer and "![" not in r.answer
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "You should **buy** ETH after the crossover appears [QC08].",
+        "You should _sell_ BTC when the signal fires on the chart [QC08].",
+        "You should `buy` ETH after the crossover appears [QC08].",
+    ],
+)
+def test_markdown_emphasis_cannot_hide_advice(reply):
+    p, _ = pipe(reply=reply)
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "forbidden_wording", reply
+
+
+def test_cpu_override_on_zerogpu_still_uses_the_gpu_worker():
+    assert llm.resolve_backend("cpu", cuda_available=False, zero_gpu=True) == "gpu"
+    assert llm.resolve_backend("extractive", cuda_available=False, zero_gpu=True) == "extractive"
+
+
+def test_keyword_fallback_on_real_chunks():
+    import pandas as pd
+
+    chunks = pd.read_parquet(REPO / CFG["retrieval"]["chunks_path"])
+    thr = CFG["ask"]["keyword_min_fraction"]
+    ok = llm.keyword_retrieve(chunks, "How can I test mean reversion without look-ahead bias?", 4)
+    assert ok[0]["score"] >= thr
+    bad = llm.keyword_retrieve(chunks, "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?", 4)
+    assert bad[0]["score"] < thr

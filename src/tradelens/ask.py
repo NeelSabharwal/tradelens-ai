@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from html import unescape
 from itertools import pairwise
 from math import isfinite
 
@@ -48,7 +49,8 @@ _ADVICE = re.compile(
 )
 _LINK_START = re.compile(r"!?\[")
 _HTML = re.compile(r"""<!--[\s\S]*?-->|</?[A-Za-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""")
-_URL = re.compile(r"""<https?://[^\s<>]+>|https?://[^\s<>"']+""", re.IGNORECASE)
+_MARKUP_CHARS = str.maketrans("", "", "*~`#<>|\\")
+_URL = re.compile(r"""(?:\b[a-z][a-z0-9+.-]*://|(?<![\w/:])//|(?<![\w.])www\.)[^\s<>"']+""", re.IGNORECASE)
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
 _SOURCE_FIELDS = ("title", "source", "licence", "url", "score")
 _USE_CONFIG_TAU = object()
@@ -132,20 +134,15 @@ def _numbers(text: str) -> set[str]:
 def _forbidden_wording(text: str, cfg: dict) -> bool:
     from tradelens.cards import forbidden_phrases
 
-    text = _CITATION.sub(" ", text)
+    text = " ".join(_CITATION.sub(" ", text).replace("_", "").split())
     return bool(forbidden_phrases(text, cfg) or _ADVICE.search(text))
 
 
 def _matching_delimiter(text: str, start: int, opening: str, closing: str) -> int:
     depth = 1
-    escaped = False
     for pos in range(start + 1, len(text)):
         char = text[pos]
-        if escaped:
-            escaped = False
-        elif char == "\\":
-            escaped = True
-        elif char == opening:
+        if char == opening:
             depth += 1
         elif char == closing:
             depth -= 1
@@ -168,10 +165,20 @@ def _strip_markdown_links(text: str) -> str:
             continue
         parts.append(text[start : match.start()])
         if match[0] == "[":
-            parts.append(_strip_markdown_links(text[match.end() : label_end]))
+            parts.append(text[match.end() : label_end])
         start = url_end + 1
     parts.append(text[start:])
     return "".join(parts)
+
+
+def _normalise_llm_text(raw: str) -> str:
+    """Reduce Markdown and HTML to the text used for display and checks."""
+    while (decoded := unescape(raw)) != raw:
+        raw = decoded
+    text = _HTML.sub("", raw).translate(_MARKUP_CHARS)
+    while (stripped := _strip_markdown_links(text)) != text:
+        text = stripped
+    return " ".join(_URL.sub("", text).split())
 
 
 def _clean_citations(text: str, valid_ids: set[str]) -> str:
@@ -182,7 +189,8 @@ def _clean_citations(text: str, valid_ids: set[str]) -> str:
         text = cleaned
 
     # Keep the brackets on valid citations while stripping unmatched brackets from the prose.
-    return _CITATION_OR_BRACKET.sub(lambda match: match[0] if match[1] else "", text).strip()
+    text = _CITATION_OR_BRACKET.sub(lambda match: match[0] if match[1] else "", text)
+    return " ".join(text.split())
 
 
 class Pipeline:
@@ -276,7 +284,7 @@ class Pipeline:
         if stage.raw_text is None:
             reason = "generation_failed" if stage.generation_failed else "extractive_backend"
         else:
-            answer = _URL.sub("", _HTML.sub("", _strip_markdown_links(stage.raw_text))).strip()
+            answer = _normalise_llm_text(stage.raw_text)
             if answer == DONT_KNOW:
                 return "refused", DONT_KNOW, "dont_know"
             answer, reason = _check_answer(answer, stage, self.cfg)
@@ -288,7 +296,7 @@ class Pipeline:
         settings = self.cfg["ask"]
         passages = []
         for hit in stage.hits[: settings["extractive_passages"]]:
-            sentences = _SENTENCE_BREAK.split(hit["text"].strip())
+            sentences = _SENTENCE_BREAK.split(_normalise_llm_text(hit["text"]))
             sentences = [sentence for sentence in sentences if sentence and not _forbidden_wording(sentence, self.cfg)]
             text = " ".join(sentences[: settings["extractive_sentences"]])
             if text:
@@ -309,12 +317,12 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
     labels.update(label for text in context for _, label in _CONTEXT_LABEL.findall(text))
     prose = _CITATION.sub(" ", answer)
     for label in sorted(labels, key=len, reverse=True):
-        prose = prose.replace(label, " ")
+        prose = prose.replace(_normalise_llm_text(label), " ")
     if sum(any(map(str.isalnum, word)) for word in prose.split()) < cfg["ask"].get("min_answer_words", 0):
         return answer, "too_short"
     numbers = _numbers(answer)
     if numbers:
-        evidence = _numbers("\n".join(context))
+        evidence = {number for text in context for number in _numbers(_normalise_llm_text(text))}
         if numbers - evidence:
             return answer, "unsupported_number"
     if _forbidden_wording(answer, cfg):

@@ -12,7 +12,12 @@ from tradelens.config import _REPO_ROOT
 if TYPE_CHECKING:
     import pandas as pd
 
-_STOP_WORDS = {"a", "an", "and", "are", "does", "how", "in", "is", "of", "on", "the", "to", "what"}
+_STOP_WORDS = frozenset(
+    (
+        "a an and are as at be by can could did do does for from how i in is it me my of on or "
+        "should that the this to we what when where which who why will with would you your"
+    ).split()
+)
 _WORD = re.compile(r"[^\W_]+")
 
 
@@ -27,6 +32,8 @@ def backend_setting(cfg: dict, env: Mapping[str, str]) -> str:
 def resolve_backend(setting: str, cuda_available: bool, zero_gpu: bool) -> str:
     if setting == "auto":
         return "gpu" if cuda_available or zero_gpu else "cpu"
+    if setting == "cpu" and zero_gpu:
+        return "gpu"
     if setting in {"extractive", "cpu", "gpu"}:
         return setting
     raise ValueError(f"Unknown LLM backend: {setting!r}")

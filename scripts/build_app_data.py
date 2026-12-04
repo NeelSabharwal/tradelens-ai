@@ -12,11 +12,27 @@ from tradelens import backtest, baselines, guard, patterns
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config
 
 
+def keep_existing_test(new: pd.DataFrame, old: pd.DataFrame) -> pd.DataFrame:
+    """Keep the published test curves when replacing the train and validation curves."""
+    if old.empty:
+        return new
+    test = old.loc[old["split"].eq("test")]
+    if test.empty:
+        return new
+    return pd.concat([new.loc[~new["split"].eq("test")], test], ignore_index=True)
+
+
 def main() -> None:
     cfg = load_config()
-    splits = guard.check_splits(["train", "val", "test"] if guard.is_frozen() else ["train", "val"])
     cost = cfg["backtest"]["base_cost_bps"]
     equity_path = _REPO_ROOT / cfg.get("app", {}).get("equity_path", "artifacts/app/equity.parquet")
+    old_test = (
+        pd.read_parquet(equity_path, filters=[("split", "==", "test")]) if equity_path.exists() else pd.DataFrame()
+    )
+    splits = ["train", "val"]
+    if old_test.empty and guard.is_frozen():
+        splits.append("test")
+    splits = guard.check_splits(splits)
     selection_path = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
     selection = json.loads(selection_path.read_text(encoding="utf-8"))
     if selection["selection_split"] != "val" or selection["cost_bps"] != cost:
@@ -52,6 +68,7 @@ def main() -> None:
     keys = ["pattern", "symbol", "params_id", "split", "time"]
     equity = pd.concat(curves, ignore_index=True)[[*keys, "strategy", "buy_and_hold"]]
     equity = equity.sort_values(keys, ignore_index=True)
+    equity = keep_existing_test(equity, old_test)
     table = pa.Table.from_pandas(equity, preserve_index=False)
     provenance = {"config_hash": config_hash(cfg), "git_commit": git_commit(), "base_cost_bps": cost}
     table = table.replace_schema_metadata(

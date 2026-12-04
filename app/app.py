@@ -62,6 +62,8 @@ if BACKEND == "gpu":
                     stage = gpu_stage(question)
                 except Exception:
                     return _fallback_pipeline().answer(question)
+                if stage.refusal == "retrieval_unavailable":
+                    return _fallback_pipeline().answer(question)
                 return gpu_pipeline.finish(stage)
 
         PIPELINE = _GpuPipeline()

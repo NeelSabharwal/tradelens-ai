@@ -271,3 +271,46 @@ def test_patterns_view_flags_stale_equity(app_ui, monkeypatch, tmp_path):
     cfg.setdefault("app", {})["equity_path"] = str(path)
     *_, equity, _, note = app_ui.patterns_view("BTCUSDT", "p1_sma_cross", "val", cfg)
     assert equity.empty and "out of date" in note
+
+
+# ---------- adversarial review round 2 ----------
+
+
+def test_gpu_retrieval_error_uses_keyword_fallback():
+    code = (
+        "import sys; sys.path.insert(0, 'app')\n"
+        "from tradelens import llm\n"
+        "def boom_retriever(*a, **k):\n"
+        "    def r(q, k): raise RuntimeError('CUDA out of memory')\n"
+        "    return r\n"
+        "llm.make_retriever = boom_retriever\n"
+        "llm.make_classifier = lambda cfg, device='cpu': (lambda q: ('backtest_methodology', 0.9), 'fake')\n"
+        "llm.make_generate = lambda *a, **k: None\n"
+        "import app\n"
+        "r = app.PIPELINE.answer('How can I test mean reversion without look-ahead bias?')\n"
+        "print(r.mode, r.reason)"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert out.stdout.strip().splitlines()[-1].split()[0] == "extractive", out.stdout
+
+
+def test_app_data_keeps_existing_test_curves(tmp_path, monkeypatch):
+    sys.path.insert(0, str(REPO / "scripts"))
+    import build_app_data
+
+    old = pd.DataFrame(
+        {
+            "pattern": ["p1_sma_cross"],
+            "symbol": ["BTCUSDT"],
+            "params_id": ["x"],
+            "split": ["test"],
+            "time": pd.to_datetime(["2025-01-01"], utc=True),
+            "strategy": [1.0],
+            "buy_and_hold": [1.0],
+        }
+    )
+    new = old.assign(strategy=2.0)
+    merged = build_app_data.keep_existing_test(new, old)
+    assert merged.loc[merged["split"].eq("test"), "strategy"].tolist() == [1.0]

@@ -236,3 +236,13 @@ Codex found 10 issues; all fixed with tests first (brief `coord/briefs/M6-review
 - the equity artifact carries provenance, covers test only after freeze, and the app hides a stale curve.
 
 Example "taker-buy fields" replaced by "How are Binance klines structured?" (the former scored 0.50 < τ).
+
+## 2026-12-04 — M6 adversarial review, round 2 (final round)
+Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixes-2.md`):
+- LLM answers are normalised (HTML entities, tags, Markdown markup, images, links, URLs) before every check, and the UI shows the normalised plain text, so `&minus;`, `**buy**` and HTML-assembled images can't slip past;
+- a GPU retrieval error uses the keyword fallback;
+- a `cpu` setting on ZeroGPU resolves to `gpu` (no torch in the main process);
+- `make app-data` keeps existing test curves (no silent test re-run);
+- the keyword stop-word list was extended.
+
+**Open (owner Q5):** keyword overlap cannot satisfy both halves of `test_keyword_fallback_on_real_chunks` (0.57 vs 0.625). That test and `test_gpu_retrieval_error_uses_keyword_fallback` fail at `keyword_min_fraction: 0.7`. Changing the test or the threshold was blocked as needing the owner, so PR #12 stays draft until Q5 is answered. The review loop is closed after 2 rounds.

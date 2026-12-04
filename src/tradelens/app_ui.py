@@ -50,6 +50,7 @@ _ABOUT = """Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
 **Not investment advice.** TradeLens uses historical BTC and ETH spot data.
 The intent classifier can misroute questions, and retrieval can miss relevant passages.
 The small language model can misread the evidence. Extractive fallback shows source excerpts, which may be incomplete.
+When the GPU quota is used up, the fallback is a simple keyword search and may show loosely related passages.
 Validation figures are in-sample for parameter selection.
 
 [Project repository](https://github.com/NeelSabharwal/tradelens-ai) ·
@@ -228,7 +229,7 @@ def _ask_tab(pipeline):
         with gr.Row():
             badge = gr.Label(label="Mode")
             intent = gr.Textbox(label="Intent and confidence", interactive=False)
-        answer = gr.Markdown()
+        answer = gr.Textbox(label="Answer", interactive=False)
         sources = gr.Dataframe(headers=list(_SCORE_FIELDS.values()), label="Sources", interactive=False)
         with gr.Accordion("Attached results cards", open=False):
             cards = gr.Markdown()

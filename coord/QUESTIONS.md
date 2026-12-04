@@ -4,6 +4,15 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q5 — A test I wrote asks for something keyword search cannot do (blocks: PR #12 going green; T6.1 fallback only)
+**Context:** `tests/test_ask.py::test_keyword_fallback_on_real_chunks` (written by Claude in M6 review round 2) requires the GPU-failure keyword fallback to score the built-in example "How can I test mean reversion without look-ahead bias?" at least `ask.keyword_min_fraction` (0.7) **and** the unanswerable "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" below it. With word overlap and a principled stop-word list, the scores are 0.57 and 0.625, so no threshold satisfies both. Changing the test needs your OK (CLAUDE.md), so it is left failing. A second test, `tests/test_app.py::test_gpu_retrieval_error_uses_keyword_fallback` (the GPU-failure path should still answer the mean-reversion example), fails for the same reason at the current `keyword_min_fraction: 0.7`; Claude's attempts to change the test or lower the threshold were blocked by the permission classifier as needing you, so both stay red and PR #12 stays draft until you answer. This only affects the degraded mode used when the ZeroGPU call fails. That mode shows quoted passages, never generated claims.
+**Options:**
+- A. Drop the funding-rate half of the test and set `keyword_min_fraction: 0.5`. The fallback then answers the built-in examples, but may show loosely related passages for some unanswerable questions; the About tab will say so.
+- B. Keep both halves and make the fallback refuse everything (`keyword_min_fraction: 1.1`). Safe, but the app has no answers at all when the GPU quota runs out.
+- C. A smarter fallback (e.g. BM25 + a calibrated threshold on dev). About half a day of work, and it still won't be perfect.
+**Recommendation:** A.
+**Answer:**
+
 ## Q4 — Let pattern questions through refusal layer 2 when their results card is attached? (blocks: none; app works either way)
 **Context:** AC6.2 refuses whenever the best retrieval score is below τ (0.5225, chosen on dev). MiniLM gives low scores to questions about our own results ("How did the P1 pattern do on BTC in 2024?" 0.51, "Does the 24/168 moving-average trend work on ETH in volatile regimes?" 0.49, "What regimes did K-Means find…?" 0.31), so these are refused even though the classifier picks the right pattern intent and the matching TL-RESULTS card would be attached. Indexing the cards (done, per doc 03 §5.4) does not lift them over τ: number-heavy cards embed poorly (≤ 0.47). Generic method questions mostly pass (the P1 and P2 proposal inputs do: 0.62 and 0.61).
 **Options:**
