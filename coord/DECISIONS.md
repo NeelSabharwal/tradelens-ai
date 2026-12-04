@@ -81,3 +81,8 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Fixed:** the loader rejects rows whose `split` label disagrees with their date; backtests and event studies require one symbol, strictly increasing, consecutive hourly bars and an aligned signal; random-timing comparators also match the strategy's final state (open or flat at the split end), so they pay the same number of charged sides; the pattern grid uses a fixed canonical order (YAML key order no longer changes artifacts).
 - **Round-1 fixes** were verified by the second review.
 - **Reason:** CLAUDE.md "No look-ahead", AC2.7, AC2.11. Per the coordinator's limit (≤ 2 fix rounds), any later finding goes to `coord/QUESTIONS.md`.
+
+## 2026-12-04 · Deploy job runs in the protected `hf-space` environment (Q1 → B, owner)
+- **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (deployment branches: `main` only) and moves `HF_TOKEN` into it. Required reviewers are unavailable for private repos on the free GitHub plan, so there is no approval click.
+- **Reason:** owner chose Q1 option B; the token can only be used by deploys from `main`. Owner-approved deploys are dispatched by the owner or, since 4 Dec, by Claude on the owner's standing instruction.
+- **Alternatives:** A (repo secret, no approval gate).
