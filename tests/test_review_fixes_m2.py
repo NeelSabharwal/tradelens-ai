@@ -130,3 +130,64 @@ def test_manifest_independent_of_test_prices_and_selection_complete(tmp_path):
     _write_klines(cfg, poison_test=True)
     results.run_results(cfg)
     assert (d / "manifest.json").read_bytes() == clean
+
+
+# ---------------- round 2 ----------------
+
+def test_loader_rejects_labels_that_disagree_with_dates(tmp_path):
+    from tests.test_guard import _toy_klines
+
+    # a 2024 (val-dated) bar labelled test must be rejected, not silently kept
+    df = pd.read_parquet(_toy_klines(tmp_path / "k2.parquet"))
+    last_val = df.index[df["split"] == "val"][-1]
+    df.loc[last_val, "split"] = "test"
+    df.to_parquet(tmp_path / "k2.parquet", index=False)
+    with pytest.raises(ValueError):
+        guard.load_klines(CFG, ["train", "val"], path=tmp_path / "k2.parquet")
+
+
+def test_event_study_requires_aligned_sorted_hourly_bars():
+    df = toy_frame([100.0, 200.0, 200.0, 200.0])
+    s = pd.Series([1, 0, 0, 0], index=df.index)
+    with pytest.raises(ValueError):
+        events.event_study(df, s.iloc[::-1], "train", CFG)  # misaligned index order
+    rev = df.iloc[::-1].reset_index(drop=True)
+    with pytest.raises(ValueError):
+        events.event_study(rev, pd.Series([0, 0, 0, 1], index=rev.index), "train", CFG)
+
+
+def test_bars_must_be_consecutive_hours():
+    df = toy_frame([100.0, 110.0, 220.0]).drop(index=1).reset_index(drop=True)  # a dropped hour
+    with pytest.raises(ValueError):
+        backtest.run_backtest(df, pd.Series(1, index=df.index), "train", 0, CFG)
+    with pytest.raises(ValueError):
+        events.event_study(df, pd.Series([1, 0], index=df.index), "train", CFG)
+
+
+def test_random_positions_can_match_end_state():
+    rng = np.random.default_rng(3)
+    for _ in range(200):
+        w = baselines.random_positions(30, 3, 9, rng, end_held=True)
+        assert w[-1] == 1.0 and int(w.sum()) == 9
+        w = baselines.random_positions(30, 3, 9, rng, end_held=False)
+        assert w[-1] == 0.0 and int(w.sum()) == 9
+    # impossible: all hours held but end_held=False
+    with pytest.raises(ValueError):
+        baselines.random_positions(4, 1, 4, rng, end_held=False)
+
+
+def test_random_timing_matches_strategy_end_state():
+    df = toy_frame(np.full(20, 100.0))
+    s = pd.Series([0] * 18 + [1, 1], index=df.index)  # holds only the last hour, pays no exit fee
+    res = backtest.run_backtest(df, s, "train", 12, CFG)
+    out = baselines.random_timing(df, res, "train", 12, CFG)
+    # every comparator also holds only the final hour -> identical Sharpe -> 50th percentile
+    assert out["percentile"] == pytest.approx(50.0)
+
+
+def test_grid_order_is_canonical_not_yaml_order():
+    from tradelens import patterns
+
+    cfg = copy.deepcopy(CFG)
+    cfg["patterns"] = dict(reversed(list(cfg["patterns"].items())))
+    assert patterns.grid(cfg) == patterns.grid(CFG)

@@ -28,17 +28,22 @@ def flat(df: pd.DataFrame, split: str, cost_bps: float, cfg: dict) -> BacktestRe
 
 
 def random_positions(
-    n_hours: int, n_trades: int, exposure_hours: int, rng: np.random.Generator
+    n_hours: int,
+    n_trades: int,
+    exposure_hours: int,
+    rng: np.random.Generator,
+    end_held: bool | None = None,
 ) -> np.ndarray:
-    """Draw uniformly from long/flat positions with the given trades and exposure."""
+    """Draw uniformly given trades, exposure, and an optional final-bar state."""
     flat_hours = n_hours - exposure_hours
+    min_flat_hours = max(0, n_trades - 1) + (end_held is False)
     if (
         n_trades < 0
         or exposure_hours < n_trades
-        or flat_hours < max(0, n_trades - 1)
-        or (n_trades == 0 and exposure_hours != 0)
+        or flat_hours < min_flat_hours
+        or (n_trades == 0 and (exposure_hours != 0 or end_held is True))
     ):
-        raise ValueError("Impossible combination of hours, trades and exposure")
+        raise ValueError("Impossible combination of hours, trades, exposure and final-bar state")
 
     w = np.zeros(n_hours, dtype=float)
     if n_trades == 0:
@@ -51,7 +56,14 @@ def random_positions(
 
     # Each separator counts the flat bars before its run. Distinct separators
     # guarantee at least one flat bar between runs and allow empty edge gaps.
-    flat_before_run = np.sort(rng.choice(flat_hours + 1, n_trades, replace=False))
+    if end_held is True:
+        # All flat bars precede the final run, fixing the last separator.
+        earlier_separators = np.sort(rng.choice(flat_hours, n_trades - 1, replace=False))
+        flat_before_run = np.concatenate((earlier_separators, [flat_hours]))
+    else:
+        # Omit the final separator slot when a trailing flat bar is required.
+        flat_slots = flat_hours if end_held is False else flat_hours + 1
+        flat_before_run = np.sort(rng.choice(flat_slots, n_trades, replace=False))
     for start, stop in zip(held_before_run + flat_before_run, held_through_run + flat_before_run, strict=True):
         w[start:stop] = 1.0
     return w
@@ -76,7 +88,7 @@ def random_timing(
     n_series: int | None = None,
     seed: int | None = None,
 ) -> dict:
-    """Compare strategy Sharpe to random series matched on split trades and exposure."""
+    """Compare Sharpe to random series matched on split trades, exposure, and final state."""
     guard.check_split(split)
     settings = cfg["backtest"]["random_timing"]
     n_series = settings["n_series"] if n_series is None else n_series
@@ -90,6 +102,7 @@ def random_timing(
     ret = split_returns.to_numpy(dtype=float)
     n_trades = int(strategy.metrics["n_trades"])
     exposure_hours = int(strategy.positions.ne(0).sum())
+    end_held = bool(strategy.positions.iloc[-1] != 0)
     cost = backtest.cost_rate(cost_bps)
     hours_per_year = cfg["project"]["hours_per_year"]
     strategy_returns = backtest.strategy_returns(strategy.positions, split_returns, cost)
@@ -98,7 +111,7 @@ def random_timing(
 
     sharpes = np.empty(n_series, dtype=float)
     for i in range(n_series):
-        w = random_positions(len(ret), n_trades, exposure_hours, rng)
+        w = random_positions(len(ret), n_trades, exposure_hours, rng, end_held=end_held)
         # Evaluate all bars in NumPy, charging turnover from flat on the first bar.
         returns = w * ret - cost * np.abs(np.diff(w, prepend=0.0))
         sharpes[i] = backtest.sharpe(returns, hours_per_year)

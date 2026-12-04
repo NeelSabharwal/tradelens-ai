@@ -81,9 +81,18 @@ def signal(df: pd.DataFrame, name: str, params: dict, cfg: dict) -> pd.Series:
 
 
 def grid(cfg: dict) -> list[tuple[str, dict]]:
-    """List the configured pattern and parameter combinations in order."""
+    """List configured parameter combinations in canonical pattern order."""
+    order = ("p1_sma_cross", "p2_zscore", "p3_donchian")
+    pattern_settings = cfg["patterns"]
+    for name in pattern_settings:
+        if name not in order:
+            raise ValueError(f"Unknown pattern: {name}")
+
     combinations = []
-    for name, settings in cfg["patterns"].items():
+    for name in order:
+        if name not in pattern_settings:
+            continue
+        settings = pattern_settings[name]
         if name == "p1_sma_cross":
             combinations.extend((name, {"n_fast": fast, "n_slow": slow}) for fast, slow in settings["grid"])
         elif name == "p2_zscore":

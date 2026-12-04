@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from tradelens import guard
+from tradelens.data import HOUR_MS
 
 METRIC_KEYS = (
     "n_hours",
@@ -107,7 +108,7 @@ def metrics(R: pd.Series, w: pd.Series, cost: float, hours_per_year: float) -> d
 
 
 def validate_bars(df: pd.DataFrame) -> None:
-    """Require one symbol and strictly increasing bar times."""
+    """Require one symbol and strictly increasing, consecutive hourly bar times."""
     if "symbol" not in df or df["symbol"].hasnans or df["symbol"].nunique() != 1:
         raise ValueError("df must contain exactly one symbol")
     if "open_time" not in df:
@@ -115,6 +116,8 @@ def validate_bars(df: pd.DataFrame) -> None:
     open_time = df["open_time"]
     if not open_time.is_monotonic_increasing or not open_time.is_unique:
         raise ValueError("df open_time must be strictly increasing")
+    if not open_time.diff().iloc[1:].eq(HOUR_MS).all():
+        raise ValueError("df open_time must have consecutive hourly bars")
 
 
 def split_mask(df: pd.DataFrame, split: str) -> pd.Series:

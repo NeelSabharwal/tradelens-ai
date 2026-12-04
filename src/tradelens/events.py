@@ -5,6 +5,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from tradelens import guard
+from tradelens.backtest import validate_bars
 
 EVENT_KEYS = (
     "h",
@@ -68,6 +69,9 @@ def block_bootstrap_pvalue(x: np.ndarray, block: int, n_resamples: int, seed: in
 def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> list[dict]:
     """Summarize in-split forward returns and test excess returns at each horizon."""
     guard.check_split(split)
+    validate_bars(df)
+    if not signal.index.equals(df.index):
+        raise ValueError("signal index must match df.index")
     settings = cfg["event_study"]
     in_split = df["split"].eq(split)
     candidates = onsets(signal).to_numpy() & in_split.to_numpy()

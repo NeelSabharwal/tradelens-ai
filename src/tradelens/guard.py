@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from tradelens.config import _REPO_ROOT
-from tradelens.data import HOUR_MS, _split_day
+from tradelens.data import HOUR_MS, _split_day, assign_split
 
 SEALED_SPLITS = frozenset({"test"})
 KNOWN_SPLITS = ("warmup", "train", "val", "test")
@@ -59,4 +59,7 @@ def load_klines(cfg: dict, splits: Iterable[str], path: str | Path | None = None
     end_ms = max(split_end_ms(cfg, split) for split in checked)
     parquet_path = _REPO_ROOT / (cfg["data"]["processed_path"] if path is None else path)
     frame = pd.read_parquet(parquet_path, engine="pyarrow", filters=[("open_time", "<=", end_ms)])
+    expected_splits = assign_split(frame["open_time"], cfg["splits"])
+    if "split" not in frame or not frame["split"].eq(expected_splits).fillna(False).all():
+        raise ValueError("Kline split labels must match open_time dates")
     return frame.sort_values(["symbol", "open_time"], ignore_index=True)
