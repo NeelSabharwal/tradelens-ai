@@ -21,7 +21,7 @@ def main() -> int:
         print(error, file=sys.stderr)
         return 1
 
-    # Single-query inference: many intra-op threads oversubscribe small CPUs (WSL: ~250 ms at 16 threads vs ~11 ms at 4).
+    # Single-query inference: many intra-op threads oversubscribe small CPUs (WSL: ~250 ms at 16 vs ~11 ms at 4).
     torch.set_num_threads(settings["inference_threads"])
     texts = im.latency_queries(val, 48, im.CHECKPOINT_SEED)
     classifier = im.IntentClassifier.load(model_dir)
@@ -39,6 +39,7 @@ def main() -> int:
         }
     )
     path = _REPO_ROOT / settings["out_dir"] / "latency.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(latency, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"median {latency['median_ms']:.1f} ms, p95 {latency['p95_ms']:.1f} ms ({path})")
     return 0

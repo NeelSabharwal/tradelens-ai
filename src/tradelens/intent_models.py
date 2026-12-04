@@ -217,10 +217,22 @@ class PromptClassifier:
         labels = []
         for text in texts:
             answer = self.generate_fn(self.build_prompt(text))
-            answer = re.sub(r"""^[\s*`"'“”‘’]+|[\s*`"'“”‘’.:]+$""", "", answer)
-            label = answer.lower() if answer.isascii() else self.fallback_label
+            label = _parse_label(answer)
+            label = label if label is not None else self.fallback_label
             labels.append(label if label in self.classes else self.fallback_label)
         return labels
+
+
+def _parse_label(answer):
+    """One class name, optionally in one matched wrapper (** ` " ') and one trailing '.' or ':'; else None."""
+    text = answer.strip()
+    if text[-1:] in {".", ":"}:
+        text = text[:-1]
+    if len(text) > 4 and text[:2] == text[-2:] == "**":
+        text = text[2:-2]
+    elif len(text) > 2 and text[0] == text[-1] and text[0] in "`\"'":
+        text = text[1:-1]
+    return text.lower() if re.fullmatch(r"[A-Za-z_]+", text) else None
 
 
 def qwen_generate_fn(model_name, cfg):
@@ -313,8 +325,27 @@ def subsample_groups(df, n, seed):
     return df.loc[df["group_id"].isin(chosen)]
 
 
+_RUNTIME_ONLY_KEYS = {
+    "inference_threads",
+    "latency_target_ms",
+    "curve_sizes",
+    "prompt_models",
+    "prompt_max_new_tokens",
+    "out_dir",
+}
+
+
+def training_config_hash(cfg):
+    """Hash only the settings that change the trained weights (runtime/benchmark settings are excluded)."""
+    relevant = {
+        "intents": cfg["intents"],
+        "classifier": {k: v for k, v in cfg["classifier"].items() if k not in _RUNTIME_ONLY_KEYS},
+    }
+    return config_hash(relevant)
+
+
 def checkpoint_meta(cfg, dataset_sha256, seed):
-    return {"config_hash": config_hash(cfg), "dataset_sha256": dataset_sha256, "seed": seed}
+    return {"config_hash": training_config_hash(cfg), "dataset_sha256": dataset_sha256, "seed": seed}
 
 
 def write_checkpoint_meta(dir, meta):

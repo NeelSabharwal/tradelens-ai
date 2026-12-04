@@ -176,3 +176,15 @@ Kept, with reason:
 - **Decision:** use the canonical id `distilbert/distilbert-base-uncased` in config. It is the same weights as `distilbert-base-uncased` named in SPEC AC4.6.
 - **Reason:** the current hub client resolves the legacy un-namespaced alias through the Xet read-token endpoint, which returns 404, so `from_pretrained("distilbert-base-uncased")` fails.
 - **Note:** large downloads on this machine need `HF_HUB_DISABLE_XET=1`, because the Xet transfer stalls ("connection struggling").
+
+## 2026-12-04 — M4 adversarial review (round 2, last)
+Codex found 5 issues. Fixed by Claude, tests first:
+- the checkpoint provenance hash covers only training-relevant settings (`intents` + `classifier` minus runtime/benchmark keys), so changing the thread count no longer invalidates a checkpoint;
+- the B4 parser accepts one class name with at most one *matched* wrapper and one trailing `.`/`:`;
+- `measure_latency` creates its output directory.
+
+Recorded, not fixed:
+- **Dataset rebuilt between load and hash in `train_classifier` (medium).** This is a race between two concurrent `make` runs. Builds are sequential, and the report re-checks the dataset sha before scoring.
+- **B1 regex edge cases** (a decimal amount in a take-profit question; "where will the stop-loss be by Friday in this backtest"). B1 is a hand-written baseline whose job is to show what quick rules achieve. Its misses are part of the result and do not affect the app's refusal (classifier + τ + forecast rules in M6).
+
+Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 ms with torch's default thread count and about 11 ms with 4 threads. `classifier.inference_threads: 4` is runtime-only.

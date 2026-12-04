@@ -259,3 +259,24 @@ def test_checkpoint_provenance_is_checked(tmp_path):
 def test_colab_notebook_keeps_colab_torch():
     nb = (REPO / "notebooks/train_classifier_colab.ipynb").read_text(encoding="utf-8")
     assert "download.pytorch.org/whl/cpu" not in nb and "-r requirements.txt" not in nb
+
+
+# ---------- review round 2 ----------
+
+
+def test_checkpoint_hash_ignores_runtime_only_settings(tmp_path):
+    im.write_checkpoint_meta(tmp_path, im.checkpoint_meta(CFG, dataset_sha256="a" * 64, seed=42))
+    runtime = copy.deepcopy(CFG)
+    runtime["classifier"].update(inference_threads=1, latency_target_ms=500, curve_sizes=[10], prompt_max_new_tokens=4)
+    im.check_checkpoint_meta(tmp_path, runtime, dataset_sha256="a" * 64)  # still valid
+    trained_differently = copy.deepcopy(CFG)
+    trained_differently["classifier"]["lr"] = 1e-4
+    with pytest.raises(ValueError):
+        im.check_checkpoint_meta(tmp_path, trained_differently, dataset_sha256="a" * 64)
+
+
+def test_prompt_parser_rejects_unmatched_wrappers():
+    outs = iter(["'mean_reversion`", "mean_reversion::::", "`mean_reversion`", '"out_of_scope".'])
+    fb = CFG["classifier"]["fallback_label"]
+    clf = im.PromptClassifier(lambda p: next(outs), CFG)
+    assert list(clf.predict(["a", "b", "c", "d"])) == [fb, fb, MR, OOS]
