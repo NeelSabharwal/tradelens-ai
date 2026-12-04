@@ -221,7 +221,7 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
-# Once a secret-like keyword appears, everything after it is hidden: value syntax (quotes, escapes,
+# From the first word containing a secret-like stem onward, everything is hidden: value syntax (quotes, escapes,
 # separators) can then never leak part of a secret.
 _SECRET_KEYWORD = re.compile(
     r"(?i)[\w-]*(?:key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic)[\w-]*"
@@ -241,7 +241,8 @@ def redact(text: str) -> str:
         text = pattern.sub(replacement, text)
     match = _SECRET_KEYWORD.search(text)
     if match:
-        text = f"{text[: match.end()]} [redacted]"
+        # Cut at the start of the matched word: a secret may be glued to the keyword (Basic-xyz, token_abc).
+        text = f"{text[: match.start()]}[redacted]"
     return text
 
 

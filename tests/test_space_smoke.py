@@ -196,6 +196,10 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ("proxy_basic=dXNlcjpw", "dXNlcjpw"),
         ("HTTPBasic dXNlcjpw", "dXNlcjpw"),
         ("Proxy-Authorization-Basic: u1:p1", "p1"),
+        ("Basic-dXNlcjpw", "dXNlcjpw"),
+        ("token_abc123 rejected", "abc123"),
+        ("key-0x9f expired", "0x9f"),
+        ("Bearer-eyJhbGci", "eyJhbGci"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):
