@@ -193,6 +193,9 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ("refresh_token: r1", "r1"),
         ("clientCredentials=c1", "c1"),
         ("sessionid=s1", "s1"),
+        ("proxy_basic=dXNlcjpw", "dXNlcjpw"),
+        ("HTTPBasic dXNlcjpw", "dXNlcjpw"),
+        ("Proxy-Authorization-Basic: u1:p1", "p1"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):
