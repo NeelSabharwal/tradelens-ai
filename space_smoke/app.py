@@ -115,6 +115,12 @@ def _zero_gpu_enabled(env: Mapping[str, str]) -> bool:
     return env.get("SPACES_ZERO_GPU", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def cuda_available(env: Mapping[str, str]) -> bool:
+    if _zero_gpu_enabled(env):
+        return False
+    return torch is not None and torch.cuda.is_available()
+
+
 def default_backend_setting(env: Mapping[str, str]) -> str:
     return env.get("TRADELENS_LLM_BACKEND") or ("auto" if _zero_gpu_enabled(env) else "cpu")
 
@@ -134,7 +140,7 @@ def use_gpu_decorator(backend: str, has_spaces: bool) -> bool:
 HAS_SPACES = spaces is not None
 BACKEND = resolve_backend(
     default_backend_setting(os.environ),
-    cuda_available=torch is not None and torch.cuda.is_available(),
+    cuda_available=cuda_available(os.environ),
     zero_gpu=_zero_gpu_enabled(os.environ),
 )
 MODEL_ID = {
@@ -158,9 +164,13 @@ def _load_llm(**model_options):
 
 
 if BACKEND == "gpu":
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     try:
+        from sentence_transformers import SentenceTransformer
+
         tokenizer, model = _load_llm(dtype=torch.bfloat16)
         model.to("cuda")
+        _embedder = SentenceTransformer(EMBEDDING_MODEL, device="cuda")
         _llm = tokenizer, model
     except Exception as exc:
         # Keep retrieval available, but show the failure: surfacing it is the point of the smoke test.
@@ -179,11 +189,18 @@ def retrieve(question: str, k: int = 2) -> list[tuple[dict, float]]:
     if k <= 0:
         return []
     if _embedder is None:
+        if BACKEND == "gpu":
+            raise RuntimeError("GPU embedder is unavailable.")
         from sentence_transformers import SentenceTransformer
 
         _embedder = SentenceTransformer(EMBEDDING_MODEL, device="cpu")
-    if _index is None:
+    if BACKEND == "gpu" or _index is None:
         import faiss
+
+        if BACKEND == "gpu":
+            faiss.omp_set_num_threads(1)
+
+    if _index is None:
 
         vectors = _embedder.encode([doc["text"] for doc in DOCS], normalize_embeddings=True)
         vectors = np.ascontiguousarray(vectors, dtype=np.float32)
@@ -217,8 +234,39 @@ def generate(prompt: str) -> str:
     return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
 
 
+def _format_sources(passages: list[tuple[dict, float]]) -> str:
+    return "\n\n".join(f'[{doc["id"]}] "{doc["text"]}"' for doc, _ in passages)
+
+
+def build_prompt(passages: list[tuple[dict, float]], question: str) -> str:
+    sources = _format_sources(passages)
+    return (
+        "Answer only from the sources. Cite each source by its ID in brackets, such as [S01]. "
+        "Do not give forecasts or advice.\n\n"
+        f"Sources:\n{sources}\n\nQuestion: {question}"
+    )
+
+
+def gpu_pipeline(question: str) -> str:
+    passages = retrieve(question, k=2)
+    return generate(build_prompt(passages, question))
+
+
 if use_gpu_decorator(BACKEND, HAS_SPACES):
-    generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
+    gpu_pipeline = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(gpu_pipeline)
+
+
+_STOP_WORDS = {"a", "an", "and", "are", "does", "how", "in", "is", "of", "on", "the", "to", "what"}
+_WORD = re.compile(r"[^\W_]+")
+
+
+def keyword_retrieve(question: str, k: int = 2) -> list[tuple[dict, float]]:
+    words = set(_WORD.findall(question.lower())) - _STOP_WORDS
+    hits = []
+    for doc in DOCS:
+        doc_words = _WORD.findall(f'{doc["title"]} {doc["text"]}'.lower())
+        hits.append((doc, float(len(words.intersection(doc_words)))))
+    return sorted(hits, key=lambda hit: hit[1], reverse=True)[:max(0, k)]
 
 
 # If the message contains a secret-like stem anywhere, the whole message is hidden: a credential may appear
@@ -256,29 +304,28 @@ def answer(question: str) -> tuple[str, str]:
     if not question:
         return "Type a question to get started.", "extractive"
 
-    try:
-        passages = retrieve(question, k=2)
-    except Exception:
-        return "Source retrieval is unavailable. Try again.", "extractive"
-
-    sources = "\n\n".join(f'[{doc["id"]}] "{doc["text"]}"' for doc, _ in passages)
-    extractive = f"{sources}\n\n(extractive mode: no LLM used)"
-    if BACKEND != "extractive":
-        prompt = (
-            "Answer only from the sources. Cite each source by its ID in brackets, such as [S01]. "
-            "Do not give forecasts or advice.\n\n"
-            f"Sources:\n{sources}\n\nQuestion: {question}"
-        )
+    if BACKEND != "gpu":
         try:
-            return generate(prompt), f"llm-{BACKEND}"
-        except Exception as exc:
-            # Smoke app only: surface the failure for diagnosis, then keep the extractive fallback.
-            traceback.print_exc(file=sys.stderr)
-            # Visitors see one redacted line; the full traceback goes only to the Space logs (stderr).
-            message = redact(str(exc).strip()).splitlines()[0][:300] if str(exc).strip() else ""  # check all lines
-            return f"{extractive}\n\nLLM error: {type(exc).__name__}: {message}", "extractive"
+            passages = retrieve(question, k=2)
+        except Exception:
+            return "Source retrieval is unavailable. Try again.", "extractive"
 
-    return extractive, "extractive"
+    error_line = ""
+    try:
+        if BACKEND == "gpu":
+            return gpu_pipeline(question), "llm-gpu"
+        if BACKEND == "cpu":
+            return generate(build_prompt(passages, question)), "llm-cpu"
+    except Exception as exc:
+        # Visitors see one redacted line, while the full traceback goes to the Space logs.
+        traceback.print_exc(file=sys.stderr)
+        message = redact(str(exc).strip()).splitlines()[0][:300] if str(exc).strip() else ""
+        error_line = f"\n\nLLM error: {type(exc).__name__}: {message}"
+        if BACKEND == "gpu":
+            passages = keyword_retrieve(question, k=2)
+
+    sources = _format_sources(passages)
+    return f"{sources}\n\n(extractive mode: no LLM used){error_line}", "extractive"
 
 
 def build_demo() -> gr.Blocks:

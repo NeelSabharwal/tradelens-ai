@@ -14,7 +14,9 @@ short_description: Retrieval and generation smoke test
 
 # TradeLens AI — ZeroGPU smoke test
 
-This Gradio app retrieves passages from ten short documents about historical trading research methods. It uses MiniLM and FAISS on CPU. When generation is enabled, Qwen answers from the retrieved passages. If generation fails, the app quotes the passages with their source IDs.
+This Gradio app retrieves passages from ten short documents about historical trading research methods. It uses MiniLM and FAISS for retrieval. When generation is enabled, Qwen answers from the retrieved passages. If generation fails, the app quotes the passages with their source IDs.
+
+On ZeroGPU, the main process loads the models at startup and leaves PyTorch inference to the GPU worker. MiniLM encoding, FAISS retrieval, and Qwen generation run inside the same GPU call. If the call fails, the main process selects passages with pure-Python keyword retrieval.
 
 Historical research only. Not investment advice.
 
@@ -27,7 +29,7 @@ Set `TRADELENS_LLM_BACKEND` to one of the following values.
 - `gpu` loads `Qwen/Qwen2.5-1.5B-Instruct` onto CUDA at startup. Override the model with `TRADELENS_GPU_MODEL`.
 - `auto` selects `gpu` when CUDA is available or `SPACES_ZERO_GPU` is truthy, and `cpu` otherwise. Use `auto` on the ZeroGPU Space.
 
-When `spaces` is available, `TRADELENS_GPU_DURATION` sets the generation allocation in seconds and defaults to 30. When `SPACE_ID` is set, the app uses Gradio's default host unless `--host` is supplied.
+When `spaces` is available, `TRADELENS_GPU_DURATION` sets the allocation for retrieval and generation in seconds and defaults to 30. When `SPACE_ID` is set, the app uses Gradio's default host unless `--host` is supplied.
 
 ## Run locally
 

@@ -261,3 +261,86 @@ def test_redact_linear_patterns_fast_below_cap(monkeypatch):
     t0 = time.perf_counter()
     app.redact(raw)
     assert time.perf_counter() - t0 < 0.1
+
+
+# ---- ZeroGPU worker_init "No CUDA GPUs are available" (T1.11, 4 Dec 2026) ----
+# Space logs: every @spaces.GPU call failed in worker_init (torch.Tensor([0]).cuda() -> RuntimeError: No CUDA GPUs
+# are available) after the first request had run MiniLM (torch) in the main process. Rule: on the gpu backend the
+# main process never runs torch compute; retrieval + generation run together inside the GPU function, and the
+# fallback retrieval in the main process is pure Python.
+
+
+class ExplodingEmbedder:
+    def encode(self, *args, **kwargs):
+        raise AssertionError("torch embedder used in the main process on the gpu backend")
+
+
+def test_gpu_backend_runs_retrieval_inside_gpu_function(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    app.set_embedder(ExplodingEmbedder())
+    calls = []
+
+    def fake_pipeline(question):
+        calls.append(question)
+        return "Look-ahead bias uses future data [S01]."
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "gpu_pipeline", fake_pipeline)
+    answer, mode = app.answer("What is look-ahead bias?")
+    assert mode == "llm-gpu"
+    assert answer == "Look-ahead bias uses future data [S01]."
+    assert calls == ["What is look-ahead bias?"]
+
+
+def test_gpu_failure_falls_back_without_torch_in_main_process(monkeypatch, capsys):
+    app = _import_smoke(monkeypatch)
+    app.set_embedder(ExplodingEmbedder())
+
+    def boom(question):
+        raise RuntimeError("No CUDA GPUs are available")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "gpu_pipeline", boom)
+    answer, mode = app.answer("What is look-ahead bias?")
+    assert mode == "extractive"
+    assert "[S01]" in answer
+    assert answer.rstrip().endswith("LLM error: RuntimeError: No CUDA GPUs are available")
+    assert "Traceback (most recent call last)" in capsys.readouterr().err
+
+
+def test_keyword_retrieve_is_pure_python_and_ranks_relevant_doc(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    app.set_embedder(ExplodingEmbedder())
+    hits = app.keyword_retrieve("What is look-ahead bias?", k=2)
+    assert hits[0][0]["id"] == "S01"
+    assert len(hits) == 2
+    assert app.keyword_retrieve("How is the hourly Sharpe ratio annualised?", k=1)[0][0]["id"] == "S09"
+    assert len(app.keyword_retrieve("zzz qqq", k=2)) == 2  # always returns k passages
+
+
+def test_pipeline_retrieves_then_generates(monkeypatch):
+    """Undecorated pipeline (CI has no `spaces`): retrieve + prompt + generate in one call."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+    seen = {}
+
+    def fake_generate(prompt):
+        seen["prompt"] = prompt
+        return "answer [S04]"
+
+    monkeypatch.setattr(app, "generate", fake_generate)
+    assert app.gpu_pipeline(app.DOCS[3]["text"]) == "answer [S04]"
+    assert "[S04]" in seen["prompt"] and "Question:" in seen["prompt"]
+
+
+def test_zero_gpu_never_queries_cuda_in_main_process(monkeypatch):
+    app = _import_smoke(monkeypatch)
+
+    class Boom:
+        @staticmethod
+        def is_available():
+            raise AssertionError("torch.cuda queried in the main process on ZeroGPU")
+
+    monkeypatch.setattr(app.torch, "cuda", Boom)
+    assert app.cuda_available({"SPACES_ZERO_GPU": "true"}) is False
