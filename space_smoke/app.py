@@ -226,7 +226,6 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
 _SECRET_STEM = re.compile(r"(?i)key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic")
 _MAX_SHOWN_INPUT = 2000  # longer messages are hidden outright (no regex work on huge inputs)
 _REDACTIONS = [
-    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]{0,20}://)[^/\s@]+@"), r"\1[redacted]@"),  # URL userinfo
     (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),  # URL query strings
     (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),  # Hugging Face tokens
 ]
@@ -245,7 +244,7 @@ def redact(text: str) -> str:
     """Hide credential-like content before an error line is shown to visitors (full detail stays in logs)."""
     if len(text) > _MAX_SHOWN_INPUT:
         return "[redacted: long message; see the Space logs]"
-    if _SECRET_STEM.search(text):
+    if "@" in text or _SECRET_STEM.search(text):  # "@": user:password@host in any URL or address form
         return "[redacted: message mentions credentials; see the Space logs]"
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
