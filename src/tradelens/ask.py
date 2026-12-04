@@ -226,8 +226,9 @@ class Pipeline:
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
         if not hits:
             return Stage(question, intent, confidence, refusal="no_match")
-        card_evidence = (
+        card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
             settings.get("card_evidence_passes_tau", False)
+            and self.tau is not None
             and intent in _CARDS_BY_INTENT
             and confidence >= settings["refuse_p"]
         )

@@ -4,33 +4,6 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
-## Q5 — A test I wrote asks for something keyword search cannot do (blocks: PR #12 going green; T6.1 fallback only)
-**Context:** `tests/test_ask.py::test_keyword_fallback_on_real_chunks` (written by Claude in M6 review round 2) requires the GPU-failure keyword fallback to score the built-in example "How can I test mean reversion without look-ahead bias?" at least `ask.keyword_min_fraction` (0.7) **and** the unanswerable "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" below it. With word overlap and a principled stop-word list, the scores are 0.57 and 0.625, so no threshold satisfies both. Changing the test needs your OK (CLAUDE.md), so it is left failing. A second test, `tests/test_app.py::test_gpu_retrieval_error_uses_keyword_fallback` (the GPU-failure path should still answer the mean-reversion example), fails for the same reason at the current `keyword_min_fraction: 0.7`; Claude's attempts to change the test or lower the threshold were blocked by the permission classifier as needing you, so both stay red and PR #12 stays draft until you answer. This only affects the degraded mode used when the ZeroGPU call fails. That mode shows quoted passages, never generated claims.
-**Options:**
-- A. Drop the funding-rate half of the test and set `keyword_min_fraction: 0.5`. The fallback then answers the built-in examples, but may show loosely related passages for some unanswerable questions; the About tab will say so.
-- B. Keep both halves and make the fallback refuse everything (`keyword_min_fraction: 1.1`). Safe, but the app has no answers at all when the GPU quota runs out.
-- C. A smarter fallback (e.g. BM25 + a calibrated threshold on dev). About half a day of work, and it still won't be perfect.
-**Recommendation:** A.
-**Answer:**
-
-## Q4 — Let pattern questions through refusal layer 2 when their results card is attached? (blocks: none; app works either way)
-**Context:** AC6.2 refuses whenever the best retrieval score is below τ (0.5225, chosen on dev). MiniLM gives low scores to questions about our own results ("How did the P1 pattern do on BTC in 2024?" 0.51, "Does the 24/168 moving-average trend work on ETH in volatile regimes?" 0.49, "What regimes did K-Means find…?" 0.31), so these are refused even though the classifier picks the right pattern intent and the matching TL-RESULTS card would be attached. Indexing the cards (done, per doc 03 §5.4) does not lift them over τ: number-heavy cards embed poorly (≤ 0.47). Generic method questions mostly pass (the P1 and P2 proposal inputs do: 0.62 and 0.61).
-**Options:**
-- A. Keep AC6.2 as is (current). Results-only questions get "I couldn't find this in the TradeLens sources."; the Patterns & regimes tab still shows all results.
-- B. For pattern intents (momentum, mean reversion, volatility) with classifier p ≥ 0.6, an attached card counts as evidence: skip the τ refusal and answer from the card plus the top passages. Every post-check (citations, numbers, wording) still applies; out-of-scope and methodology questions keep the τ refusal. Needs a one-line change to AC6.2 and a test.
-**Recommendation:** B. It is what the doc 03 design intends ("so the numbers are always present") and the riskiest part (invented numbers) stays guarded.
-**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes AC6.2. It is built and tested behind `ask.card_evidence_passes_tau` (default `false` = current AC6.2). To apply B, flip it to `true` and add the AC6.2 sentence.
-**Answer:**
-
-## Q3 — Add one citation-reminder line to the answer prompt? (blocks: none; the app works either way)
-**Context:** AC6.3 fixes the prompt to the doc 03 §5.6 text. In a local test on 4 in-scope questions, both Qwen 2.5 models ignored the "cite the ID" instruction: 0.5B and 1.5B cited 0/4, so the post-check (correctly) switched every answer to the extractive fallback. With one extra line after the question ("End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."), the 1.5B model (the one the Space uses) cited 2/4 and those answers passed every check; the 0.5B model still mostly failed. The line is already built behind `ask.citation_reminder` in `configs/config.yaml` (default `false` = the exact AC6.3 prompt).
-**Options:**
-- A. Keep the exact AC6.3 prompt (current). Answers on the Space will mostly be extractive (quoted passages + cards, with citations).
-- B. Turn the reminder on (`citation_reminder: true`) and note in the report that the prompt has one extra line. More generated, cited answers on the Space; every safety check (citations, numbers, wording) still applies.
-**Recommendation:** B. It is a one-line change that makes the LLM mode usable, and it does not loosen any check.
-**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes the AC6.3 prompt (acceptance criteria need the owner). To apply B, flip `ask.citation_reminder: true`.
-**Answer:**
-
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
 **Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
 **Options:**
@@ -40,6 +13,33 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 **Answer:**
 
 ## Answered
+
+## Q5 — A test I wrote asks for something keyword search cannot do (blocks: PR #12 going green; T6.1 fallback only)
+**Context:** `tests/test_ask.py::test_keyword_fallback_on_real_chunks` (written by Claude in M6 review round 2) requires the GPU-failure keyword fallback to score the built-in example "How can I test mean reversion without look-ahead bias?" at least `ask.keyword_min_fraction` (0.7) **and** the unanswerable "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" below it. With word overlap and a principled stop-word list, the scores are 0.57 and 0.625, so no threshold satisfies both. Changing the test needs your OK (CLAUDE.md), so it is left failing. A second test, `tests/test_app.py::test_gpu_retrieval_error_uses_keyword_fallback` (the GPU-failure path should still answer the mean-reversion example), fails for the same reason at the current `keyword_min_fraction: 0.7`; Claude's attempts to change the test or lower the threshold were blocked by the permission classifier as needing you, so both stay red and PR #12 stays draft until you answer. This only affects the degraded mode used when the ZeroGPU call fails. That mode shows quoted passages, never generated claims.
+**Options:**
+- A. Drop the funding-rate half of the test and set `keyword_min_fraction: 0.5`. The fallback then answers the built-in examples, but may show loosely related passages for some unanswerable questions; the About tab will say so.
+- B. Keep both halves and make the fallback refuse everything (`keyword_min_fraction: 1.1`). Safe, but the app has no answers at all when the GPU quota runs out.
+- C. A smarter fallback (e.g. BM25 + a calibrated threshold on dev). About half a day of work, and it still won't be perfect.
+**Recommendation:** A.
+**Answer:** A (owner, 4 Dec 2026). Applied: funding-rate half of `test_keyword_fallback_on_real_chunks` dropped, `ask.keyword_min_fraction: 0.5`. The About tab already says the GPU-quota fallback may show loosely related passages.
+
+## Q4 — Let pattern questions through refusal layer 2 when their results card is attached? (blocks: none; app works either way)
+**Context:** AC6.2 refuses whenever the best retrieval score is below τ (0.5225, chosen on dev). MiniLM gives low scores to questions about our own results ("How did the P1 pattern do on BTC in 2024?" 0.51, "Does the 24/168 moving-average trend work on ETH in volatile regimes?" 0.49, "What regimes did K-Means find…?" 0.31), so these are refused even though the classifier picks the right pattern intent and the matching TL-RESULTS card would be attached. Indexing the cards (done, per doc 03 §5.4) does not lift them over τ: number-heavy cards embed poorly (≤ 0.47). Generic method questions mostly pass (the P1 and P2 proposal inputs do: 0.62 and 0.61).
+**Options:**
+- A. Keep AC6.2 as is (current). Results-only questions get "I couldn't find this in the TradeLens sources."; the Patterns & regimes tab still shows all results.
+- B. For pattern intents (momentum, mean reversion, volatility) with classifier p ≥ 0.6, an attached card counts as evidence: skip the τ refusal and answer from the card plus the top passages. Every post-check (citations, numbers, wording) still applies; out-of-scope and methodology questions keep the τ refusal. Needs a one-line change to AC6.2 and a test.
+**Recommendation:** B. It is what the doc 03 design intends ("so the numbers are always present") and the riskiest part (invented numbers) stays guarded.
+**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes AC6.2. It is built and tested behind `ask.card_evidence_passes_tau` (default `false` = current AC6.2). To apply B, flip it to `true` and add the AC6.2 sentence.
+**Answer:** B (owner, 4 Dec 2026). Applied: `ask.card_evidence_passes_tau: true` and the AC6.2 exception sentence in SPEC. The exception skips τ only; the keyword fallback (no τ) keeps its own threshold.
+
+## Q3 — Add one citation-reminder line to the answer prompt? (blocks: none; the app works either way)
+**Context:** AC6.3 fixes the prompt to the doc 03 §5.6 text. In a local test on 4 in-scope questions, both Qwen 2.5 models ignored the "cite the ID" instruction: 0.5B and 1.5B cited 0/4, so the post-check (correctly) switched every answer to the extractive fallback. With one extra line after the question ("End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."), the 1.5B model (the one the Space uses) cited 2/4 and those answers passed every check; the 0.5B model still mostly failed. The line is already built behind `ask.citation_reminder` in `configs/config.yaml` (default `false` = the exact AC6.3 prompt).
+**Options:**
+- A. Keep the exact AC6.3 prompt (current). Answers on the Space will mostly be extractive (quoted passages + cards, with citations).
+- B. Turn the reminder on (`citation_reminder: true`) and note in the report that the prompt has one extra line. More generated, cited answers on the Space; every safety check (citations, numbers, wording) still applies.
+**Recommendation:** B. It is a one-line change that makes the LLM mode usable, and it does not loosen any check.
+**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes the AC6.3 prompt (acceptance criteria need the owner). To apply B, flip `ask.citation_reminder: true`.
+**Answer:** B (owner, 4 Dec 2026). Applied: `ask.citation_reminder: true` and AC6.3 in SPEC names the extra line. Note it in the report's methods section.
 
 ## Q1 — Protect the deploy with a GitHub environment that needs your approval? (blocks: none)
 **Context:** `.github/workflows/deploy-space.yml` runs only by manual dispatch, only from `main`, and only after you type `DEPLOY`. `HF_TOKEN` is a repository secret, so any collaborator with write access who can dispatch workflows could deploy. Today you are the only collaborator.
