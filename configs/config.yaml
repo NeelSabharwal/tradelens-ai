@@ -115,3 +115,35 @@ eval:
   rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
   rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
   rag_test_sha256: eval/rag_test.sha256
+
+# M4 intent classifier (doc 03 §4, §6)
+intents:
+  classes: [momentum_trend, mean_reversion, volatility_regime, volume_orderflow, backtest_methodology, out_of_scope]
+  seeds: data/intents/seeds.csv              # owner-written (T2.9); the generator never reads seeds.proposed.csv
+  seeds_fixture: tests/fixtures/intent_seeds_fixture.csv
+  dataset: data/intents/dataset.csv
+  dataset_meta: data/intents/dataset.json
+  hard: data/intents/hard.csv                # PROTECTED: owner writes it; read only with FREEZE=1 (AC4.4)
+  hard_columns: [id, text, label]
+  variants_per_seed: 7
+  dedup_cosine: 0.95
+  split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
+  paraphraser: rule-based templates + noise (no LLM)   # recorded in dataset.json (AC4.2)
+
+classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6.6)
+  base: distilbert-base-uncased
+  max_length: 64
+  lr: 5.0e-5
+  batch_size: 16
+  epochs: 4
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  seeds: [42, 43, 44]
+  fallback_label: backtest_methodology
+  fallback_threshold: 0.5                    # max softmax below this → fallback_label (AC4.7)
+  latency_target_ms: 200
+  curve_sizes: [50, 150, all]                # training rows (AC4.8), sampled by group
+  prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
+  prompt_max_new_tokens: 8
+  out_dir: artifacts/intents                 # tables + reports (committed)
+  model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)

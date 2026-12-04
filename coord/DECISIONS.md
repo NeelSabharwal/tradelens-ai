@@ -142,3 +142,12 @@ Codex review of the round-1 fixes found 6 issues. 5 were fixed by Claude, each a
 Recorded, not fixed:
 - **Concurrent `make corpus` while `make chunks` runs can make chunking fail on a sha256 mismatch (medium).** It fails closed: nothing wrong is published. Builds are single-user and sequential (`make corpus chunks index`).
 - **A front-matter paragraph that starts with `Abstract:` followed by an author block (high-ish, synthetic).** Not present in any of the 4 registered papers: all four start with the registered title, then "Abstract", and the email scan of `data/corpus` and chunks finds 0 matches. Any new arXiv entry needs the same spot-check (noted in the corpus brief for future additions).
+
+## 2026-12-04 — M4 intent data design
+- **Paraphraser:** rule-based (slot templates such as BTC↔ETH/bitcoin/ether, horizons and indicators; class-neutral question frames; noise such as typos, lowercase, "pls"). No LLM. Recorded in `dataset.json`.
+  **Reason:** CPU Qwen generation is about 100 s per answer locally (M1 smoke), and a Colab LLM step would make the dataset depend on an external run. Deterministic rules give byte-identical rebuilds. Doc 03 §6.3 allows templates.
+  **Limit:** the frames are prefixes ("Can you explain …: <seed>"), so variety comes mainly from the owner's seeds. The hard set (owner-written, after freeze) is the honest number.
+  **Alternatives:** Qwen 1.5B paraphrases on free Colab (can be added later as an extra `source=paraphrase_llm` step).
+- **Dedup scope:** MiniLM cosine > 0.95 drops near-duplicates only across **different** `group_id`s; exact duplicates are dropped everywhere. Noise variants are deliberately close to their seed and the split is by group, so within-group near-duplicates cannot leak.
+- **Sealing:** the synthetic intent **test** split is loaded only through `guard.check_splits` (FREEZE=1). The hard set is read only by `intents.load_hard` (FREEZE first). No other module or script may name it (test).
+- **Dry run on the agent-drafted seeds** (not committed): 700 rows (115–118 per class), split 484/107/109.

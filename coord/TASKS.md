@@ -48,9 +48,9 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T4.1 | `LABELING.md` (6 classes, positives, near-misses, tie-breaks) | AC4.1 | routine | todo |
-| T4.2 | Dataset tooling: seeds → template/paraphrase/noise → MiniLM dedup → ~750 rows | AC4.2 | critical | todo |
-| T4.3 | Group split 70/15/15 + hard-set overlap test; empty `hard.csv` header; training cannot read hard set | AC4.3, AC4.4 | critical | todo |
+| T4.1 | `LABELING.md` (6 classes, positives, near-misses, tie-breaks) | AC4.1 | routine | done |
+| T4.2 | Dataset tooling: seeds → template/paraphrase/noise → MiniLM dedup → ~750 rows | AC4.2 | critical | tooling done; `make intents` blocked on owner `seeds.csv` (T2.9) |
+| T4.3 | Group split 70/15/15 + hard-set overlap test; empty `hard.csv` header; training cannot read hard set | AC4.3, AC4.4 | critical | done (real overlap check runs at freeze, M8) |
 | T4.4 | Baselines B0–B4 on val | AC4.5 | critical | todo |
 | T4.5 | Fine-tune script/notebook (3 seeds), predict + fallback rule + latency | AC4.6, AC4.7 | critical | todo |
 | T4.6 | Data-size curve, per-class F1, confusion matrix on val | AC4.8 | routine | todo |

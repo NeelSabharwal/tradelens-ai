@@ -66,3 +66,7 @@ smoke:
 
 smoke-share:
 	cd space_smoke && ../$(PY) app.py --share
+
+.PHONY: intents
+intents:
+	$(PY) scripts/build_intents.py
