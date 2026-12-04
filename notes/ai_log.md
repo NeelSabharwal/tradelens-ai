@@ -17,3 +17,6 @@ Format: `YYYY-MM-DD · tool (Claude Code / Codex / other) · what happened · ho
 - Codex's first corpus fetcher did a full `git clone` of QuantConnect/Documentation (> 12 GB, killed at 30 min). Claude switched it to a blob-less clone (43 MB).
 - arXiv HTML extraction kept author emails. The spot-check caught it; front matter is now dropped, with an email guard plus tests.
 - Claude's review-fix test helper called `mkdir()` without `parents=True`. Codex stopped and reported it instead of editing the test. Fixed by Claude.
+
+## 2026-12-04 — Intent seeds (T2.9)
+- Claude Code drafted 90 seeds (`seeds.proposed.csv`). Atul had them pre-screened by ChatGPT, Gemini, Mistral and Perplexity, revised them, and finalised `data/intents/seeds.csv` himself (90 rows, 15 per class, `source=seed`). Final labels and wording are the owner's.
