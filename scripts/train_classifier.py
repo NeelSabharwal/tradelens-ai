@@ -1,7 +1,8 @@
 """Fine-tune over configured seeds and time the seed-42 checkpoint on CPU."""
 
-import json
 import sys
+
+import measure_latency
 
 from tradelens import intent_models as im
 from tradelens.config import _REPO_ROOT, load_config
@@ -13,7 +14,6 @@ def main() -> int:
     try:
         train, val = im.load_validation_data(cfg)
         dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
-        texts = im.latency_queries(val, 48, im.CHECKPOINT_SEED)
     except (FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -45,23 +45,7 @@ def main() -> int:
     path = im.write_results_table([*rows, summary], cfg, "finetune_val")
     print(path)
 
-    classifier = im.IntentClassifier.load(model_dir)
-    classifier.predict(texts[0])  # Warm up the loaded model before timing.
-    latency = im.measure_latency(classifier.predict, texts, repeats=1)
-    classes = cfg["intents"]["classes"]
-    latency.update(
-        {
-            "device": "cpu",
-            "seed": im.CHECKPOINT_SEED,
-            "split": "val",
-            "target_ms": settings["latency_target_ms"],
-            "per_class_counts": dict.fromkeys(classes, len(texts) // len(classes)),
-        }
-    )
-    latency_path = path.with_name("latency.json")
-    latency_path.write_text(json.dumps(latency, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(latency_path)
-    return 0
+    return measure_latency.main()
 
 
 if __name__ == "__main__":

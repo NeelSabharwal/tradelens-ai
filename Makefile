@@ -78,5 +78,9 @@ intent-baselines:
 classifier:
 	$(PY) scripts/train_classifier.py
 
+.PHONY: classifier-latency
+classifier-latency:
+	$(PY) scripts/measure_latency.py
+
 intent-report:
 	$(PY) scripts/intent_report.py

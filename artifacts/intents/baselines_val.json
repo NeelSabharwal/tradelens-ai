@@ -1,0 +1,786 @@
+{
+  "provenance": {
+    "config_hash": "c6ddb4a5041dcd6d00c85eded7069ed3f039759b036fe46522cebab4e83c1397",
+    "dataset_sha256": "d2f673b71a0ba8bcecd7d4cfdc8b36a8fa300db1cff943810f71f5e25803c4a8",
+    "git_commit": "e9c9f114692cc69585463ad74696a5fe1a58534f",
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "rows": [
+    {
+      "accuracy": 0.07272727272727272,
+      "confusion": [
+        [
+          0,
+          24,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          24,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          22,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "macro_f1": 0.022598870056497175,
+      "model": "B0",
+      "oos_recall": 0.0,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.13559322033898305,
+          "precision": 0.07272727272727272,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 16
+        }
+      },
+      "seed": 42,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.6363636363636364,
+      "confusion": [
+        [
+          23,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          8,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          15,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          16,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          14,
+          0
+        ]
+      ],
+      "macro_f1": 0.5810082352635543,
+      "model": "B1",
+      "oos_recall": 0.0,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.5714285714285714,
+          "precision": 0.4,
+          "recall": 1.0,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.6666666666666666,
+          "precision": 0.5,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.9787234042553191,
+          "precision": 1.0,
+          "recall": 0.9583333333333334,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.5,
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.7692307692307693,
+          "precision": 0.6521739130434783,
+          "recall": 0.9375,
+          "support": 16
+        }
+      },
+      "seed": 42,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.5181818181818182,
+      "confusion": [
+        [
+          16,
+          7,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          1,
+          8,
+          8,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          15,
+          0,
+          0
+        ],
+        [
+          6,
+          8,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          0,
+          7,
+          10
+        ]
+      ],
+      "macro_f1": 0.47738512321845655,
+      "model": "B2",
+      "oos_recall": 0.45454545454545453,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.5,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.5925925925925926,
+          "precision": 0.5333333333333333,
+          "recall": 0.6666666666666666,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.625,
+          "precision": 1.0,
+          "recall": 0.45454545454545453,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.43243243243243246,
+          "precision": 0.6153846153846154,
+          "recall": 0.3333333333333333,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.7142857142857143,
+          "precision": 0.5769230769230769,
+          "recall": 0.9375,
+          "support": 16
+        }
+      },
+      "seed": 42,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.4909090909090909,
+      "confusion": [
+        [
+          15,
+          2,
+          0,
+          7,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          5,
+          4,
+          8,
+          0,
+          7
+        ],
+        [
+          1,
+          1,
+          4,
+          8,
+          1,
+          1
+        ],
+        [
+          0,
+          2,
+          2,
+          5,
+          7,
+          0
+        ],
+        [
+          1,
+          7,
+          0,
+          0,
+          0,
+          14
+        ]
+      ],
+      "macro_f1": 0.48209329122921935,
+      "model": "B3",
+      "oos_recall": 0.6363636363636364,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.5384615384615384,
+          "precision": 0.7,
+          "recall": 0.4375,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.3870967741935484,
+          "precision": 0.2608695652173913,
+          "recall": 0.75,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.7317073170731707,
+          "precision": 0.8823529411764706,
+          "recall": 0.625,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.6363636363636364,
+          "precision": 0.6363636363636364,
+          "recall": 0.6363636363636364,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.23529411764705882,
+          "precision": 0.4,
+          "recall": 0.16666666666666666,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.36363636363636365,
+          "precision": 0.2857142857142857,
+          "recall": 0.5,
+          "support": 16
+        }
+      },
+      "seed": 42,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.6636363636363637,
+      "confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          1,
+          0,
+          15,
+          7,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          16,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0,
+          13,
+          3
+        ]
+      ],
+      "macro_f1": 0.6211938921720451,
+      "model": "B4",
+      "oos_recall": 0.13636363636363635,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.6037735849056604,
+          "precision": 0.43243243243243246,
+          "recall": 1.0,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.5454545454545454,
+          "precision": 1.0,
+          "recall": 0.375,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.8076923076923077,
+          "precision": 0.75,
+          "recall": 0.875,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.23076923076923078,
+          "precision": 0.75,
+          "recall": 0.13636363636363635,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.75,
+          "precision": 0.9375,
+          "recall": 0.625,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.7894736842105263,
+          "precision": 0.6818181818181818,
+          "recall": 0.9375,
+          "support": 16
+        }
+      },
+      "prompt_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "shots_per_class": 0,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.44545454545454544,
+      "confusion": [
+        [
+          16,
+          0,
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          6,
+          0,
+          2,
+          0,
+          0,
+          16
+        ],
+        [
+          0,
+          0,
+          0,
+          14,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          4,
+          12
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          14,
+          6
+        ]
+      ],
+      "macro_f1": 0.513353758421922,
+      "model": "B4",
+      "oos_recall": 0.2727272727272727,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.18604651162790697,
+          "precision": 0.14814814814814814,
+          "recall": 0.25,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.9333333333333333,
+          "precision": 1.0,
+          "recall": 0.875,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.6666666666666666,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.20689655172413793,
+          "precision": 0.16666666666666666,
+          "recall": 0.2727272727272727,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.15384615384615385,
+          "precision": 1.0,
+          "recall": 0.08333333333333333,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.9333333333333333,
+          "precision": 1.0,
+          "recall": 0.875,
+          "support": 16
+        }
+      },
+      "prompt_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "shots_per_class": 1,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.7818181818181819,
+      "confusion": [
+        [
+          24,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          20,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          16,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0,
+          4,
+          5
+        ],
+        [
+          7,
+          1,
+          0,
+          0,
+          0,
+          14
+        ]
+      ],
+      "macro_f1": 0.7767444893700274,
+      "model": "B4",
+      "oos_recall": 0.6363636363636364,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.4,
+          "precision": 1.0,
+          "recall": 0.25,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.9411764705882353,
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.7272727272727273,
+          "precision": 0.5714285714285714,
+          "recall": 1.0,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.6829268292682927,
+          "precision": 0.7368421052631579,
+          "recall": 0.6363636363636364,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.9090909090909091,
+          "precision": 1.0,
+          "recall": 0.8333333333333334,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 16
+        }
+      },
+      "prompt_model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "shots_per_class": 0,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.8909090909090909,
+      "confusion": [
+        [
+          21,
+          2,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          23,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          16,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          16,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          14
+        ]
+      ],
+      "macro_f1": 0.8743992668898802,
+      "model": "B4",
+      "oos_recall": 0.6363636363636364,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.9411764705882353,
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.6153846153846154,
+          "precision": 0.4444444444444444,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.9333333333333333,
+          "precision": 1.0,
+          "recall": 0.875,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.7777777777777778,
+          "precision": 1.0,
+          "recall": 0.6363636363636364,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.9787234042553191,
+          "precision": 1.0,
+          "recall": 0.9583333333333334,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 16
+        }
+      },
+      "prompt_model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "shots_per_class": 1,
+      "split": "val"
+    }
+  ]
+}
