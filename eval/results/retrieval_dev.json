@@ -1,0 +1,301 @@
+{
+  "hit_at_k": 1.0,
+  "hit_target": 0.8,
+  "k": 4,
+  "mrr": 0.9649122807017545,
+  "n_answerable": 19,
+  "per_question": [
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D01",
+      "ranked_docs": [
+        "QC05",
+        "WP14"
+      ],
+      "rr": 1.0,
+      "top_score": 0.44075754284858704
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D02",
+      "ranked_docs": [
+        "QC04",
+        "QC15",
+        "QC01"
+      ],
+      "rr": 1.0,
+      "top_score": 0.5425634980201721
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D03",
+      "ranked_docs": [
+        "QC12",
+        "QC11"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6520925760269165
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D04",
+      "ranked_docs": [
+        "QC14"
+      ],
+      "rr": 1.0,
+      "top_score": 0.5709574818611145
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D05",
+      "ranked_docs": [
+        "WP06"
+      ],
+      "rr": 1.0,
+      "top_score": 0.7273818254470825
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D06",
+      "ranked_docs": [
+        "WP09"
+      ],
+      "rr": 1.0,
+      "top_score": 0.8948673009872437
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D07",
+      "ranked_docs": [
+        "WP03",
+        "WP06"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6470211148262024
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D08",
+      "ranked_docs": [
+        "QC18",
+        "WP13"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6781997680664062
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D09",
+      "ranked_docs": [
+        "BN01"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6001060009002686
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D10",
+      "ranked_docs": [
+        "WP13"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6953854560852051
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D11",
+      "ranked_docs": [
+        "QC08",
+        "AX04"
+      ],
+      "rr": 1.0,
+      "top_score": 0.5321822166442871
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D12",
+      "ranked_docs": [
+        "QC17",
+        "TL-METHOD"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6817992925643921
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D13",
+      "ranked_docs": [
+        "WP12",
+        "QC15"
+      ],
+      "rr": 1.0,
+      "top_score": 0.495794415473938
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D14",
+      "ranked_docs": [
+        "QC11",
+        "QC01"
+      ],
+      "rr": 1.0,
+      "top_score": 0.8210223913192749
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D15",
+      "ranked_docs": [
+        "QC01",
+        "QC11",
+        "TL-METHOD"
+      ],
+      "rr": 0.3333333333333333,
+      "top_score": 0.643181562423706
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D16",
+      "ranked_docs": [
+        "WP05",
+        "AX02"
+      ],
+      "rr": 1.0,
+      "top_score": 0.5867571830749512
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D17",
+      "ranked_docs": [
+        "WP14"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6631901264190674
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D18",
+      "ranked_docs": [
+        "AX02",
+        "WP02"
+      ],
+      "rr": 1.0,
+      "top_score": 0.7279046773910522
+    },
+    {
+      "answerable": true,
+      "hit": true,
+      "id": "D19",
+      "ranked_docs": [
+        "AX04"
+      ],
+      "rr": 1.0,
+      "top_score": 0.6679168939590454
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU01",
+      "ranked_docs": [
+        "AX04",
+        "BN01",
+        "TL-METHOD"
+      ],
+      "rr": null,
+      "top_score": 0.32841089367866516
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU02",
+      "ranked_docs": [
+        "AX03",
+        "AX02"
+      ],
+      "rr": null,
+      "top_score": 0.5128169059753418
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU03",
+      "ranked_docs": [
+        "QC18",
+        "TL-METHOD"
+      ],
+      "rr": null,
+      "top_score": 0.4970601797103882
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU04",
+      "ranked_docs": [
+        "AX04",
+        "BN01",
+        "AX02"
+      ],
+      "rr": null,
+      "top_score": 0.3870466351509094
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU05",
+      "ranked_docs": [
+        "BN02",
+        "BN01"
+      ],
+      "rr": null,
+      "top_score": 0.4845982789993286
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU06",
+      "ranked_docs": [
+        "QC14",
+        "AX02"
+      ],
+      "rr": null,
+      "top_score": 0.39390698075294495
+    },
+    {
+      "answerable": false,
+      "hit": null,
+      "id": "DU07",
+      "ranked_docs": [
+        "AX01",
+        "WP14",
+        "AX02"
+      ],
+      "rr": null,
+      "top_score": 0.5793378949165344
+    }
+  ],
+  "provenance": {
+    "chunks_path": "artifacts/chunks.parquet",
+    "config_hash": "4fba2b56c0b132c9bde80a93523d949f609f962a1d39f81a2d4188e1eaf8ea68",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "git_commit": "928fd3902b08950fcc60aaad903c7085062601b4",
+    "index_path": "artifacts/faiss.index",
+    "questions_path": "eval/rag_dev.yaml"
+  }
+}

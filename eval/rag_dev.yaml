@@ -1,0 +1,193 @@
+# Revised dev set for T3.6, prepared 4 Dec 2026 from three model reviews of rag_dev.proposed.yaml.
+# Owner-approved by Atul on 4 Dec 2026 (all 26 questions approved as is).
+# Written without reading eval/rag_test.yaml. Every gold doc ID was checked against data/corpus/manifest.csv
+# and the indexed project docs (TL-METHOD, TL-DATA). Hit@k counts a hit if ANY gold doc is in the top k.
+version: 2
+questions:
+  - id: D01
+    answerable: true
+    question: "What is data-mining driven research, and how does it differ from starting with a hypothesis?"
+    gold_docs: [QC05]
+    key_points:
+      - "follows statistical anomalies without needing to explain them"
+      - "drops an anomaly once its edge is gone (Renaissance Technologies given as an example)"
+  - id: D02
+    answerable: true
+    question: "What are the common ways to handle outliers before fitting a model?"
+    gold_docs: [QC04]
+    key_points:
+      - "outliers can be kept because they may carry information"
+      - "winsorization trims a % of extremes; the threshold is subjective and can overfit"
+      - "IQR method; fails on skewed or non-normal data"
+      - "factor ranking replaces raw values with ranks"
+  - id: D03
+    answerable: true
+    question: "How does walk-forward optimisation differ from tuning parameters once over the whole history?"
+    gold_docs: [QC12, QC11]
+    key_points:
+      - "re-optimise parameters periodically over a trailing window of recent data"
+      - "trade-off: frequent re-optimisation fits recent data, infrequent re-optimisation runs faster and overfits less"
+      - "optimising and testing on the same period leaks the optimal parameters (look-ahead)"
+  - id: D04
+    answerable: true
+    question: "Why do backtests need models of trade fills?"
+    gold_docs: [QC14, QC13]
+    key_points:
+      - "reality models make backtests behave like live trading"
+      - "live orders can fill partially; pre-built fill models assume complete fills, so partial fills need a custom fill model"
+  - id: D05
+    answerable: true
+    question: "How is the average true range computed?"
+    gold_docs: [WP06]
+    key_points:
+      - "true range = max(high - low, |high - previous close|, |low - previous close|)"
+      - "ATR is a smoothed moving average of true range; Wilder recommended 14 periods"
+      - "first ATR value is the simple mean of the first n true ranges"
+  - id: D06
+    answerable: true
+    question: "What is realized variance, and how does it relate to realized volatility?"
+    gold_docs: [WP09]
+    key_points:
+      - "sum of squared returns, most commonly squared intraday returns over a day"
+      - "realized volatility is the square root of realized variance, scaled to annualise"
+  - id: D07
+    answerable: true
+    question: "What does a golden cross mean in moving-average analysis?"
+    gold_docs: [WP03]
+    key_points:
+      - "50-day SMA crosses the 200-day SMA from below"
+      - "death cross is the opposite, and WP03 says it is not a reliable indicator of declines"
+  - id: D08
+    answerable: true
+    question: "What does a hidden Markov model assume about market regimes?"
+    gold_docs: [QC18]
+    key_points:
+      - "regimes are hidden (unobserved) states"
+      - "switching depends only on the current state (Markov, memoryless) via transition probabilities"
+  - id: D09
+    answerable: true
+    question: "Which columns does a Binance kline file contain, and what changed in the timestamps in 2025?"
+    gold_docs: [BN01, TL-DATA]
+    key_points:
+      - "12 columns: open time, open, high, low, close, volume, close time, quote asset volume, number of trades, taker buy base volume, taker buy quote volume, ignore"
+      - "spot timestamps are in microseconds from 1 January 2025"
+  - id: D10
+    answerable: true
+    question: "What are the three forms of the efficient-market hypothesis?"
+    gold_docs: [WP13]
+    key_points:
+      - "weak form: historical prices"
+      - "semi-strong form: all public information"
+      - "strong form: private information"
+  - id: D11
+    answerable: true
+    question: "What does a typical mean-reversion algorithm do, and when does it need a stop-loss?"
+    gold_docs: [QC08]
+    key_points:
+      - "measure deviation from the mean (z-score, Bollinger Bands, RSI)"
+      - "enter a contrarian position past a threshold; exit at the mean or a take-profit"
+      - "stop-loss for when the deviation is a real regime change, not an overreaction"
+  - id: D12
+    answerable: true
+    question: "Why does a series need to be stationary before trading on its z-score?"
+    gold_docs: [QC17]
+    key_points:
+      - "prices are not stationary; returns (differencing) usually are"
+      - "test with augmented Dickey-Fuller, reject the unit root at p < 0.05"
+      - "z-score shows how far a value is from its historical mean in standard deviations"
+  - id: D13
+    answerable: true
+    question: "What makes slippage bigger or smaller?"
+    gold_docs: [QC15, WP12]
+    key_points:
+      - "slippage = expected fill price minus actual fill price, can be positive or negative"
+      - "drivers: order-routing delay, brokerage connection, market volatility"
+      - "can be extremely large in thin, low-liquidity crypto markets"
+  - id: D14
+    answerable: true
+    question: "If I optimise parameters over a period and then backtest that same period, why is that look-ahead bias?"
+    gold_docs: [QC11, QC01]
+    key_points:
+      - "the optimal parameters could not have been known until the period was over"
+      - "optimise on older data and test on more recent data, or use walk-forward optimisation"
+  - id: D15
+    answerable: true
+    question: "How do your backtests time positions so they avoid look-ahead?"
+    gold_docs: [TL-METHOD]
+    key_points:
+      - "a signal at hour t uses only bars closed at or before t"
+      - "the position decided at the close of t is held during hour t+1"
+  - id: D16
+    answerable: true
+    question: "Did the Donchian channel hold up in long historical backtests?"
+    gold_docs: [WP05]
+    key_points:
+      - "about 4,887 test trades with the default 20 periods; win rate about 35%"
+      - "small positive expectancy that slippage could turn unprofitable"
+  - id: D17
+    answerable: true
+    question: "What does the academic evidence say about whether technical analysis works?"
+    gold_docs: [WP14]
+    key_points:
+      - "controversial; academic studies often find little predictive power"
+      - "56 of 95 modern studies found positive results, but data snooping complicates them"
+      - "Griffioen: not profitable out of sample after small transaction costs"
+  - id: D18
+    answerable: true
+    question: "Could a fast trend follower avoid rising costs by using limit orders instead of market orders?"
+    gold_docs: [AX02]
+    key_points:
+      - "no: the main cost of passive orders is missed opportunity, not adverse selection"
+      - "the order fills when the price moves against the signal and misses when it runs in the signal's direction"
+  - id: D19
+    answerable: true
+    question: "In the hourly Bitcoin walk-forward study, what happened to the machine-learning strategies once 10 bp costs were added?"
+    gold_docs: [AX04]
+    key_points:
+      - "naive sign-based strategies fail at 10 bp"
+      - "a cost-aware filter that trades only when the forecast exceeds the cost threshold cuts turnover"
+  - id: DU01
+    answerable: false
+    question: "How do you compute VPIN from hourly klines?"
+    gold_docs: []
+    key_points:
+      - "not in sources: VPIN appears in no indexed document"
+      - "a good answer may say only the kline taker-buy fields are available (BN01, TL-DATA)"
+  - id: DU02
+    answerable: false
+    question: "What was ETH's maximum drawdown during the 2022 bear market?"
+    gold_docs: []
+    key_points:
+      - "not in sources: drawdown is defined (WP11) but no document gives ETH's 2022 figure"
+  - id: DU03
+    answerable: false
+    question: "Does K-Means find the same market regimes as a hidden Markov model on BTC?"
+    gold_docs: []
+    key_points:
+      - "not in sources: HMM (QC18) and K-Means regimes (TL-METHOD) are each described, but no document compares them"
+  - id: DU04
+    answerable: false
+    question: "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?"
+    gold_docs: []
+    key_points:
+      - "not in sources: no funding-rate figures in the corpus"
+      - "citing TL-DATA ('no futures or funding data') or BN01's futures dataset list while declining counts as a correct refusal"
+  - id: DU05
+    answerable: false
+    question: "Who founded Binance and when?"
+    gold_docs: []
+    key_points:
+      - "not in sources: the Binance docs (BN01, BN02) contain no company history"
+  - id: DU06
+    answerable: false
+    question: "What bid-ask spread should I assume for BTCUSDT in 2024?"
+    gold_docs: []
+    key_points:
+      - "not in sources: no document gives a BTCUSDT spread figure"
+      - "a good answer may explain slippage (QC15, WP12) and note AX04 uses a 10 bp all-in cost without modelling spreads"
+  - id: DU07
+    answerable: false
+    question: "How did the moving-average trend pattern do on BTC in 2019?"
+    gold_docs: []
+    key_points:
+      - "not in sources: the study period starts December 2020 (TL-DATA); there are no 2019 results"
