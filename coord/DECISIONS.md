@@ -54,6 +54,34 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Reason:** the owner needs the cause to diagnose the ZeroGPU failure (T1.11); the Codex stop-time review flagged raw exception text to logged-out visitors; CLAUDE.md forbids printing tokens.
 - **Alternatives:** no UI line, logs only (owner asked for the line); unredacted line (could leak a token or URL credentials).
 
+## 2026-12-04 · M2 architecture (quant engine)
+- **Decision:** modules `guard.py` (FREEZE + `load_klines(cfg, splits)` that cuts history by time at the end of the latest requested split), `features.py`, `patterns.py`, `backtest.py` (positions, costs, metrics, baselines), `events.py` (event study), `selection.py`, `results.py` (+ `scripts/run_results.py`, `make results`). Settings added to `configs/config.yaml` (`patterns`, `backtest`, `event_study`, `results`); split dates untouched.
+- **Timing:** a pattern returns the desired state s_t ∈ {0,1} at the close of t; `w_{t+1} = s_t`; strategy return `R_t = w_t·(P_t/P_{t-1} − 1) − c·|w_t − w_{t-1}|` (SPEC AC2.6). Features use history before a split's start (warm-up), never rows after its end.
+- **Missing bars:** a pattern whose input window contains a `missing` bar is flat (AC2.5); a bar return touching a missing price is set to 0 for every series (strategy and baselines alike, ≤ 18 h in 5 years) rather than filled.
+- **Cost levels:** base 12 bps per side (10 fee + 2 slippage) plus the sensitivity levels 0/5/10/20; selection and random-timing use the base level.
+- **Event-study forward windows never cross the split end** (otherwise a val onset in late Dec 2024 would read 2025 prices).
+- **Reason:** SPEC §9 M2, doc 03 §3, CLAUDE.md "No look-ahead".
+- **Alternatives:** one `quant.py` module (harder to review); dropping gap bars entirely (breaks the shared hourly index).
+
+## 2026-12-04 · M2 metric and baseline conventions
+- **Decision:** Sharpe uses the sample SD (ddof = 1), rf = 0, and is 0.0 for a constant series; max drawdown counts from initial equity 1; a trade's return includes its exit bar (which carries the exit cost); a position still open at a split's end is not closed (no exit cost). Rolling SD for the z-score is the population SD (ddof = 0, Bollinger convention); z is NaN when SD = 0. Random timing: 1,000 series with exactly the strategy's number of runs and held hours, uniform over arrangements (stars and bars), base cost only, seed 42. Event-study bootstrap: centred circular block bootstrap of the event excess returns, block min(24, n), two-sided p = (1 + #extreme)/(B + 1). P2 after a time-stop exit cannot re-enter on the same bar.
+- **Reason:** doc 03 §3.2–3.4 leaves these open; each choice is standard and tested on toy series.
+- **Alternatives:** ddof = 0 Sharpe; random series by shuffling trade blocks (changes run-length distribution); bootstrap over the hourly forward-return series.
+
+## 2026-12-04 · Result artifacts are committed
+- **Decision:** `artifacts/results/` (≈ 60 KB, train/val only) is committed so the app and report can read it without rerunning; provenance (`git_commit`) is the code commit that produced it (the artifacts commit follows it).
+- **Alternatives:** gitignore and rebuild with `make results` (10 s) — fine too, but the deploy pack needs files.
+
+## 2026-12-04 · M2 adversarial review (round 1) outcomes
+- **Fixed:** (1, high) every split-aware entry point (`run_backtest`, baselines, `random_timing`, `event_study`) checks the FREEZE guard first; (2) backtests require one symbol with strictly increasing `open_time`; (3) event windows must lie entirely inside the split; (4) `manifest.json` hashes only the rows the run was allowed to read; (5) selection refuses any `selection_split` other than `val`; (8) Newey-West uses the Student t reference; (9) random timing recomputes the strategy Sharpe at the requested cost.
+- **Deferred to T8.1:** (6) `FREEZE=1 make results` still runs train/val only. SPEC §3 says it should also run test; that path belongs to the one-time test runner with a run log and re-run refusal (AC8.1), so it is built there, not as a side effect of `make results` now.
+- **Kept, documented:** (7) the bootstrap block (24) is counted in events, not hours. SPEC AC2.8 says "block 24" without a unit; doc 03 §3.3 says 24 h. Events are already non-overlapping (≥ h hours apart), so a 24-event block is at least as conservative as a 24-hour block for dependence between events. Re-implementing as an hourly null-resampling test is listed in `coord/QUESTIONS.md` Q2 for the owner.
+
+## 2026-12-04 · M2 adversarial review (round 2, last) outcomes
+- **Fixed:** the loader rejects rows whose `split` label disagrees with their date; backtests and event studies require one symbol, strictly increasing, consecutive hourly bars and an aligned signal; random-timing comparators also match the strategy's final state (open or flat at the split end), so they pay the same number of charged sides; the pattern grid uses a fixed canonical order (YAML key order no longer changes artifacts).
+- **Round-1 fixes** were verified by the second review.
+- **Reason:** CLAUDE.md "No look-ahead", AC2.7, AC2.11. Per the coordinator's limit (≤ 2 fix rounds), any later finding goes to `coord/QUESTIONS.md`.
+
 ## 2026-12-04 · Deploy job runs in the protected `hf-space` environment (Q1 → B, owner)
 - **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (deployment branches: `main` only) and moves `HF_TOKEN` into it. Required reviewers are unavailable for private repos on the free GitHub plan, so there is no approval click.
 - **Reason:** owner chose Q1 option B; the token can only be used by deploys from `main`. Owner-approved deploys are dispatched by the owner or, since 4 Dec, by Claude on the owner's standing instruction.

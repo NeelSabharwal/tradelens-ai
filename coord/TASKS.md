@@ -19,19 +19,19 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T1.10 | **(owner)** Space + scoped token + `HF_TOKEN` secret | AC1.12 | — | done | done 4 Dec per owner |
 | T1.11 | **(owner)** Run deploy workflow with `space_smoke`; check logged-out answer with `gpu`; check `--share` link from a phone | AC1.10 manual | — | in-progress | 2026-12-04 owner deploy: Space up with `Backend: gpu`, `HAS_SPACES: True`, model loaded, but "What is look-ahead bias?" from a logged-out browser returned mode `extractive` (generate() raised; error swallowed). Fix PR `fix/smoke-llm-error` shows `LLM error: <type>: <msg>` and logs the traceback; redeploy and read the error to diagnose. |
 
-## M2 Features, patterns, backtest engine, baselines (train/val) — target Sun 6 Dec
+## M2 Features, patterns, backtest engine, baselines (train/val) — target Sun 6 Dec — branch `feat/m2-quant`, PR #4
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T2.1 | Test-split guard (`FREEZE`) used by every results/eval entry point | AC2.10 | critical | todo |
-| T2.2 | Backward-looking features + shifting / future-poison leakage tests | AC2.1, AC2.2 | critical | todo |
-| T2.3 | Patterns P1/P2/P3 + missing-bar flat rule, toy-series tests | AC2.4, AC2.5 | critical | todo |
-| T2.4 | Backtest engine: next-bar positions, costs, metrics (8,760 h) | AC2.3, AC2.6 | critical | todo |
-| T2.5 | Baselines: buy-and-hold, flat, 1,000 random-timing, Sharpe percentile | AC2.7 | critical | todo |
-| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | todo |
-| T2.7 | Parameter selection on val Sharpe only (cannot read test) | AC2.9 | critical | todo |
-| T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | todo |
-| T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | todo |
+| T2.1 | Test-split guard (`FREEZE`) used by every results/eval entry point | AC2.10 | critical | done |
+| T2.2 | Backward-looking features + shifting / future-poison leakage tests | AC2.1, AC2.2 | critical | done |
+| T2.3 | Patterns P1/P2/P3 + missing-bar flat rule, toy-series tests | AC2.4, AC2.5 | critical | done |
+| T2.4 | Backtest engine: next-bar positions, costs, metrics (8,760 h) | AC2.3, AC2.6 | critical | done |
+| T2.5 | Baselines: buy-and-hold, flat, 1,000 random-timing, Sharpe percentile | AC2.7 | critical | done |
+| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done |
+| T2.7 | Parameter selection on val Sharpe only (cannot read test) | AC2.9 | critical | done |
+| T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | done |
+| T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | todo | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |
 
 ## M3 RAG corpus, chunks, index, retrieval on dev — target Mon 7 Dec
 

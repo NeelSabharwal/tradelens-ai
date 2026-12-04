@@ -49,3 +49,33 @@ llm:
 models:
   embedding: sentence-transformers/all-MiniLM-L6-v2
   classifier_base: distilbert-base-uncased
+
+# M2 quant engine (doc 03 §3). Positions are long/flat (w in {0,1}); decided at the close of t, held in bar t+1.
+patterns:
+  p1_sma_cross:                     # (n_fast, n_slow) in hours
+    grid: [[12, 48], [24, 96], [24, 168], [48, 336]]
+  p2_zscore:
+    grid_n: [24, 72]
+    grid_k: [1.5, 2.0, 2.5]
+    max_hold: 48                    # time stop in bars
+  p3_donchian:
+    grid_n: [24, 72, 168]           # exit channel m = n / 2
+
+backtest:
+  base_cost_bps: 12                 # fee_bps + slippage_bps per side; the headline and selection cost
+  random_timing:
+    n_series: 1000
+    seed: 42
+  selection_split: val              # AC2.9: parameters chosen on validation Sharpe after base costs
+  splits: [train, val]              # `make results` default; test needs FREEZE=1 (AC2.10)
+
+event_study:
+  horizons: [1, 4, 24]
+  min_events: 30
+  bootstrap:
+    block: 24
+    n_resamples: 2000
+    seed: 42
+
+results:
+  dir: artifacts/results
