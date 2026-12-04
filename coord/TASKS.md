@@ -7,14 +7,14 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status | Notes |
 |---|---|---|---|---|---|
-| T1.1 | Skeleton: `pyproject.toml`, pinned `requirements*.txt`, `Makefile` (setup/test/lint/data/smoke), `.gitignore`, `configs/config.yaml`, config loader + provenance (config hash, git commit), `notes/ai_log.md`, `.claude/settings.json` | AC1.1, AC1.2, AC1.11 | routine | todo | config.yaml split dates are protected once committed |
-| T1.2 | CI: `.github/workflows/ci.yml` (pytest + ruff on every PR, fixtures only, no `FREEZE`) | AC1.1 | routine | todo | |
-| T1.3 | Downloader: URL builder, `.CHECKSUM` verify, skip-if-present, retry/backoff | AC1.3, AC1.4 | critical | todo | |
-| T1.4 | Dataset build: 12-col parse, ms/µs normalisation, dedup, hourly reindex with `missing`, shared BTC/ETH index, `split` column, parquet + provenance | AC1.5, AC1.6, AC1.7 | critical | todo | |
-| T1.5 | Data-quality checks + `reports/data_quality.md`, non-zero exit on failure unless logged exception in config | AC1.8 | critical | todo | |
-| T1.6 | `data/processed/DATA_LICENSE.md` + string test | AC1.9 | critical | todo | |
-| T1.7 | `space_smoke/` ZeroGPU-ready smoke app (backend switch, optional `spaces`, MiniLM + 10-doc FAISS, Qwen) + CI import test | AC1.10 | routine | todo | |
-| T1.8 | `.github/workflows/deploy-space.yml`, `workflow_dispatch` only | AC1.10, AC7.2 | routine | todo | owner runs it |
+| T1.1 | Skeleton: `pyproject.toml`, pinned `requirements*.txt`, `Makefile` (setup/test/lint/data/smoke), `.gitignore`, `configs/config.yaml`, config loader + provenance (config hash, git commit), `notes/ai_log.md`, `.claude/settings.json` | AC1.1, AC1.2, AC1.11 | routine | in-progress | config.yaml split dates are protected once committed |
+| T1.2 | CI: `.github/workflows/ci.yml` (pytest + ruff on every PR, fixtures only, no `FREEZE`) | AC1.1 | routine | done | |
+| T1.3 | Downloader: URL builder, `.CHECKSUM` verify, skip-if-present, retry/backoff | AC1.3, AC1.4 | critical | in-progress | |
+| T1.4 | Dataset build: 12-col parse, ms/µs normalisation, dedup, hourly reindex with `missing`, shared BTC/ETH index, `split` column, parquet + provenance | AC1.5, AC1.6, AC1.7 | critical | in-progress | |
+| T1.5 | Data-quality checks + `reports/data_quality.md`, non-zero exit on failure unless logged exception in config | AC1.8 | critical | in-progress | |
+| T1.6 | `data/processed/DATA_LICENSE.md` + string test | AC1.9 | critical | done | |
+| T1.7 | `space_smoke/` ZeroGPU-ready smoke app (backend switch, optional `spaces`, MiniLM + 10-doc FAISS, Qwen) + CI import test | AC1.10 | routine | in-progress | |
+| T1.8 | `.github/workflows/deploy-space.yml`, `workflow_dispatch` only | AC1.10, AC7.2 | routine | done | owner runs it |
 | T1.9 | Run `make data` for real: download 2020-12 → 2025-12, build parquet, quality report | AC1.7, AC1.8 | critical | todo | |
 | T1.10 | **(owner)** Space + scoped token + `HF_TOKEN` secret | AC1.12 | — | done | done 4 Dec per owner |
 | T1.11 | **(owner)** Run deploy workflow with `space_smoke`; check logged-out answer with `gpu`; check `--share` link from a phone | AC1.10 manual | — | todo | see handoff |
