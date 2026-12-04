@@ -254,3 +254,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 ## 2026-12-04 — AC7.1b CPU timing (T7.2)
 - **Measured:** the full `cpu` pipeline (DistilBERT + MiniLM + FAISS + Qwen2.5-0.5B, greedy, ≤ 220 new tokens), pinned to 2 cores (`taskset -c 0,1`, torch/OMP/MKL threads = 2) to emulate CPU Basic's 2 vCPU, after a warm-up: 5 typical questions, median 6.9 s, max 14.2 s.
 - **Decision:** below the 60 s limit, so the app keeps `cpu` as the default on CPU Basic. No "Generate with LLM (slow)" button. The local cores are faster than a shared Space vCPU, which leaves a ~4× margin.
+
+## 2026-12-04 — Intent classifier published (owner) and wired into the Space
+- **Owner:** Atul approved the upload ("ok to upload", 21:31 UTC) and ran it himself, because `hf upload` is denied in this machine's permission settings. Public repo `NeelSabharwal/tradelens-intent-distilbert`, Hub commit b5e79c8, seed-42 checkpoint + `tradelens_meta.json` + the model card from `docs/model_card_intent.md`.
+- **Decision:** `classifier.hub_id` points at it. With no local `models/`, the app downloads it anonymously and applies the same provenance check (dataset SHA-256 + training-config hash). Verified from a staged Space copy: the predictions match the local checkpoint. On a download or provenance failure the app falls back to keyword rules.
