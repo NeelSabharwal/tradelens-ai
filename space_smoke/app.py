@@ -2,6 +2,8 @@
 
 import argparse
 import os
+import sys
+import traceback
 from collections.abc import Mapping
 
 import gradio as gr
@@ -229,6 +231,7 @@ def answer(question: str) -> tuple[str, str]:
         return "Source retrieval is unavailable. Try again.", "extractive"
 
     sources = "\n\n".join(f'[{doc["id"]}] "{doc["text"]}"' for doc, _ in passages)
+    extractive = f"{sources}\n\n(extractive mode: no LLM used)"
     if BACKEND != "extractive":
         prompt = (
             "Answer only from the sources. Cite each source by its ID in brackets, such as [S01]. "
@@ -237,10 +240,13 @@ def answer(question: str) -> tuple[str, str]:
         )
         try:
             return generate(prompt), f"llm-{BACKEND}"
-        except Exception:
-            pass
+        except Exception as exc:
+            # Smoke app only: surface the failure for diagnosis, then keep the extractive fallback.
+            traceback.print_exc(file=sys.stderr)
+            message = str(exc).strip().splitlines()[0][:300] if str(exc).strip() else ""
+            return f"{extractive}\n\nLLM error: {type(exc).__name__}: {message}", "extractive"
 
-    return f"{sources}\n\n(extractive mode: no LLM used)", "extractive"
+    return extractive, "extractive"
 
 
 def build_demo() -> gr.Blocks:

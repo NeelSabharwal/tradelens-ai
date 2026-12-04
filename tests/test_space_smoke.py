@@ -117,3 +117,24 @@ def test_deploy_workflow_is_manual_dispatch_only():
     assert set(triggers) == {"workflow_dispatch"}
     text = (ROOT / ".github" / "workflows" / "deploy-space.yml").read_text()
     assert "secrets.HF_TOKEN" in text and "NeelSabharwal/tradelens-ai" in text
+
+
+def test_llm_error_is_logged_and_shown_under_extractive_answer(monkeypatch, capsys):
+    """T1.11 follow-up: on the Space, generate() raised and the error was invisible."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("ZeroGPU quota exceeded\nsecond line not shown")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, mode = app.answer(app.DOCS[0]["text"])
+
+    assert mode == "extractive"
+    assert f"[{app.DOCS[0]['id']}]" in answer  # extractive fallback kept
+    assert answer.rstrip().endswith("LLM error: RuntimeError: ZeroGPU quota exceeded")
+    assert "Traceback" not in answer and "second line" not in answer
+    err = capsys.readouterr().err
+    assert "Traceback (most recent call last)" in err and "ZeroGPU quota exceeded" in err
