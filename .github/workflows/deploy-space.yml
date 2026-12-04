@@ -1,6 +1,6 @@
 # Pushes a folder to the ZeroGPU Space NeelSabharwal/tradelens-ai.
 # MANUAL DISPATCH ONLY (SPEC AC7.2): run by the owner from the Actions tab. Agents never run it.
-# Uses the repo secret HF_TOKEN (fine-grained, write access to the Space only). The token is never printed.
+# Uses HF_TOKEN from the protected `hf-space` environment (fine-grained, write access to the Space only). The token is never printed.
 name: Deploy to HF Space (manual)
 
 on:
@@ -29,6 +29,9 @@ jobs:
     timeout-minutes: 15
     # Deploy only reviewed code: main, and only after typing DEPLOY.
     if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' }}
+    # Q1 option B (owner, 4 Dec 2026): the `hf-space` environment has the owner as required reviewer and
+    # deployment branch `main`, and holds HF_TOKEN, so every deploy waits for the owner's approval click.
+    environment: hf-space
     env:
       SPACE_ID: NeelSabharwal/tradelens-ai
     steps:

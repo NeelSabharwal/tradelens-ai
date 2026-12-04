@@ -53,3 +53,8 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** on an LLM failure the smoke app shows `LLM error: <type>: <message>` (owner request, first line, ≤ 300 chars) with token-like values and URL credentials redacted; the full traceback goes only to stderr (Space logs, owner-only). Smoke app only; the M6 app shows no exception text.
 - **Reason:** the owner needs the cause to diagnose the ZeroGPU failure (T1.11); the Codex stop-time review flagged raw exception text to logged-out visitors; CLAUDE.md forbids printing tokens.
 - **Alternatives:** no UI line, logs only (owner asked for the line); unredacted line (could leak a token or URL credentials).
+
+## 2026-12-04 · Deploy job runs in the protected `hf-space` environment (Q1 → B, owner)
+- **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (required reviewer: owner; deployment branches: `main` only) and moves `HF_TOKEN` into it.
+- **Reason:** owner chose Q1 option B; every deploy now needs the owner's approval click, even if collaborators are added.
+- **Alternatives:** A (repo secret, no approval gate).
