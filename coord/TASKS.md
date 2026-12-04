@@ -31,7 +31,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done |
 | T2.7 | Parameter selection on val Sharpe only (cannot read test) | AC2.9 | critical | done |
 | T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | done |
-| T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | todo | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |
+| T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | done | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |
 
 ## M3 RAG corpus, chunks, index, retrieval on dev — target Mon 7 Dec — branch `feat/m3-rag`
 

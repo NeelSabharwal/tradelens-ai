@@ -151,3 +151,8 @@ Recorded, not fixed:
 - **Dedup scope:** MiniLM cosine > 0.95 drops near-duplicates only across **different** `group_id`s; exact duplicates are dropped everywhere. Noise variants are deliberately close to their seed and the split is by group, so within-group near-duplicates cannot leak.
 - **Sealing:** the synthetic intent **test** split is loaded only through `guard.check_splits` (FREEZE=1). The hard set is read only by `intents.load_hard` (FREEZE first). No other module or script may name it (test).
 - **Dry run on the agent-drafted seeds** (not committed): 700 rows (115–118 per class), split 484/107/109.
+
+## 2026-12-04 — Owner decision: ZeroGPU runtime layout (SPEC §5)
+- **Decision (Atul, decision card, 4 Dec 2026):** on ZeroGPU, the intent classifier, MiniLM retrieval and generation all run inside **one** `@spaces.GPU` call, and the main process runs no torch. Locally and on CPU Basic they stay on CPU, unchanged.
+- **Reason:** the ZeroGPU smoke failure (`worker_init → "No CUDA GPUs are available"`) went away once the main process stopped running torch (PR #6, verified live with mode `llm-gpu`).
+- **Applied:** the single sentence in SPEC §5 is updated. No other scope or AC changes. M6 reuses the PR #6 pattern (`gpu_pipeline`, a keyword-retrieval fallback when the GPU call fails, `cuda_available` without touching torch).
