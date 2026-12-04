@@ -115,3 +115,18 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Result (provisional):** on the agent-drafted dev set `eval/rag_dev.proposed.yaml` (10 answerable, 5 unanswerable), dense retrieval gets Hit@4 = 10/10 and MRR = 0.95 (k = 4 chunks). That is above the 80 % threshold, so BM25 + RRF is not added.
   The official `make eval-dev` → `eval/results/retrieval_dev.json` runs once the owner accepts the dev set (T3.6).
 - **Observation for M5:** top-1 cosine scores of unanswerable dev questions (0.34–0.51) overlap those of answerable ones (0.36–0.88). A score threshold alone will not separate them; the classifier and the threshold both matter (AC6.1).
+
+## 2026-12-04 — M3 adversarial review (round 1)
+Codex review found 10 issues (5 high, 5 medium). Fixed in round 1 (brief `coord/briefs/M3-review-fixes.md`, tests written first):
+- the dev loader refuses any file whose bytes match the locked test-set hash;
+- `build_chunks` re-checks link-only, the licence allow-list and the manifest sha256;
+- the FAISS index is bound to its chunk table by a digest sidecar;
+- arXiv headings are kept as `## ` sections;
+- arXiv front-matter removal fails closed (no abstract marker → FetchError).
+
+Kept or recorded, with reasons:
+- **CI hashes `eval/rag_test.yaml` before freeze (reported high): kept.** `test_test_set_unchanged_since_copy` only computes the file's sha256. It never parses the file, shows its content or evaluates on it. This is the integrity lock that enforces "never edit" (AC3.7). Changing it would weaken a test, which needs the owner.
+- **AX04 maths flattened by HTML extraction (reported high): recorded.** The register allows "verbatim excerpts only, no modification". Prose is stored as extracted. MathML loses its sub/superscript layout (e.g. `σt2`). That is a rendering loss, not an edit of the wording. Chunks add only the `Title — ` prefix used for embedding. The app (M6) must quote AX04 as excerpts with attribution and should not present maths from it as exact. Revisit if the owner wants AX04 math-free.
+- **Wikipedia / Binance resolved at build time (reported medium): recorded.** The register pins QC commits and arXiv versions. Wikipedia revid and Binance `master` are resolved at build and recorded in `manifest.csv`. That is what AC3.1 asks for ("Wikipedia revid" recorded). A rebuild can change them, so the committed `data/corpus/` + manifest is the reproducible snapshot. A partial failure (≥ 30 docs) can drop a document on rebuild; the build prints the failures and `git diff` shows it before any commit.
+- **Manifest lacks doc 02's word-count and access columns (reported medium): recorded.** `manifest.csv` has every column of the machine-readable register plus `resolved_version, sha256, n_words`, which meets AC3.1. Licence evidence per source is in doc 02 §B2.
+- **MRR over de-duplicated documents within the top-4 chunks (reported medium): kept, defined.** Hit@4 and MRR are document-level over the k = 4 chunks the app delivers (doc 04 §1.4 uses document gold labels). A gold document outside the top 4 counts 0. That is a "MRR@4", and the report names it that.

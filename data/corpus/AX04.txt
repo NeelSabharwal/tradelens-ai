@@ -1,6 +1,6 @@
 Machine Learning-Based Bitcoin Trading Under Transaction Costs: Evidence From Walk-Forward Forecasting
 
-Abstract
+## Abstract
 
     
 This paper investigates whether machine-learning forecasts of hourly BTC/USDT returns can be converted into economically meaningful trading performance after transaction costs. Using approximately 70,000 hourly observations from 2018–2026, XGBoost, LSTM, and iTransformer are evaluated in a 27-fold walk-forward protocol. All three models produce positive gross trading performance in selected configurations, but naive sign-based strategies fail once transaction costs of ten basis points are imposed. A cost-aware execution filter, which permits trades only when the forecast magnitude exceeds a transaction-cost-based threshold, sharply reduces turnover and restores profitability in selected configurations. The strongest long-only XGBoost strategy produces annualised returns above 65% with a Sharpe ratio above one. Additional tests show that technical indicators improve performance in selected cases, EGARCH-derived features do not provide uniformly robust gains, and XGBoost is descriptively stronger than the neural alternatives, although bootstrap evidence does not support formal statistical dominance. Loss-function and model-selection effects are secondary and statistically fragile. The results show that the main obstacle in hourly cryptocurrency trading is not only weak predictability, but also the way forecasts are converted into trades.
@@ -9,14 +9,16 @@ This paper investigates whether machine-learning forecasts of hourly BTC/USDT re
 
 
 
-Keywords: 
+
+## Keywords:
 
 machine learning , cryptocurrency , algorithmic trading , walk-forward optimisation , transaction costs , XGBoost , LSTM , iTransformer , cost-aware execution
 
 
 
 
-1 Introduction
+
+## 1 Introduction
 
 
 
@@ -72,11 +74,13 @@ The remainder of the paper is organised as follows. Section 2 reviews the relat
 
 
 
-2 Related literature
+
+## 2 Related literature
 
 
 
-2.1 Return predictability and financial machine learning
+
+## 2.1 Return predictability and financial machine learning
 
 
 
@@ -97,7 +101,8 @@ The empirical evidence does not identify one architecture as universally dominan
 
 
 
-2.2 Transaction costs and the prediction-to-trading gap
+
+## 2.2 Transaction costs and the prediction-to-trading gap
 
 
 
@@ -123,7 +128,8 @@ This paper follows the same trading-oriented principle, but addresses the predic
 
 
 
-2.3 Walk-forward evaluation and statistical inference
+
+## 2.3 Walk-forward evaluation and statistical inference
 
 
 
@@ -144,7 +150,8 @@ Statistical inference must also respect the dependence structure of trading retu
 
 
 
-2.4 Positioning of this paper
+
+## 2.4 Positioning of this paper
 
 
 
@@ -317,11 +324,13 @@ This paper addresses these gaps by combining hourly BTC/USDT data, a 27-fold rol
 
 
 
-3 Data and empirical design
+
+## 3 Data and empirical design
 
 
 
-3.1 Data source and sample
+
+## 3.1 Data source and sample
 
 
 
@@ -342,7 +351,8 @@ The sample is well suited to the research question for three reasons. First, Bit
 
 
 
-3.2 Preprocessing and target variable
+
+## 3.2 Preprocessing and target variable
 
 
 
@@ -378,7 +388,8 @@ After preprocessing, the dataset contains 70,872 hourly observations. The effect
 
 
 
-3.3 Descriptive statistics
+
+## 3.3 Descriptive statistics
 
 
 
@@ -511,7 +522,8 @@ The figure highlights the contrast between the non-stationary price level and th
 
 
 
-3.4 Walk-forward empirical design
+
+## 3.4 Walk-forward empirical design
 
 
 
@@ -529,11 +541,13 @@ This design serves two purposes. First, it preserves temporal ordering and preve
 
 
 
-4 Forecasting models, trading rules, and inference
+
+## 4 Forecasting models, trading rules, and inference
 
 
 
-4.1 Trading strategy and cost-aware execution
+
+## 4.1 Trading strategy and cost-aware execution
 
 
 
@@ -645,7 +659,8 @@ The rule has a direct economic interpretation. The right-hand side of equation 
 
 
 
-4.2 Walk-forward optimisation
+
+## 4.2 Walk-forward optimisation
 
 
 
@@ -678,7 +693,8 @@ After the best configuration has been selected on the validation segment, the mo
 
 
 
-4.3 Feature engineering
+
+## 4.3 Feature engineering
 
 
 
@@ -879,7 +895,8 @@ The fitted parameters are then held fixed and propagated recursively through the
 
 
 
-4.4 Forecasting models
+
+## 4.4 Forecasting models
 
 
 
@@ -893,7 +910,8 @@ The comparison is designed to separate three modelling paradigms. XGBoost treats
 
 
 
-4.4.1 XGBoost
+
+## 4.4.1 XGBoost
 
 
 
@@ -959,7 +977,8 @@ XGBoost does not process ordered sequences internally. Any temporal information 
 
 
 
-4.4.2 Long Short-Term Memory
+
+## 4.4.2 Long Short-Term Memory
 
 
 
@@ -1095,7 +1114,8 @@ The LSTM benchmark is included because recurrent networks are a standard archite
 
 
 
-4.4.3 iTransformer
+
+## 4.4.3 iTransformer
 
 
 
@@ -1256,7 +1276,8 @@ This architecture is included to test whether cross-variable attention improves 
 
 
 
-4.5 Hyperparameter optimisation
+
+## 4.5 Hyperparameter optimisation
 
 
 
@@ -1282,7 +1303,8 @@ The full hyperparameter search spaces are reported in Appendix B.1, Table 22.
 
 
 
-4.6 Performance metrics
+
+## 4.6 Performance metrics
 
 
 
@@ -1452,7 +1474,8 @@ A minimum-trade rule is applied throughout the empirical interpretation. Strateg
 
 
 
-4.7 Model selection criteria
+
+## 4.7 Model selection criteria
 
 
 
@@ -1542,7 +1565,8 @@ This selection framework should be interpreted as a transparent validation heuri
 
 
 
-4.8 Statistical inference
+
+## 4.8 Statistical inference
 
 
 
@@ -1580,11 +1604,13 @@ The direction of the test depends on the empirical question. Transaction-cost an
 
 
 
-5 Empirical results
+
+## 5 Empirical results
 
 
 
-5.1 H1: Transaction costs and naive machine-learning trading
+
+## 5.1 H1: Transaction costs and naive machine-learning trading
 
 
 
@@ -2243,7 +2269,8 @@ H1 is supported. Gross machine-learning signals exist, but naive sign-based exec
 
 
 
-5.2 H2: Cost-aware execution
+
+## 5.2 H2: Cost-aware execution
 
 
 
@@ -3000,7 +3027,8 @@ This distinction matters. H2 is strongly supported in its direct form: the cost-
 
 
 
-5.3 H3: Feature enrichment
+
+## 5.3 H3: Feature enrichment
 
 
 
@@ -3613,7 +3641,8 @@ H3 should be interpreted cautiously. The strongest evidence is that adding techn
 
 
 
-5.4 H4: Model architecture comparison
+
+## 5.4 H4: Model architecture comparison
 
 
 
@@ -4180,7 +4209,8 @@ H4 receives partial support. XGBoost is the strongest architecture in descriptiv
 
 
 
-5.5 H5: Loss function comparison
+
+## 5.5 H5: Loss function comparison
 
 
 
@@ -4656,7 +4686,8 @@ The results point toward MSE, but not strongly enough to make the loss function 
 
 
 
-5.6 H6: Model selection criterion
+
+## 5.6 H6: Model selection criterion
 
 
 
@@ -4888,11 +4919,13 @@ The bootstrap results qualify the descriptive selector comparison. All mean-retu
 
 
 
-6 Robustness and diagnostics
+
+## 6 Robustness and diagnostics
 
 
 
-6.1 Cost-aware threshold sensitivity
+
+## 6.1 Cost-aware threshold sensitivity
 
 
 
@@ -5465,7 +5498,8 @@ The threshold analysis supports the main H2 conclusion. The unfiltered strategy 
 
 
 
-6.2 Transaction-cost sensitivity
+
+## 6.2 Transaction-cost sensitivity
 
 
 
@@ -5823,7 +5857,8 @@ The transaction-cost sensitivity points in the same direction as the main result
 
 
 
-6.3 Fold-level stability
+
+## 6.3 Fold-level stability
 
 
 
@@ -6103,7 +6138,8 @@ The fold-level diagnostic calls for a cautious interpretation of the main result
 
 
 
-7 Conclusion
+
+## 7 Conclusion
 
 
 
@@ -6149,7 +6185,8 @@ The evidence suggests that machine-learning forecasts for hourly BTC/USDT return
 
 
 
-Appendix A Data preprocessing details
+
+## Appendix A Data preprocessing details
 
 
 
@@ -6158,7 +6195,8 @@ This appendix reports additional data-quality and distributional diagnostics for
 
 
 
-A.1 Missing timestamp audit
+
+## A.1 Missing timestamp audit
 
 
 
@@ -6230,7 +6268,8 @@ Note: The table reports missing timestamps from the walk-forward modelling perio
 
 
 
-A.2 Stationarity diagnostics
+
+## A.2 Stationarity diagnostics
 
 
 
@@ -6321,7 +6360,8 @@ The two tests support the modelling choice used in the main paper. For price lev
 
 
 
-A.3 Normality diagnostic
+
+## A.3 Normality diagnostic
 
 
 
@@ -6382,7 +6422,8 @@ The rejection is driven by the extreme skewness and kurtosis documented in Table
 
 
 
-Appendix B Hyperparameter search spaces and model details
+
+## Appendix B Hyperparameter search spaces and model details
 
 
 
@@ -6391,7 +6432,8 @@ This appendix reports implementation details that are relevant for reproducibili
 
 
 
-B.1 Hyperparameter search spaces
+
+## B.1 Hyperparameter search spaces
 
 
 
@@ -6876,7 +6918,8 @@ Note: Hyperparameters are tuned independently within each walk-forward fold. For
 
 
 
-B.2 Feature-selection diagnostics
+
+## B.2 Feature-selection diagnostics
 
 
 
@@ -7014,7 +7057,8 @@ The mean Jaccard similarity of 0.673 indicates moderate stability. The selector 
 
 
 
-B.3 Model implementation summary
+
+## B.3 Model implementation summary
 
 
 
@@ -7027,7 +7071,8 @@ The forecasting models follow standard implementations of XGBoost, LSTM, and iTr
 
 
 
-Appendix C Bootstrap robustness checks
+
+## Appendix C Bootstrap robustness checks
 
 
 
@@ -7036,7 +7081,8 @@ This appendix reports additional circular block-bootstrap specifications for the
 
 
 
-C.1 H1 bootstrap robustness checks
+
+## C.1 H1 bootstrap robustness checks
 
 
 
@@ -7331,7 +7377,8 @@ Note: LO = long-only; LS = long-short. Mean differences are expressed in basis p
 
 
 
-C.2 H2 bootstrap robustness checks
+
+## C.2 H2 bootstrap robustness checks
 
 
 
@@ -7594,7 +7641,8 @@ Note: LO = long-only; LS = long-short; CA = cost-aware execution. The table repo
 
 
 
-C.3 H3 bootstrap robustness checks
+
+## C.3 H3 bootstrap robustness checks
 
 
 
@@ -7982,7 +8030,8 @@ The 168-hour results confirm the cautious H3 interpretation. Technical indicator
 
 
 
-C.4 H4 bootstrap robustness checks
+
+## C.4 H4 bootstrap robustness checks
 
 
 
@@ -8137,7 +8186,8 @@ Note: The table reports paired circular block-bootstrap tests using 168-hour blo
 
 
 
-C.5 H6 bootstrap robustness checks
+
+## C.5 H6 bootstrap robustness checks
 
 
 
@@ -8433,7 +8483,8 @@ Across the alternative block lengths, the main conclusions remain unchanged. The
 
 
 
-Appendix D Fold-level decomposition
+
+## Appendix D Fold-level decomposition
 
 
 
@@ -9476,7 +9527,8 @@ The fold-level decomposition confirms the interpretation in Section 6.3. The fl
 
 
 
-Appendix E Validation loss diagnostic
+
+## Appendix E Validation loss diagnostic
 
 
 
@@ -9804,7 +9856,8 @@ This finding reinforces the motivation for considering IC-based and trading-metr
 
 
 
-Data and code availability
+
+## Data and code availability
 
 
 

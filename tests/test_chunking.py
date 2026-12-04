@@ -176,3 +176,37 @@ def test_project_docs_are_chunked_with_metadata(tmp_path):
     tl = df[df["doc_id"].str.startswith("TL-")]
     assert (tl["source"] == "TradeLens").all() and (tl["licence"] == "MIT").all()
     assert tl["url"].str.contains("docs/project/TL-").all()
+
+
+def _corpus_dir(tmp_path, doc_id, licence, text="alpha beta " * 40, sha=None):
+    import copy
+    import hashlib
+
+    d = tmp_path / "corpus"
+    d.mkdir(parents=True)
+    (d / f"{doc_id}.txt").write_text(text, encoding="utf-8")
+    digest = sha or hashlib.sha256(text.encode()).hexdigest()
+    (d / "manifest.csv").write_text(
+        "id,title,author,source,url,version,format,coverage,licence,share,resolved_version,sha256,n_words\n"
+        f"{doc_id},T,A,Wikipedia,https://x,v,f,c,{licence},Yes,r,{digest},80\n",
+        encoding="utf-8",
+    )
+    cfg = copy.deepcopy(CFG)
+    cfg["corpus"]["dir"] = str(d)
+    cfg["corpus"]["manifest"] = str(d / "manifest.csv")
+    cfg["corpus"]["project_docs_dir"] = str(tmp_path / "none")
+    return cfg
+
+
+def test_build_chunks_refuses_link_only_and_disallowed(tmp_path):
+    """Review M3: the chunker re-checks licences; link-only or non-allowed docs never reach the index."""
+    with pytest.raises(ValueError):
+        chunking.build_chunks(_corpus_dir(tmp_path / "a", "LX01", "CC BY 4.0"), WhitespaceTokenizer())
+    with pytest.raises(ValueError):
+        chunking.build_chunks(_corpus_dir(tmp_path / "b", "WP01", "All rights reserved"), WhitespaceTokenizer())
+
+
+def test_build_chunks_refuses_tampered_text(tmp_path):
+    cfg = _corpus_dir(tmp_path, "WP01", "CC BY-SA 4.0", sha="0" * 64)
+    with pytest.raises(ValueError, match="sha256"):
+        chunking.build_chunks(cfg, WhitespaceTokenizer())

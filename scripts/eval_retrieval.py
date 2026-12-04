@@ -8,7 +8,7 @@ import pandas as pd
 from sentence_transformers import SentenceTransformer
 
 from tradelens.config import config_hash, git_commit, load_config
-from tradelens.index import Retriever, load
+from tradelens.index import Retriever, chunks_digest, load
 from tradelens.rag_eval import evaluate_retrieval, load_dev_questions
 
 
@@ -18,7 +18,7 @@ def main() -> int:
     retrieval = cfg["retrieval"]
     model = cfg["models"]["embedding"]
     chunks = pd.read_parquet(retrieval["chunks_path"])
-    index = load(retrieval["index_path"])
+    index = load(retrieval["index_path"], chunks_digest(chunks))
     retriever = Retriever(chunks, index, SentenceTransformer(model))
 
     k = retrieval["k"]

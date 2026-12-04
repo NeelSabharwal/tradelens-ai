@@ -1,6 +1,6 @@
 Systematic Trend-Following with Adaptive Portfolio Construction:
 
-Abstract
+## Abstract
 
     
 Cryptocurrency markets exhibit pronounced momentum effects and regime-dependent volatility, presenting both opportunities and challenges for systematic trading strategies. We propose AdaptiveTrend, a multi-component algorithmic trading framework that integrates high-frequency trend-following on 6-hour intervals with monthly adaptive portfolio construction and asymmetric long-short capital allocation. Our framework introduces three key innovations: (1) a dynamic trailing stop mechanism calibrated to intra-day volatility regimes, (2) a rolling Sharpe-ratio-based asset selection procedure with market-capitalization-aware filtering, and (3) a theoretically motivated asymmetric 70/30 long-short allocation scheme grounded in the empirical positive drift of crypto markets. Through extensive out-of-sample backtesting across 150+ cryptocurrency pairs over a 36-month evaluation window (2022–2024), AdaptiveTrend achieves an annualized Sharpe ratio of 2.41, a maximum drawdown of −12.7%, and a Calmar ratio of 3.18, significantly outperforming benchmark trend-following strategies (TSMOM, time-series momentum) and equal-weighted buy-and-hold portfolios. We further conduct rigorous robustness analyses including parameter sensitivity, transaction cost modeling, and regime-conditional performance decomposition, demonstrating the strategy’s resilience across bull, bear, and sideways market conditions.
@@ -14,7 +14,8 @@ Keywords: algorithmic trading, trend following, cryptocurrency, portfolio optimi
 
 
 
-1 Introduction
+
+## 1 Introduction
 
 
 
@@ -71,7 +72,8 @@ The remainder of this paper is organized as follows. Section 2 reviews related 
 
 
 
-2 Related Work
+
+## 2 Related Work
 
 
 
@@ -97,11 +99,13 @@ Adaptive risk management. Dynamic position sizing and stop-loss mechanisms have 
 
 
 
-3 Methodology
+
+## 3 Methodology
 
 
 
-3.1 Problem Formulation
+
+## 3.1 Problem Formulation
 
 
 
@@ -133,11 +137,13 @@ where Rp​(t)=∑i=1Nwi,t⋅ri,t is the portfolio return, rf is the risk-free r
 
 
 
-3.2 Signal Generation Module
+
+## 3.2 Signal Generation Module
 
 
 
-3.2.1 Momentum Entry Signal
+
+## 3.2.1 Momentum Entry Signal
 
 
 
@@ -169,7 +175,8 @@ A long entry signal is triggered when MOMt(i)>θentry, where θentry is a thresh
 
 
 
-3.2.2 Dynamic Trailing Stop Mechanism
+
+## 3.2.2 Dynamic Trailing Stop Mechanism
 
 
 
@@ -351,7 +358,8 @@ Algorithm 1  Signal Generation & Position Management
 
 
 
-3.3 Portfolio Selection Module
+
+## 3.3 Portfolio Selection Module
 
 
 
@@ -393,7 +401,8 @@ The higher threshold for the short portfolio reflects the elevated risk of short
 
 
 
-3.4 Capital Allocation Module
+
+## 3.4 Capital Allocation Module
 
 
 
@@ -432,11 +441,13 @@ Equal weighting within each portfolio leg provides maximum diversification under
 
 
 
-4 Experimental Setup
+
+## 4 Experimental Setup
 
 
 
-4.1 Data
+
+## 4.1 Data
 
 
 
@@ -466,7 +477,8 @@ Out-of-sample (OOS): Jan 2022 – Dec 2024 (36 months), used for all reported pe
 
 
 
-4.2 Transaction Cost Model
+
+## 4.2 Transaction Cost Model
 
 
 
@@ -477,7 +489,8 @@ We model realistic transaction costs including: (i) a taker fee of 4 bps per tra
 
 
 
-4.3 Benchmark Strategies
+
+## 4.3 Benchmark Strategies
 
 
 
@@ -528,7 +541,8 @@ Vol-Scaled TSMOM: Volatility-targeted TSMOM with 10% annualized volatility targe
 
 
 
-4.4 Evaluation Metrics
+
+## 4.4 Evaluation Metrics
 
 
 
@@ -541,11 +555,13 @@ We report: annualized return, annualized volatility, Sharpe ratio (assuming rf=4
 
 
 
-5 Results and Analysis
+
+## 5 Results and Analysis
 
 
 
-5.1 Main Performance Comparison
+
+## 5.1 Main Performance Comparison
 
 
 
@@ -725,7 +741,8 @@ Figure 1: Out-of-sample cumulative returns for AdaptiveTrend under two allocatio
 
 
 
-5.2 Regime-Conditional Analysis
+
+## 5.2 Regime-Conditional Analysis
 
 
 
@@ -811,7 +828,8 @@ Notably, AdaptiveTrend maintains near-flat performance during bear markets (−4
 
 
 
-5.3 Ablation Study
+
+## 5.3 Ablation Study
 
 
 
@@ -893,7 +911,8 @@ The dynamic trailing stop contributes the most to performance, improving the Sha
 
 
 
-5.4 Parameter Sensitivity Analysis
+
+## 5.4 Parameter Sensitivity Analysis
 
 
 
@@ -913,7 +932,8 @@ Figure 2: Sharpe ratio as a function of ATR multiplier α for different long all
 
 
 
-5.5 Transaction Cost Impact
+
+## 5.5 Transaction Cost Impact
 
 
 
@@ -974,7 +994,8 @@ Avg. Trades/Month
 
 
 
-5.6 Timeframe Comparison
+
+## 5.6 Timeframe Comparison
 
 
 
@@ -1086,7 +1107,8 @@ The H6 timeframe achieves the optimal balance: H1 and H4 suffer from excessive t
 
 
 
-6 Discussion
+
+## 6 Discussion
 
 
 
@@ -1120,7 +1142,8 @@ Limitations. Several limitations should be noted. First, our backtesting assumes
 
 
 
-6.1 Statistical Significance
+
+## 6.1 Statistical Significance
 
 
 
@@ -1196,7 +1219,8 @@ AdaptiveTrend significantly outperforms all benchmarks at the 5% level. The smal
 
 
 
-7 Conclusion
+
+## 7 Conclusion
 
 
 

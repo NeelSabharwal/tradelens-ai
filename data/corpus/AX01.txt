@@ -1,6 +1,6 @@
 Stylized Facts of High-Frequency Bitcoin Time Series
 
-Abstract
+## Abstract
 
     
 This paper analyses the high-frequency intraday Bitcoin dataset from 2019 to 2022. During this time frame, the Bitcoin market index exhibited two distinct periods, 2019-20 and 2021-22, characterized by an abrupt change in volatility. The Bitcoin price returns for both periods can be described by an anomalous diffusion process, transitioning from subdiffusion for short intervals to weak superdiffusion over longer time intervals. The characteristic features related to this anomalous behavior studied in the present paper include heavy tails, which can be described using a q-Gaussian distribution and correlations. When we sample the autocorrelation of absolute returns, we observe a power-law relationship, indicating time dependence in both periods initially.
@@ -29,7 +29,8 @@ Kingdom of Saudi Arabia
 
 
 
-1 Introduction
+
+## 1 Introduction
 
 
 
@@ -51,7 +52,8 @@ The paper is organized as follows: Section 2 recalls well-known stylized facts o
 
 
 
-2 Stylized facts of financial markets
+
+## 2 Stylized facts of financial markets
 
 
 
@@ -111,7 +113,8 @@ The aforementioned statistical properties are typically observed in traditional 
 
 
 
-3 Bitcoin’s Operational Framework
+
+## 3 Bitcoin’s Operational Framework
 
 
 
@@ -144,7 +147,8 @@ Bitcoin offers a 24/7 market accessible worldwide. Its unique attributes enable 
 
 
 
-4 Governing equations
+
+## 4 Governing equations
 
 
 
@@ -574,7 +578,8 @@ From Eq. 6, assuming σ⁡(x,t) and η⁡(t) are known, one can solve the integr
 
 
 
-5 Stylized facts of Bitcoin market index
+
+## 5 Stylized facts of Bitcoin market index
 
 
 
@@ -588,7 +593,8 @@ Figure 1:  (a) Bitcoin market index I⁡(t) from 03/09/2017 to 31/12/2022. (b) S
 
 
 
-5.1 Anomalous diffusion and fat-tailed distribution
+
+## 5.1 Anomalous diffusion and fat-tailed distribution
 
 
 
@@ -631,7 +637,8 @@ Figure 4: q-Gaussian fitting conducted in semi-log scale for PDFs of simple pric
 
 
 
-5.2 Volatility clustering
+
+## 5.2 Volatility clustering
 
 
 
@@ -715,7 +722,8 @@ To further examine the behavior of the short-time autocorrelation, we plotted th
 
 
 
-5.3 Self-similarity of detrended PDF of price return
+
+## 5.3 Self-similarity of detrended PDF of price return
 
 
 
@@ -729,7 +737,8 @@ Self-similarity in the evolution of the PDF of price return is another important
 
 
 
-5.3.1 Detrending time series
+
+## 5.3.1 Detrending time series
 
 
 
@@ -828,7 +837,8 @@ Figure 6: Results from detrending analysis for Period 2. (a) Trended price index
 
 
 
-5.3.2 Self-similarity in PDF of detrended price return
+
+## 5.3.2 Self-similarity in PDF of detrended price return
 
 
 
@@ -858,7 +868,8 @@ Figure 7: (Grey curves) Collapse of the PDF of detrended price return for Bitcoi
 
 
 
-5.4 Scaling Analysis on the Fractality of Price Return
+
+## 5.4 Scaling Analysis on the Fractality of Price Return
 
 
 
@@ -1164,7 +1175,8 @@ Figure 11: Result for fβ​(γ) with varying β values from 1 to 0.001. As β d
 
 
 
-6 Discussion
+
+## 6 Discussion
 
 
 

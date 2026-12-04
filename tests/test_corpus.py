@@ -220,3 +220,27 @@ def test_built_corpus_has_no_email_addresses(tmp_path):
     fetchers["Wikipedia"] = lambda doc: corpus.Fetched(base(doc).text + "\ncontact: someone@example.org", "r")
     with pytest.raises(corpus.CorpusError, match="email"):
         corpus.build_corpus(cfg, fetchers=fetchers)
+
+
+def test_arxiv_headings_kept_as_sections():
+    html = (
+        "<html><body><article><h1>T</h1><h6>Abstract</h6><p>A.</p>"
+        "<section><h2>4.4 Forecasting models</h2><p>Body.</p></section></article></body></html>"
+    )
+    text = corpus.ArxivFetcher(CFG, session=_HtmlSession(html), sleep=lambda s: None)(
+        {"arxiv_id": "1", "arxiv_version": "v1"}
+    ).text
+    assert "## 4.4 Forecasting models" in text
+
+
+def test_arxiv_inline_abstract_label_and_fail_closed():
+    inline = (
+        "<html><body><article><h1>T</h1><div>Jane Doe, Uni X</div><p>Abstract: We study.</p></article></body></html>"
+    )
+    fetch = corpus.ArxivFetcher(CFG, session=_HtmlSession(inline), sleep=lambda s: None)
+    text = fetch({"arxiv_id": "1", "arxiv_version": "v1"}).text
+    assert "We study." in text and "Jane Doe" not in text
+    none = "<html><body><article><h1>T</h1><div>Jane Doe</div><p>Body only.</p></article></body></html>"
+    fetch = corpus.ArxivFetcher(CFG, session=_HtmlSession(none), sleep=lambda s: None)
+    with pytest.raises(corpus.FetchError):
+        fetch({"arxiv_id": "1", "arxiv_version": "v1"})

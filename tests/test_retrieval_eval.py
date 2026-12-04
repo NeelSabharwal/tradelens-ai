@@ -58,3 +58,45 @@ def test_dev_loader_never_reads_test_set(monkeypatch):
     cfg["eval"]["rag_dev"] = cfg["eval"]["rag_test"]
     with pytest.raises(ValueError):
         rag_eval.load_dev_questions(cfg)
+
+
+def test_dev_file_with_test_set_content_is_refused(tmp_path):
+    """Review M3: a dev path that is a copy/alias of the sealed set is refused by content hash, not only by path."""
+    import copy
+    import hashlib
+
+    cfg = copy.deepcopy(CFG)
+    dev = tmp_path / "dev.yaml"
+    dev.write_text("questions: []\n")
+    lock = tmp_path / "lock.sha256"
+    lock.write_text(hashlib.sha256(dev.read_bytes()).hexdigest() + "  eval/rag_test.yaml\n")
+    cfg["eval"]["rag_dev"] = str(dev)
+    cfg["eval"]["rag_test_sha256"] = str(lock)
+    with pytest.raises(ValueError):
+        rag_eval.load_dev_questions(cfg)
+
+
+class _FakeEmbedder:
+    def get_sentence_embedding_dimension(self):
+        return 4
+
+    def encode(self, texts, normalize_embeddings=True):
+        import numpy as np
+
+        out = np.array([[len(t), t.count("a"), t.count("e"), 1.0] for t in texts], dtype="float32")
+        return out / np.linalg.norm(out, axis=1, keepdims=True)
+
+
+def test_index_is_bound_to_its_chunk_table(tmp_path):
+    """Review M3: an index built from one chunk table cannot be loaded against another with the same row count."""
+    import pandas as pd
+
+    from tradelens import index as idx
+
+    a = pd.DataFrame({"chunk_id": ["D-000", "D-001"], "doc_id": ["D", "D"], "text": ["alpha", "beta"]})
+    b = a.assign(text=["gamma", "delta"])
+    path = tmp_path / "faiss.index"
+    idx.save(idx.build_index(a, _FakeEmbedder()), path, idx.chunks_digest(a))
+    assert idx.load(path, idx.chunks_digest(a)).ntotal == 2
+    with pytest.raises(ValueError, match="chunk"):
+        idx.load(path, idx.chunks_digest(b))

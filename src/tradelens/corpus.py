@@ -344,9 +344,11 @@ class _ArxivText(HTMLParser):
                 del self.parts[start:]
                 self.references = None
         if tag in _HEADINGS and self.references is None:
-            title = "".join(self.parts[self.heading_start :]).strip().casefold()
-            if title in _REFERENCE_TITLES:
+            title = " ".join("".join(self.parts[self.heading_start :]).split())
+            if title.casefold() in _REFERENCE_TITLES:
                 self.references = (self.heading_start, tag, self.section_depth)
+            elif tag != "h1":
+                self.parts[self.heading_start :] = [f"\n## {title}"]
         if tag in _BLOCK_TAGS:
             self.parts.append("\n")
         if tag == "section":
@@ -397,8 +399,10 @@ def _drop_front_matter(text: str) -> str:
     """Keep the title and everything from the Abstract on; author names, emails and affiliations are dropped
     (authors are credited in the manifest)."""
     lines = text.split("\n")
-    nonempty = [i for i, line in enumerate(lines) if line.strip()]
-    starts = [i for i, line in enumerate(lines) if line.strip().casefold() == "abstract"]
-    if not nonempty or not starts:
-        return text
-    return lines[nonempty[0]].strip() + "\n\n" + "\n".join(lines[starts[0] :])
+    title = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if title is not None:
+        for i in range(title + 1, len(lines)):
+            label = lines[i].strip().casefold()
+            if label in {"abstract", "## abstract"} or label.startswith(("abstract:", "abstract.")):
+                return lines[title].strip() + "\n\n" + "\n".join(lines[i:])
+    raise FetchError("arXiv HTML is missing an Abstract marker")

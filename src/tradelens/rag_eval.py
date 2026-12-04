@@ -82,7 +82,15 @@ def load_dev_questions(cfg: dict) -> tuple[list[dict], str]:
     if not path.exists():
         source = settings["rag_dev_fixture"]
         path = _dev_path(source, sealed_path)
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["questions"], str(source)
+
+    checksum_path = _REPO_ROOT / settings["rag_test_sha256"]
+    expected = checksum_path.read_bytes().split(maxsplit=1)
+    if not expected:
+        raise ValueError(f"Missing held-out sha256 in {checksum_path}")
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest().encode("ascii") == expected[0]:
+        raise ValueError("Development questions cannot use content matching the held-out test sha256")
+    return yaml.safe_load(content.decode("utf-8"))["questions"], str(source)
 
 
 def load_test_questions(cfg: dict) -> list[dict]:

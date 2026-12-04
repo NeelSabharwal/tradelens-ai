@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 from html.parser import HTMLParser
@@ -170,14 +171,25 @@ def build_chunks(cfg: dict, tokenizer) -> pd.DataFrame:
         with Path(corpus["manifest"]).open(encoding="utf-8", newline="") as manifest:
             metadata = {row["id"]: row for row in csv.DictReader(manifest)}
         for path in corpus_paths:
-            row = metadata[path.stem]
+            doc_id = path.stem
+            row = metadata.get(doc_id)
+            if row is None:
+                raise ValueError(f"{doc_id} is missing from the corpus manifest")
+            if doc_id.startswith("LX"):
+                raise ValueError(f"{doc_id} is link-only and cannot be chunked")
+            licence = row.get("licence")
+            if licence not in corpus["allowed_licences"]:
+                raise ValueError(f"{doc_id} has a disallowed licence: {licence!r}")
+            content = path.read_bytes()
+            if hashlib.sha256(content).hexdigest() != row.get("sha256"):
+                raise ValueError(f"{doc_id} does not match the manifest sha256")
             meta = {
                 **row,
-                "doc_id": path.stem,
+                "doc_id": doc_id,
                 "version": row.get("resolved_version") or row["version"],
                 "topic_tags": row.get("topic_tags", row.get("coverage", "")),
             }
-            text = clean_text(path.read_text(encoding="utf-8"))
+            text = clean_text(content.decode("utf-8"))
             chunks.extend(chunk_document(text, meta, cfg, tokenizer))
 
     project_paths = sorted(Path(corpus.get("project_docs_dir", "docs/project")).glob("TL-*.md"))

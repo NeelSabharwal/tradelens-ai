@@ -1,6 +1,6 @@
 Is Trend Still Your Friend?
 
-Abstract
+## Abstract
 
     
 Systematic trend following has, on average, been profitable for at least
@@ -33,7 +33,8 @@ high-frequency trading, market making, price impact.
 
 
 
-1 Introduction
+
+## 1 Introduction
 
 
 
@@ -94,7 +95,8 @@ improvements in liquidity and declines in CTA participation since 2018.
 
 
 
-The self-fulfilling impact loop.
+
+## The self-fulfilling impact loop.
 
 
 
@@ -126,7 +128,8 @@ the lens through which we read the post-2008 evidence.
 
 
 
-Other mechanisms exist; the loop is not exclusive.
+
+## Other mechanisms exist; the loop is not exclusive.
 
 
 
@@ -159,7 +162,8 @@ not because we believe it is the only mechanism at work.
 
 
 
-Plan of attack.
+
+## Plan of attack.
 
 
 
@@ -211,7 +215,8 @@ appendices.
 
 
 
-2 Trend Portfolios and a CTA Industry Proxy
+
+## 2 Trend Portfolios and a CTA Industry Proxy
 
 
 
@@ -224,7 +229,8 @@ Appendix A.
 
 
 
-Signal definition.
+
+## Signal definition.
 
 
 
@@ -262,7 +268,8 @@ siτ​(t)↦clip⁡(siτ​(t),−2,2).
 
 
 
-Portfolio construction.
+
+## Portfolio construction.
 
 
 
@@ -333,7 +340,8 @@ same way as very liquid ones owing to differing price-impact costs.
 
 
 
-CTA proxy.
+
+## CTA proxy.
 
 
 
@@ -372,7 +380,8 @@ external validation of the proxy in Eq. (4).
 
 
 
-3 Empirical Decay of Trend PnL
+
+## 3 Empirical Decay of Trend PnL
 
 
 
@@ -390,7 +399,8 @@ impact loop, is deferred to Sec. 6.
 
 
 
-3.1 Aggregate cumulative PnL
+
+## 3.1 Aggregate cumulative PnL
 
 
 
@@ -415,7 +425,8 @@ standard errors.
 
 
 
-3.2 Speed dependence
+
+## 3.2 Speed dependence
 
 
 
@@ -490,7 +501,8 @@ Sharpe by signal. See also Table 1.
 
 
 
-3.3 Asset-class heterogeneity
+
+## 3.3 Asset-class heterogeneity
 
 
 
@@ -510,7 +522,8 @@ within each asset class.
 
 
 
-4 Assessing Capacity, Electronification, and Order Flow
+
+## 4 Assessing Capacity, Electronification, and Order Flow
 
 
 
@@ -528,7 +541,8 @@ Sec. 5.
 
 
 
-4.1 H1: Capacity constraints
+
+## 4.1 H1: Capacity constraints
 
 
 
@@ -623,7 +637,8 @@ Figure 6: Cumulative PnL with zero-lag execution: positions identified on day t 
 
 
 
-4.2 H2: Electronification
+
+## 4.2 H2: Electronification
 
 
 
@@ -659,7 +674,8 @@ Figure 7: Progression of the futures volume fraction by asset class that is trad
 
 
 
-4.3 H3: Order-flow interactions
+
+## 4.3 H3: Order-flow interactions
 
 
 
@@ -807,7 +823,8 @@ per asset class.
 
 
 
-5 Tick Size as a Discriminant Factor
+
+## 5 Tick Size as a Discriminant Factor
 
 
 
@@ -818,7 +835,8 @@ trend strategies is the volatility-normalised tick size.
 
 
 
-5.1 Tiering procedure
+
+## 5.1 Tiering procedure
 
 
 
@@ -884,7 +902,8 @@ between tiers. Effectively, however, products rarely migrate between tiers in ou
 
 
 
-5.2 Results
+
+## 5.2 Results
 
 
 
@@ -925,7 +944,8 @@ liquidity has a measurable but secondary effect on the PnL outcome.
 
 
 
-Classifying by liquidity does not work.
+
+## Classifying by liquidity does not work.
 
 
 
@@ -967,7 +987,8 @@ errors.
 
 
 
-Within-contract confirmation.
+
+## Within-contract confirmation.
 
 
 
@@ -1001,8 +1022,8 @@ constraints that the mechanism developed below naturally satisfies.
 
 
 
-6 HFT Liquidity, the Self-Fulfilling Loop, and the
-Sparse-vs.-Dense Asymmetry
+
+## 6 HFT Liquidity, the Self-Fulfilling Loop, and the Sparse-vs.-Dense Asymmetry
 
 
 
@@ -1039,7 +1060,8 @@ collapsed on small-tick contracts.
 
 
 
-6.1 Liquidity provision against trend flow has rotated
+
+## 6.1 Liquidity provision against trend flow has rotated
 
 
 
@@ -1101,7 +1123,8 @@ onwards.
 
 
 
-6.2 The mechanism
+
+## 6.2 The mechanism
 
 
 
@@ -1115,7 +1138,8 @@ combination of two ingredients.
 
 
 
-(i) A change in the liquidity-provision regime.
+
+## (i) A change in the liquidity-provision regime.
 
 
 
@@ -1148,8 +1172,8 @@ consequence of this evolution of market-making practices.
 
 
 
-(ii) Structural differences between small- and large-tick
-LOBs.
+
+## (ii) Structural differences between small- and large-tick LOBs.
 
 
 
@@ -1169,8 +1193,8 @@ builds up at multiple deep levels.
 
 
 
-Combined consequence: the loop holds on large ticks and
-breaks on small ticks.
+
+## Combined consequence: the loop holds on large ticks and breaks on small ticks.
 
 
 
@@ -1242,7 +1266,8 @@ in order of magnitude on the y-axes.
 
 
 
-6.3 The role of price impact: the loop, made explicit
+
+## 6.3 The role of price impact: the loop, made explicit
 
 
 
@@ -1333,8 +1358,8 @@ book imbalance (left) and trade imbalance (right), for small-tick
 
 
 
-6.4 Limit orders are no remedy: missed opportunities and a
-broken loop
+
+## 6.4 Limit orders are no remedy: missed opportunities and a broken loop
 
 
 
@@ -1347,8 +1372,8 @@ price-impact relationships of Fig. 14.
 
 
 
-(a) Trend limit orders are penalised by missed opportunities, not
-adverse selection.
+
+## (a) Trend limit orders are penalised by missed opportunities, not adverse selection.
 
 
 
@@ -1374,7 +1399,8 @@ mean-reverting environments, and detrimental in trend following environments (se
 
 
 
-(b) Passive execution forfeits the self-fulfilling loop.
+
+## (b) Passive execution forfeits the self-fulfilling loop.
 
 
 
@@ -1399,6 +1425,7 @@ broken from the trend follower’s side.
 
 
 
+## 
 
 
 
@@ -1423,7 +1450,8 @@ formation on which trend itself depends.
 
 
 
-7 Discussion and Conclusion
+
+## 7 Discussion and Conclusion
 
 
 
@@ -1568,7 +1596,8 @@ perspective of the directional taker of liquidity.
 
 
 
-Acknowledgements
+
+## Acknowledgements
 
 
 
@@ -1580,11 +1609,13 @@ We thank Adam A. Majewski for facilitating the access to bar data and for fruitf
 
 
 
-Appendix A Data
+
+## Appendix A Data
 
 
 
-Daily data.
+
+## Daily data.
 
 
 
@@ -1603,7 +1634,8 @@ All signal construction, portfolio simulation, and tick-size analyses use daily 
 
 
 
-Intraday bar data.
+
+## Intraday bar data.
 
 
 
@@ -1626,7 +1658,8 @@ Each 5-minute bar reports, per contract, the total traded volume, the buyer- and
 
 
 
-Appendix B Capacity Drag Calculation
+
+## Appendix B Capacity Drag Calculation
 
 
 
@@ -1766,7 +1799,8 @@ The implied drag on Sharpe is therefore ∼0.1 at the observed industry particip
 
 
 
-Appendix C Volume-clock Decomposition
+
+## Appendix C Volume-clock Decomposition
 
 
 
@@ -1780,7 +1814,8 @@ To probe any such structure, a volume-clock is constructed. Because liquidity in
 
 
 
-Methodology.
+
+## Methodology.
 
 
 
@@ -1799,7 +1834,8 @@ Volume bin 0 (blue) contains the first 20% of daily volume.
 
 
 
-Findings.
+
+## Findings.
 
 
 
@@ -1877,7 +1913,8 @@ YLD, and clustered with mid-segments for CMD.
 
 
 
-Comparison with the daily aggregates.
+
+## Comparison with the daily aggregates.
 
 
 
@@ -1889,7 +1926,8 @@ correlations in Figs. 15 and 16 are broadly comparable in magnitude to the dail
 
 
 
-Interpretation.
+
+## Interpretation.
 
 
 
@@ -1917,7 +1955,8 @@ These readings are not mutually exclusive, and the data cannot cleanly attribute
 
 
 
-Appendix D Within-contract Decompositions
+
+## Appendix D Within-contract Decompositions
 
 
 
@@ -1926,7 +1965,8 @@ For the tick size tiering that builds the groundwork in Sec. 5 is volatility-de
 
 
 
-D.1 Decomposition by Volatility Regime
+
+## D.1 Decomposition by Volatility Regime
 
 
 
@@ -1974,7 +2014,8 @@ Figure 17: Cumulative trend PnL (non-liquidity-weighted portfolio, Eq. (2)) dec
 
 
 
-D.2 Decomposition by Return Magnitude
+
+## D.2 Decomposition by Return Magnitude
 
 
 
@@ -2033,7 +2074,8 @@ Figure 18: Cumulative trend PnL (non-liquidity-weighted portfolio, Eq. (2)) dec
 
 
 
-Appendix E Liquidity Tier Decomposition
+
+## Appendix E Liquidity Tier Decomposition
 
 
 
@@ -2062,7 +2104,8 @@ Figure 20: Cumulative PnL for different trend portfolios (not liquidity-weighted
 
 
 
-Appendix F Within-Asset-Class Tick-Tiered Performance
+
+## Appendix F Within-Asset-Class Tick-Tiered Performance
 
 
 

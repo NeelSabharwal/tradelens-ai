@@ -1,5 +1,11 @@
 """Build and query a FAISS index over normalised chunk embeddings."""
 
+import fcntl
+import hashlib
+import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -22,19 +28,57 @@ def build_index(chunks_df: pd.DataFrame, embedder) -> faiss.IndexFlatIP:
     return index
 
 
-def save(index: faiss.IndexFlatIP, path: str | Path) -> None:
-    """Write a complete FAISS index before replacing the destination."""
+def chunks_digest(df: pd.DataFrame) -> str:
+    """Hash the ordered chunk IDs and texts as newline-separated JSON pairs."""
+    digest = hashlib.sha256()
+    for row in df[["chunk_id", "text"]].itertuples(index=False, name=None):
+        digest.update(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+@contextmanager
+def _lock_directory(directory: Path, mode: int) -> Iterator[None]:
+    directory_fd = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(directory_fd, mode)
+        yield
+    finally:
+        os.close(directory_fd)
+
+
+def save(index: faiss.IndexFlatIP, path: str | Path, digest: str) -> None:
+    """Stage and publish a FAISS index and its chunk digest."""
     path = Path(path)
+    checksum = path.with_name(path.name + ".sha256")
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as temp_dir:
         staged = Path(temp_dir) / path.name
+        staged_checksum = Path(temp_dir) / checksum.name
         faiss.write_index(index, str(staged))
-        staged.replace(path)
+        staged_checksum.write_text(digest + "\n", encoding="ascii")
+        with _lock_directory(path.parent, fcntl.LOCK_EX):
+            # An interrupted publication leaves the index without a valid sidecar.
+            checksum.unlink(missing_ok=True)
+            staged.replace(path)
+            staged_checksum.replace(checksum)
 
 
-def load(path: str | Path) -> faiss.IndexFlatIP:
-    """Read a saved flat inner-product index."""
-    index = faiss.read_index(str(path))
+def load(path: str | Path, expected_digest: str | None = None) -> faiss.IndexFlatIP:
+    """Read a saved flat inner-product index and optionally verify its chunk digest."""
+    path = Path(path)
+    if expected_digest is None:
+        index = faiss.read_index(str(path))
+    else:
+        checksum = path.with_name(path.name + ".sha256")
+        try:
+            with _lock_directory(path.parent, fcntl.LOCK_SH):
+                actual = checksum.read_bytes().strip()
+                if actual != expected_digest.encode("utf-8"):
+                    raise ValueError(f"FAISS index at {path} does not match the chunk table digest")
+                index = faiss.read_index(str(path))
+        except FileNotFoundError as exc:
+            raise ValueError(f"Missing chunk digest for {path}") from exc
     if not isinstance(index, faiss.IndexFlatIP):
         raise ValueError(f"Expected a FAISS IndexFlatIP at {path}")
     return index
