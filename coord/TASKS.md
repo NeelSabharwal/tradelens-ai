@@ -42,7 +42,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T3.3 | TL-METHOD and TL-DATA documents | AC3.5 | routine | done | `docs/project/`; indexed by `build_chunks` (test) |
 | T3.4 | MiniLM + FAISS index; retrieval eval (Hit@4, MRR) on dev / 3-question fixture; BM25+RRF if < 80 % | AC3.6 | routine | done | `index.py`, `rag_eval.py` (Codex); 688 chunks; provisional dev Hit@4 10/10, MRR 0.95 on the *proposed* dev set → no BM25 needed; official `make eval-dev` after T3.6 |
 | T3.5 | `eval/rag_test.yaml` verbatim copy (one time) + FREEZE read guard | AC3.7 | critical | done | copy + sha256 lock; `rag_eval.load_test_questions` = FREEZE guard first, then sha256 check; only module naming `rag_test` |
-| T3.6 | **(owner)** `eval/rag_dev.yaml` (~10–15 questions) or accept agent draft | AC3.6 input | — | todo | agent draft `eval/rag_dev.proposed.yaml` (written before the test copy) |
+| T3.6 | **(owner)** `eval/rag_dev.yaml` (~10–15 questions) or accept agent draft | AC3.6 input | — | done | 26 questions (19 answerable, 7 unanswerable), revised from 3 model reviews and approved by Atul on 4 Dec; `make eval-dev` still to run (needs the MiniLM download) |
 
 ## M4 Intent dataset, baselines, fine-tuned classifier — target Tue 8 Dec
 
