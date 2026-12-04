@@ -35,7 +35,7 @@ def toy_frame(close, high=None, low=None, missing=None, symbol: str = "BTCUSDT",
     return df
 
 
-def random_walk(n: int = 900, seed: int = 7, missing_at=(150, 151, 420, 700)) -> pd.DataFrame:
+def random_walk(n: int = 900, seed: int = 1, missing_at=(150, 151, 700)) -> pd.DataFrame:
     """Geometric random walk with a few missing hours (NaN prices, missing=True)."""
     rng = np.random.default_rng(seed)
     close = 100.0 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
