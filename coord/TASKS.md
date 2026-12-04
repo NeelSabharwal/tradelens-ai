@@ -49,11 +49,11 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
 | T4.1 | `LABELING.md` (6 classes, positives, near-misses, tie-breaks) | AC4.1 | routine | done |
-| T4.2 | Dataset tooling: seeds → template/paraphrase/noise → MiniLM dedup → ~750 rows | AC4.2 | critical | tooling done; `make intents` blocked on owner `seeds.csv` (T2.9) |
+| T4.2 | Dataset tooling: seeds → template/paraphrase/noise → MiniLM dedup → ~750 rows | AC4.2 | critical | done | 701 rows from owner seeds (481/110/110) |
 | T4.3 | Group split 70/15/15 + hard-set overlap test; empty `hard.csv` header; training cannot read hard set | AC4.3, AC4.4 | critical | done (real overlap check runs at freeze, M8) |
-| T4.4 | Baselines B0–B4 on val | AC4.5 | critical | todo |
-| T4.5 | Fine-tune script/notebook (3 seeds), predict + fallback rule + latency | AC4.6, AC4.7 | critical | todo |
-| T4.6 | Data-size curve, per-class F1, confusion matrix on val | AC4.8 | routine | todo |
+| T4.4 | Baselines B0–B4 on val | AC4.5 | critical | done | val: B0 0.02, B1 0.58, B2 0.48, B3 0.48, B4 Qwen0.5B 0.62/0.51, Qwen1.5B 0.78/0.87 (zero/1-shot) |
+| T4.5 | Fine-tune script/notebook (3 seeds), predict + fallback rule + latency | AC4.6, AC4.7 | critical | done | laptop CPU, 3 seeds: val macro-F1 0.649 ± 0.027, OOS recall 0.68 ± 0.16; latency 10.6 ms median (4 threads); weights git-ignored |
+| T4.6 | Data-size curve, per-class F1, confusion matrix on val | AC4.8 | routine | done | curve 55/156/481 rows; FT collapses below ~150 rows; per-class F1 + confusion in `artifacts/intents/` |
 | T4.7 | **(owner)** Write `data/intents/hard.csv` (60 rows) after generator freeze | AC4.4 | — | todo |
 
 ## M5 Regimes and results cards — target Wed 9 Dec

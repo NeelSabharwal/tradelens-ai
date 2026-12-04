@@ -1,0 +1,18 @@
+{
+  "device": "cpu",
+  "median_ms": 10.55856551101897,
+  "n": 48,
+  "p95_ms": 13.973205599177163,
+  "per_class_counts": {
+    "backtest_methodology": 8,
+    "mean_reversion": 8,
+    "momentum_trend": 8,
+    "out_of_scope": 8,
+    "volatility_regime": 8,
+    "volume_orderflow": 8
+  },
+  "seed": 42,
+  "split": "val",
+  "target_ms": 200,
+  "threads": 4
+}
