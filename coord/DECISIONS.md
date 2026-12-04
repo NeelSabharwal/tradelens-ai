@@ -203,3 +203,8 @@ Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 
 - **Deferred to T8.1:** a test-only results run must preserve `selection.json` from val (the selection is fixed before the freeze); this is handled in the freeze-time run code.
 - **Reason:** correctness of the attributed returns and honest card wording (AC5.3, AC5.6).
 - **Effect:** K = 2 still the only K passing the 12 h run gate (median run 14 h); regime shares val 55.7 % / 44.3 %.
+
+## 2026-12-04 — M5 adversarial review, round 2 (final)
+- **Decision:** cards now refuse to build when (a) the regime tables have no rows for a requested split, or (b) an events row's `too_few` flag disagrees with the configured `min_events` (the table was built with another threshold). Small fixes made by Claude (< 10 lines) with tests first.
+- **Reason:** a card must never show a threshold or a split that its source table does not support (AC5.6).
+- No other defects found in look-ahead, attribution, f5, split-local costs, block bootstrap, run length, wording or the sealed split. Review loop closed (2 rounds).

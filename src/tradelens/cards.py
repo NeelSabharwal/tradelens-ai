@@ -85,8 +85,10 @@ def _pattern_lines(
     symbol: str, params: str, backtest: pd.Series, baseline: pd.Series, timing: pd.Series, event: pd.Series, cfg: dict
 ) -> list[str]:
     n = int(event["n"])
+    min_events = int(cfg["event_study"]["min_events"])
+    if bool(event["too_few"]) != (n < min_events):
+        raise ValueError(f"events table was built with a different min_events threshold than {min_events}")
     if event["too_few"]:
-        min_events = int(cfg["event_study"]["min_events"])
         event_text = f"too few events (n = {n} < {min_events}) for mean gross forward log return"
     else:
         event_text = f"mean gross forward log return {_percent(event['mean'])} (n = {n})"
@@ -192,6 +194,8 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
         card_id = f"TL-RESULTS-REGIMES-{split.upper()}"
         shares = regime["regime_share"]
         split_regimes = regime_rows.loc[regime_rows["split"].eq(split)]
+        if split_regimes.empty or not shares["split"].eq(split).any():
+            raise ValueError(f"Regime tables have no rows for split {split!r}; run the regimes step for it first")
         regime_hours = split_regimes.groupby("symbol")["attributed_hours"].first()
         cards[card_id] = _header(card_id, split, regime_hours, cfg, regimes=True) + _regime_lines(
             regime["centroids"],

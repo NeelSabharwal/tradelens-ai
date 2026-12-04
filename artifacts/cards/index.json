@@ -11,7 +11,7 @@
   ],
   "provenance": {
     "config_hash": "9d12e7d3b7b370ca5fbe76f1707c04e3ba0be7910b940a92ea7d719c2ab7b265",
-    "git_commit": "3c456c0066c3ea25abcbc7b8393e8ffd30b939a4",
+    "git_commit": "8687a9655655574c33fc15e6dbccb076100a9a26",
     "source_sha256": {
       "regimes/centroids.parquet": "6321ae167fabb5a8d78549cc578cbfa4a2e3c29d062d26ea314c434a042bbae8",
       "regimes/per_regime.parquet": "d60196e02b2fdb81ce364286dc1a9c9d41d316fccda346a376d29ff66e153036",

@@ -223,6 +223,7 @@ def test_too_few_events_prints_actual_n(built):
     p = Path(cfg["results"]["dir"]) / "events.parquet"
     ev = pd.read_parquet(p)
     ev["too_few"] = True
+    ev["n"] = 5
     ev.to_parquet(p)
     cards.build_cards(cfg)
     text = (Path(cfg["cards"]["dir"]) / "TL-RESULTS-P1-VAL.md").read_text()
@@ -253,3 +254,27 @@ def test_event_stat_labelled_gross(built):
     for line in text.splitlines():
         if line.startswith("Event study"):
             assert "gross" in line
+
+
+# ---------- review round 2 ----------
+
+
+def test_cards_reject_event_threshold_mismatch(built):
+    cfg, _ = built
+    p = Path(cfg["results"]["dir"]) / "events.parquet"
+    ev = pd.read_parquet(p)
+    ev["n"], ev["too_few"] = 20, True
+    ev.to_parquet(p)
+    cfg["event_study"]["min_events"] = 10  # table built with a different threshold
+    with pytest.raises(ValueError, match="min_events|threshold"):
+        cards.build_cards(cfg)
+
+
+def test_cards_reject_regime_tables_without_the_split(built):
+    cfg, _ = built
+    for name in ("per_regime.parquet", "regime_share.parquet"):
+        p = Path(cfg["regimes"]["dir"]) / name
+        t = pd.read_parquet(p)
+        t.loc[t["split"].ne("val")].to_parquet(p)
+    with pytest.raises(ValueError, match="val"):
+        cards.build_cards(cfg, splits=["val"])
