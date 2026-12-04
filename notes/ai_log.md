@@ -21,3 +21,6 @@ Format: `YYYY-MM-DD · tool (Claude Code / Codex / other) · what happened · ho
 ## 2026-12-04 — Intent seeds (T2.9)
 - Claude Code drafted 90 seeds (`seeds.proposed.csv`). Atul had them pre-screened by ChatGPT, Gemini, Mistral and Perplexity, revised them, and finalised `data/intents/seeds.csv` himself (90 rows, 15 per class, `source=seed`). Final labels and wording are the owner's.
 - M4: Claude's data-size-curve test compared two pandas Series with different index order, which raises. Codex stopped and explained instead of editing the test. Fixed by Claude by aligning on the group index.
+- M5: Claude's cards test read string values only from `object` columns. Pandas 3 uses the `str` dtype, so params were missed. Codex reported it instead of editing the test; Claude fixed it.
+
+- 2026-12-04 (M5 review): my T5.1 test fixed f5's relative-volume median over a window *including* hour t; the adversarial review flagged that the SPEC definition uses the prior window. I corrected the test (median over t-24..t-1) — a definition fix, not a weakening — and Codex re-implemented to match.

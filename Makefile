@@ -5,7 +5,7 @@ PY := $(VENV)/bin/python
 TOOLS := .tools
 UV := $(TOOLS)/uvenv/bin/uv
 
-.PHONY: setup test test-all lint format data download dataset results smoke smoke-share
+.PHONY: setup test test-all lint format data download dataset results regimes cards smoke smoke-share
 
 # Creates .venv with Python 3.12 (system python3.12 if present, else a project-local uv bootstrap; no sudo).
 setup:
@@ -59,6 +59,12 @@ data: download dataset
 
 results:
 	$(PY) scripts/run_results.py
+
+regimes:
+	$(PY) scripts/run_regimes.py
+
+cards:
+	$(PY) scripts/build_cards.py
 
 # ZeroGPU smoke app (AC1.10). Backend via TRADELENS_LLM_BACKEND=extractive|cpu|gpu|auto (default cpu).
 smoke:
