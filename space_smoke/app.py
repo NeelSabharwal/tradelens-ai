@@ -269,7 +269,7 @@ def answer(question: str) -> tuple[str, str]:
             # Smoke app only: surface the failure for diagnosis, then keep the extractive fallback.
             traceback.print_exc(file=sys.stderr)
             # Visitors see one redacted line; the full traceback goes only to the Space logs (stderr).
-            message = redact(str(exc).strip().splitlines()[0])[:300] if str(exc).strip() else ""
+            message = redact(str(exc).strip()).splitlines()[0][:300] if str(exc).strip() else ""  # check all lines
             return f"{extractive}\n\nLLM error: {type(exc).__name__}: {message}", "extractive"
 
     return extractive, "extractive"

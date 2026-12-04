@@ -214,3 +214,20 @@ def test_redact_keeps_plain_error_text(monkeypatch):
     app = _import_smoke(monkeypatch)
     msg = "CUDA error: no kernel image is available for execution on the device"
     assert app.redact(msg) == msg
+
+
+def test_llm_error_line_checks_labels_on_later_lines(monkeypatch):
+    """A credential on line 1 with its label on a later line must not be shown."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("dXNlcjpw\nis not a valid token")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, _ = app.answer(app.DOCS[0]["text"])
+    assert "dXNlcjpw" not in answer
+    expected = "LLM error: RuntimeError: [redacted: message mentions credentials; see the Space logs]"
+    assert answer.rstrip().endswith(expected)
