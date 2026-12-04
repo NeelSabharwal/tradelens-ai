@@ -1,16 +1,16 @@
 {
   "data_path": "data/processed/klines_1h.parquet",
-  "data_sha256": "bcc9b38527dc87d48ef25f0928959f4ae65c34c1ecebe2875f5e202bcba43177",
+  "data_sha256": "725658cd9b3b0a6946adc459731c3859bc397972f8f222a72946202df340e865",
   "files": {
-    "backtests.parquet": "eb5f7f04e27aca985e0de93036f5f15f764a06ad5397bf9be522ab36f7f99cfe",
-    "baselines.parquet": "d8f8fd210a93d320187d23cd652bbacefc50ff9591605f5aabd564bbe230f2f6",
-    "events.parquet": "7212bf858244ce1482067a6dd00618548a21c03610c55c7c380acf1d0f1ce2d9",
-    "random_timing.parquet": "bdd72dc2d776977ab1a858c78c01d8e11730d29db6739bd404aae33507081844",
-    "selection.json": "ec4acb4b5b87183a9204fd10144d518c34d25839ea8783b58fd6d689de7876cb"
+    "backtests.parquet": "bf7f936191a274471e8ab02cda0b4ca7433f9c5814dd1585d20f24f4a473052b",
+    "baselines.parquet": "d842477795c480bd454bf1e9cb704dfa7a8939807efc5f2881fa2a66aabd1851",
+    "events.parquet": "b07ee1699232715fa12a89169e161b9d205f44e5ad227f7cd85b3c9dfe5f18e1",
+    "random_timing.parquet": "9dbef503f0f34cbc410593816b591f3284143576e8d09c5abe40d252d831ed28",
+    "selection.json": "62985e93a217e49c344c3650e9a23cacbec570809179b21c1d37a81187dba5b0"
   },
   "provenance": {
     "config_hash": "979a7ab70a4a5dd26f951bc04530baaab26685c0f205a6741642564c0135b4b4",
-    "git_commit": "157b032c6072f4285ad33b362efaccc9ec765c81",
+    "git_commit": "b180eafad8c9259833723afff08341cf2b67139f",
     "seed": 42
   },
   "splits": [

@@ -2,7 +2,7 @@
   "cost_bps": 12,
   "provenance": {
     "config_hash": "979a7ab70a4a5dd26f951bc04530baaab26685c0f205a6741642564c0135b4b4",
-    "git_commit": "157b032c6072f4285ad33b362efaccc9ec765c81",
+    "git_commit": "b180eafad8c9259833723afff08341cf2b67139f",
     "seed": 42
   },
   "selected": [
