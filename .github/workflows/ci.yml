@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TRADELENS_LLM_BACKEND: extractive
+      HF_HUB_OFFLINE: "1"          # CI never downloads models (SPEC §5)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies (CPU torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+      - name: Lint
+        run: ruff check .
+      - name: Tests (fixtures only, FREEZE never set)
+        run: pytest -q -m "not slow"

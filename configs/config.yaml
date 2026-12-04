@@ -1,0 +1,51 @@
+# TradeLens AI — single source of settings (SPEC §5, AC1.2).
+# PROTECTED: the `splits` dates are changed only with the owner's approval (CLAUDE.md, SPEC §6).
+
+project:
+  name: tradelens-ai
+  seeds: [42, 43, 44]
+  hours_per_year: 8760
+
+data:
+  base_url: "https://data.binance.vision/data/spot/monthly/klines"
+  symbols: [BTCUSDT, ETHUSDT]
+  interval: 1h
+  start_month: "2020-12"   # inclusive; warm-up month
+  end_month: "2025-12"     # inclusive
+  raw_dir: data/raw
+  processed_path: data/processed/klines_1h.parquet
+  quality_report_path: reports/data_quality.md
+  download:
+    timeout_s: 60
+    retries: 5
+    backoff_s: 2.0          # sleep = backoff_s * 2**attempt
+    user_agent: "TradeLens-AI/0.1 (academic research; non-commercial)"
+
+# Inclusive UTC calendar dates; a bar belongs to the split containing its open_time.
+splits:
+  warmup: {start: "2020-12-01", end: "2020-12-31"}
+  train:  {start: "2021-01-01", end: "2023-12-31"}
+  val:    {start: "2024-01-01", end: "2024-12-31"}
+  test:   {start: "2025-01-01", end: "2025-12-31"}
+
+quality:
+  outlier_abs_log_return: 0.15
+  # Logged exceptions: a failing check listed here does not fail the build.
+  # Format: {check: <name>, symbol: <SYMBOL>, reason: "<why>"}
+  exceptions: []
+
+costs:
+  fee_bps: 10              # per side
+  slippage_bps: 2          # per side
+  sensitivity_bps: [0, 5, 10, 20]
+
+llm:
+  backend: cpu             # extractive | cpu | gpu | auto ; env TRADELENS_LLM_BACKEND overrides
+  cpu_model: Qwen/Qwen2.5-0.5B-Instruct
+  gpu_model: Qwen/Qwen2.5-1.5B-Instruct
+  max_new_tokens: 220
+  gpu_duration_s: 30
+
+models:
+  embedding: sentence-transformers/all-MiniLM-L6-v2
+  classifier_base: distilbert-base-uncased

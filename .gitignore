@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Environments and local tools (project-local Python bootstrap)
+.venv/
+.tools/
+.env
+.env.*
+
+# Data: raw Binance zips are never committed (rebuild with `make data`)
+data/raw/
+
+# Notebooks / OS / editors
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+
+# Gradio
+.gradio/
+flagged/
+
+# Claude Code local settings
+.claude/settings.local.json

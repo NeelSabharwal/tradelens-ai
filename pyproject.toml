@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tradelens"
+version = "0.1.0"
+description = "Cited research assistant for historical BTC/ETH hourly trading patterns (academic, non-commercial)."
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+  "numpy>=2",
+  "pandas>=2.2",
+  "pyarrow>=15",
+  "pyyaml>=6",
+  "requests>=2.31",
+  "scikit-learn>=1.5",
+  "statsmodels>=0.14",
+  "matplotlib>=3.8",
+  "torch>=2.8",
+  "transformers>=4.45",
+  "sentence-transformers>=3",
+  "faiss-cpu>=1.8",
+  "gradio>=4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = ["slow: needs model downloads or real data; skipped in CI (-m 'not slow')"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".tools", "data", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tradelens", "tests"]
