@@ -33,16 +33,16 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | done |
 | T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | todo | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |
 
-## M3 RAG corpus, chunks, index, retrieval on dev — target Mon 7 Dec
+## M3 RAG corpus, chunks, index, retrieval on dev — target Mon 7 Dec — branch `feat/m3-rag`
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T3.1 | Corpus builder from doc 02 §B2 register (pinned versions), licence allow-list, manifest + sha256, LX* never shipped, Wikipedia UA + 1 s delay | AC3.1, AC3.2, AC3.8 | critical | todo |
-| T3.2 | Cleaning + chunking (~160 w, 30 overlap, ≤ 256 word-pieces) + metadata | AC3.3, AC3.4 | routine | todo |
-| T3.3 | TL-METHOD and TL-DATA documents | AC3.5 | routine | todo |
-| T3.4 | MiniLM + FAISS index; retrieval eval (Hit@4, MRR) on dev / 3-question fixture; BM25+RRF if < 80 % | AC3.6 | routine | todo |
-| T3.5 | `eval/rag_test.yaml` verbatim copy (one time) + FREEZE read guard | AC3.7 | critical | todo |
-| T3.6 | **(owner)** `eval/rag_dev.yaml` (~10–15 questions) or accept agent draft | AC3.6 input | — | todo |
+| T3.1 | Corpus builder from doc 02 §B2 register (pinned versions), licence allow-list, manifest + sha256, LX* never shipped, Wikipedia UA + 1 s delay | AC3.1, AC3.2, AC3.8 | critical | todo | tests + brief ready; register `configs/corpus_register.yaml` |
+| T3.2 | Cleaning + chunking (~160 w, 30 overlap, ≤ 256 word-pieces) + metadata | AC3.3, AC3.4 | routine | todo | tests + brief ready |
+| T3.3 | TL-METHOD and TL-DATA documents | AC3.5 | routine | in-progress | written in `docs/project/`; indexing test lands with T3.2/T3.4 |
+| T3.4 | MiniLM + FAISS index; retrieval eval (Hit@4, MRR) on dev / 3-question fixture; BM25+RRF if < 80 % | AC3.6 | routine | todo | tests + brief ready |
+| T3.5 | `eval/rag_test.yaml` verbatim copy (one time) + FREEZE read guard | AC3.7 | critical | in-progress | copy done 4 Dec (programmatic, content not displayed) + `eval/rag_test.sha256`; guarded loader in T3.4 brief |
+| T3.6 | **(owner)** `eval/rag_dev.yaml` (~10–15 questions) or accept agent draft | AC3.6 input | — | todo | agent draft `eval/rag_dev.proposed.yaml` (written before the test copy) |
 
 ## M4 Intent dataset, baselines, fine-tuned classifier — target Tue 8 Dec
 

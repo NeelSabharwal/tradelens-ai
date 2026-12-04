@@ -86,3 +86,10 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (deployment branches: `main` only) and moves `HF_TOKEN` into it. Required reviewers are unavailable for private repos on the free GitHub plan, so there is no approval click.
 - **Reason:** owner chose Q1 option B; the token can only be used by deploys from `main`. Owner-approved deploys are dispatched by the owner or, since 4 Dec, by Claude on the owner's standing instruction.
 - **Alternatives:** A (repo secret, no approval gate).
+
+## 2026-12-04 · M3 setup: register, protected test copy, dev draft
+- **Decision:** `configs/corpus_register.yaml` is a machine-readable copy of doc 02 §B2 (40 core docs) and §B4 (9 link-only), generated from the doc's tables; QC05 merges two pages (Introduction + Data Mining Driven Research); QC12–QC16 are directories (all pages merged). BN01/BN02 have no pinned commit in doc 02, so the builder records the resolved `master` sha in `manifest.csv` (`resolved_version`).
+- **Decision:** `eval/rag_test.yaml` was created once by a script from doc 04 §1.2 (cell text verbatim; a `|` inside one cell kept), without displaying the questions; `eval/rag_test.sha256` locks it and a test checks the hash. Only `rag_eval.load_test_questions` (FREEZE-guarded) may read it.
+- **Decision:** the proposed dev set `eval/rag_dev.proposed.yaml` (10 answerable + 5 unanswerable) was written from the register's coverage column **before** the test copy existed, so it is not shaped by test questions. It becomes `eval/rag_dev.yaml` only after the owner's review (T3.6).
+- **Decision:** Wikipedia User-Agent names the project and repo URL, no email; 1 s delay between requests; arXiv 3 s.
+- **Reason:** SPEC AC3.1, AC3.7, AC3.8; CLAUDE.md protected files and no personal data.

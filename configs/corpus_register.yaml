@@ -1,0 +1,568 @@
+note: Machine-readable copy of docs/research/02 §B2 (core) and §B4 (link-only), generated 2026-12-04. Source of truth for scripts/build_corpus.py. Link-only documents are never fetched or shipped.
+documents:
+- id: QC01
+  title: 'Research Guide: Look-ahead Bias'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/10%20Research%20Guide/07%20Look-ahead%20Bias.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: look-ahead bias, point-in-time data
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/07 Look-ahead Bias.html
+- id: QC02
+  title: 'Research Guide: Survivorship Bias'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/10%20Research%20Guide/08%20Survivorship%20Bias.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: survivorship bias
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/08 Survivorship Bias.html
+- id: QC03
+  title: 'Research Guide: Overfitting'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/10%20Research%20Guide/06%20Overfitting.php
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: overfitting, out-of-sample testing
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/06 Overfitting.php
+- id: QC04
+  title: 'Research Guide: Outliers'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/10%20Research%20Guide/09%20Outliers.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: outliers, data cleaning
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/09 Outliers.html
+- id: QC05
+  title: 'Research Guide: Introduction + Data Mining Driven Research (2 short pages, merged)'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/10%20Research%20Guide/03%20Data%20Mining%20Driven%20Research.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: hypothesis-driven vs data-mining research
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/01 Introduction.html
+  - 03 Writing Algorithms/01 Key Concepts/10 Research Guide/03 Data Mining Driven Research.html
+- id: QC06
+  title: 'Behavioral Finance: Introduction'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/11%20Behavioral%20Finance/01%20Introduction.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: behavioral finance
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/11 Behavioral Finance/01 Introduction.html
+- id: QC07
+  title: 'Behavioral Finance: Momentum'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/11%20Behavioral%20Finance/02%20Momentum.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: momentum horizons, short-term reversal
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/11 Behavioral Finance/02 Momentum.html
+- id: QC08
+  title: 'Behavioral Finance: Mean Reversion'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/11%20Behavioral%20Finance/03%20Mean%20Reversion.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: mean reversion, z-score, Bollinger, RSI, stop-loss
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/11 Behavioral Finance/03 Mean Reversion.html
+- id: QC09
+  title: 'Behavioral Finance: Dangerous Investment Biases'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/01%20Key%20Concepts/11%20Behavioral%20Finance/06%20Dangerous%20Investment%20Biases.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: 12 cognitive biases
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/01 Key Concepts/11 Behavioral Finance/06 Dangerous Investment Biases.html
+- id: QC10
+  title: 'Optimization > Parameters: Overfitting'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/30%20Optimization/01%20Parameters/04%20Overfitting.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: parameter overfitting
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/30 Optimization/01 Parameters/04 Overfitting.html
+- id: QC11
+  title: 'Optimization > Parameters: Look-Ahead Bias'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/30%20Optimization/01%20Parameters/05%20Look-Ahead%20Bias.html
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: look-ahead bias in parameter choice
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/30 Optimization/01 Parameters/05 Look-Ahead Bias.html
+- id: QC12
+  title: 'Walk Forward Optimization (5 pages merged: intro, benefits, frequency, EMA crossover example, ideas)'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/30%20Optimization/02%20Walk%20Forward%20Optimization
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: walk-forward optimisation, EMA crossover
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/30 Optimization/02 Walk Forward Optimization
+- id: QC13
+  title: 'Reality Modeling: Key Concepts'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/24%20Reality%20Modeling/01%20Key%20Concepts
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: why backtests need reality models
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/24 Reality Modeling/01 Key Concepts
+- id: QC14
+  title: 'Reality Modeling: Trade Fills'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/24%20Reality%20Modeling/02%20Trade%20Fills
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: fills, partial fills
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/24 Reality Modeling/02 Trade Fills
+- id: QC15
+  title: 'Reality Modeling: Slippage, Key Concepts'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/24%20Reality%20Modeling/03%20Slippage/01%20Key%20Concepts
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: slippage definition and drivers
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/24 Reality Modeling/03 Slippage/01 Key Concepts
+- id: QC16
+  title: 'Reality Modeling: Transaction Fees, Key Concepts'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Documentation/tree/ea9b5a5/03%20Writing%20Algorithms/24%20Reality%20Modeling/04%20Transaction%20Fees/01%20Key%20Concepts
+  version: repo commit ea9b5a5 (19 Nov 2026)
+  format: HTML fragment
+  coverage: transaction fees
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Documentation
+  commit: ea9b5a5
+  paths:
+  - 03 Writing Algorithms/24 Reality Modeling/04 Transaction Fees/01 Key Concepts
+- id: QC17
+  title: 'Research2Production: Stationary Processes and Z-Scores'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Research/blob/d89cf67/Research2Production/Python/05%20Stationary%20Processes%20and%20Z-Scores.ipynb
+  version: repo commit d89cf67 (17 May 2024)
+  format: Jupyter, markdown cells only
+  coverage: stationarity, z-scores
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Research
+  commit: d89cf67
+  paths:
+  - Research2Production/Python/05 Stationary Processes and Z-Scores.ipynb
+- id: QC18
+  title: 'Research2Production: Hidden Markov Models'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Research/blob/d89cf67/Research2Production/Python/07%20Hidden%20Markov%20Models.ipynb
+  version: repo commit d89cf67 (17 May 2024)
+  format: Jupyter, markdown cells only
+  coverage: regime detection with HMM
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Research
+  commit: d89cf67
+  paths:
+  - Research2Production/Python/07 Hidden Markov Models.ipynb
+- id: QC19
+  title: 'Research2Production: Principal Component Analysis'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Research/blob/d89cf67/Research2Production/Python/06%20Principle%20Compenent%20Analysis.ipynb
+  version: repo commit d89cf67 (17 May 2024)
+  format: Jupyter, markdown cells only
+  coverage: PCA, collinearity
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Research
+  commit: d89cf67
+  paths:
+  - Research2Production/Python/06 Principle Compenent Analysis.ipynb
+- id: QC20
+  title: 'Analysis: EMA Cross Strategy Based on VXX'
+  author: QuantConnect
+  source: QuantConnect
+  url: https://github.com/QuantConnect/Research/blob/d89cf67/Analysis/04%20EMA%20Cross%20Strategy%20Based%20on%20VXX.ipynb
+  version: repo commit d89cf67 (17 May 2024)
+  format: Jupyter, markdown cells only
+  coverage: EMA crossover backtest, performance statistics
+  licence: Apache-2.0
+  share: 'Yes'
+  repo: QuantConnect/Research
+  commit: d89cf67
+  paths:
+  - Analysis/04 EMA Cross Strategy Based on VXX.ipynb
+- id: WP01
+  title: Momentum investing
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Momentum_investing
+  version: revision id at download
+  format: HTML → text
+  coverage: momentum definition, 3–12 month horizon
+  licence: CC BY-SA 4.0
+  share: Yes, with attribution + SA
+  page: Momentum_investing
+- id: WP02
+  title: Trend following trading
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Trend_following_trading
+  version: '"'
+  format: '"'
+  coverage: trend following, SMA crossover rules
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Trend_following_trading
+- id: WP03
+  title: Moving average crossover
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Moving_average_crossover
+  version: '"'
+  format: '"'
+  coverage: fast/slow MA cross, golden/death cross
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Moving_average_crossover
+- id: WP04
+  title: Bollinger Bands
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Bollinger_Bands
+  version: '"'
+  format: '"'
+  coverage: MA ± K·σ, %b, bandwidth
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Bollinger_Bands
+- id: WP05
+  title: Donchian channel
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Donchian_channel
+  version: '"'
+  format: '"'
+  coverage: highest high / lowest low over n periods
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Donchian_channel
+- id: WP06
+  title: Average true range
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Average_true_range
+  version: '"'
+  format: '"'
+  coverage: true range, Wilder ATR(14)
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Average_true_range
+- id: WP07
+  title: Volatility (finance)
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Volatility_(finance)
+  version: '"'
+  format: '"'
+  coverage: σ of log returns, √time annualisation
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Volatility_(finance)
+- id: WP08
+  title: Volatility clustering
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Volatility_clustering
+  version: '"'
+  format: '"'
+  coverage: autocorrelation of absolute returns
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Volatility_clustering
+- id: WP09
+  title: Realized variance
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Realized_variance
+  version: '"'
+  format: '"'
+  coverage: RV = Σ squared intraday returns
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Realized_variance
+- id: WP10
+  title: Sharpe ratio
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Sharpe_ratio
+  version: '"'
+  format: '"'
+  coverage: definition, t-stat = SR·√T, limits
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Sharpe_ratio
+- id: WP11
+  title: Drawdown (economics)
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Drawdown_(economics)
+  version: '"'
+  format: '"'
+  coverage: drawdown, max drawdown
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Drawdown_(economics)
+- id: WP12
+  title: Slippage (finance)
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Slippage_(finance)
+  version: '"'
+  format: '"'
+  coverage: slippage definition
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Slippage_(finance)
+- id: WP13
+  title: Efficient-market hypothesis
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Efficient-market_hypothesis
+  version: '"'
+  format: '"'
+  coverage: weak/semi-strong/strong form, random walk; grounds refusals of price forecasts
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Efficient-market_hypothesis
+- id: WP14
+  title: Technical analysis
+  author: Wikipedia contributors
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Technical_analysis
+  version: '"'
+  format: '"'
+  coverage: chart-pattern trading and its empirical criticism
+  licence: CC BY-SA 4.0
+  share: 'Yes'
+  page: Technical_analysis
+- id: AX01
+  title: Stylized Facts of High-Frequency Bitcoin Time Series
+  author: Y. Tang, K. Arias-Calluari, M. N. Najafi, M. S. Harré, F. Alonso-Marroquin
+  source: arXiv
+  url: https://arxiv.org/abs/2402.11930
+  version: v1 19 Feb 2024; v2 22 Jun 2025
+  format: HTML / PDF
+  coverage: 'intraday BTC returns: heavy tails, Hurst ≈ 0.42→0.49, multifractality'
+  licence: CC BY 4.0
+  share: Yes, with attribution
+  arxiv_id: '2402.11930'
+  arxiv_version: v2
+- id: AX02
+  title: Is Trend Still Your Friend? A Microstructural Account of the Demise of Short-Term Trend-Following
+  author: J. G. Kurth, Z. Eisler, A. Rej, J.-P. Bouchaud
+  source: arXiv
+  url: https://arxiv.org/abs/2607.01550
+  version: v1, 2 Jul 2026
+  format: HTML
+  coverage: short-term trend PnL decline since ~2008; why short horizons are hard
+  licence: CC BY 4.0
+  share: 'Yes'
+  arxiv_id: '2607.01550'
+  arxiv_version: v1
+- id: AX03
+  title: 'Systematic Trend-Following with Adaptive Portfolio Construction: Enhancing Risk-Adjusted Alpha in Cryptocurrency Markets'
+  author: D. Bui, T. Nguyen
+  source: arXiv
+  url: https://arxiv.org/abs/2602.11708
+  version: v1, 12 Feb 2026
+  format: HTML
+  coverage: 6-hour crypto momentum with ATR stops; author-reported OOS Sharpe 2.41 (2022–2024). Useful as a *claim to treat sceptically*.
+  licence: CC BY 4.0
+  share: 'Yes'
+  arxiv_id: '2602.11708'
+  arxiv_version: v1
+- id: AX04
+  title: 'Machine Learning-Based Bitcoin Trading Under Transaction Costs: Evidence From Walk-Forward Forecasting'
+  author: A. Bysik, R. Ślepaczuk
+  source: arXiv
+  url: https://arxiv.org/abs/2606.00060
+  version: v1, May 2026
+  format: HTML
+  coverage: hourly BTC/USDT, 27-fold walk-forward, cost-aware filter at 10 bp
+  licence: CC BY-NC-ND 4.0
+  share: Yes, verbatim excerpts only, non-commercial, no modification of the text
+  arxiv_id: '2606.00060'
+  arxiv_version: v1
+- id: BN01
+  title: binance-public-data README
+  author: Binance
+  source: Binance
+  url: https://github.com/binance/binance-public-data
+  version: master, read 23 Nov 2026
+  format: Markdown
+  coverage: kline schema, µs timestamps from 2025, URL patterns, CHECKSUM
+  licence: MIT
+  share: 'Yes'
+  repo: binance/binance-public-data
+  commit: master
+  paths:
+  - README.md
+- id: BN02
+  title: Binance Vision Dataset Terms v1.0
+  author: Binance
+  source: Binance
+  url: https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf
+  version: v1.0, 26 Aug 2026
+  format: PDF / Markdown
+  coverage: data licence, permitted uses
+  licence: MIT
+  share: Yes (quote, do not modify)
+  repo: binance/binance-public-data
+  commit: master
+  paths:
+  - TERMS_AND_CONDITIONS.md
+link_only:
+- id: LX01
+  title: The price impact of order book events
+  authors: R. Cont, A. Kukanov, S. Stoikov
+  url: https://arxiv.org/abs/1011.6402 (v3)
+  licence: arXiv non-exclusive [V]
+  why: Order flow imbalance definition
+- id: LX02
+  title: 'Short-horizon mean reversion in cryptocurrency markets: a matched cross-market measurement'
+  authors: N. A. Kitron, J. M. Wengrowicz
+  url: https://arxiv.org/abs/2608.21888 (v1, 22 Aug 2026)
+  licence: arXiv non-exclusive [V]
+  why: 15-min reversal on 183 Binance pairs; gross edge ~1.3 bp vs 5 bp round trip, i.e. costs kill it
+- id: LX03
+  title: Automated regime classification in multidimensional time series data using sliced Wasserstein k-means clustering
+  authors: Q. Luan, J. Hamp
+  url: https://arxiv.org/abs/2310.01285 (v2)
+  licence: arXiv non-exclusive [V]
+  why: k-means regime classification
+- id: LX04
+  title: Clustering Market Regimes using the Wasserstein Distance
+  authors: B. Horvath, Z. Issa, A. Muguruza
+  url: https://arxiv.org/abs/2110.11848
+  licence: not determined
+  why: regime clustering vs HMM
+- id: LX05
+  title: 'Dynamic Investment Strategies Through Market Classification and Volatility: A Machine Learning Approach'
+  authors: J. Li, W. Xie, L. Seco
+  url: https://arxiv.org/abs/2504.02841
+  licence: not determined
+  why: K-means volatility states
+- id: LX06
+  title: Two centuries of trend following
+  authors: Y. Lempérière, C. Deremble, P. Seager, M. Potters, J.-P. Bouchaud
+  url: https://arxiv.org/abs/1404.3274
+  licence: not determined
+  why: long-run trend evidence
+- id: LX07
+  title: 'A Horserace of Volatility Models for Cryptocurrency: Evidence from Bitcoin Spot and Option Markets'
+  authors: Y. Chi, W. Hao
+  url: https://arxiv.org/abs/2010.07402
+  licence: not determined
+  why: volatility models on Binance BTC
+- id: LX08
+  title: Why have asset price properties changed so little in 200 years
+  authors: J.-P. Bouchaud, D. Challet
+  url: https://arxiv.org/abs/1605.00634
+  licence: not determined
+  why: persistence of trends
+- id: LX09
+  title: 'Breaking the Trend: How to Avoid Cherry-Picked Signals'
+  authors: S. Valeyre
+  url: https://arxiv.org/abs/2504.10914
+  licence: not determined
+  why: avoiding cherry-picked trend signals
