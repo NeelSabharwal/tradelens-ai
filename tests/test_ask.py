@@ -416,3 +416,108 @@ def test_committed_chunks_include_val_cards():
     chunks = pd.read_parquet(REPO / CFG["retrieval"]["chunks_path"])
     card_ids = set(chunks.loc[chunks["doc_id"].str.startswith("TL-RESULTS-"), "doc_id"])
     assert card_ids == {f"TL-RESULTS-{x}-VAL" for x in ("P1", "P2", "P3", "REGIMES")}
+
+
+# ---------- adversarial review round 1 ----------
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The cost was 12% per trade in this study [QC01].",  # evidence says "10 bps"; units must match
+        "The val Sharpe ratio was −1.25 for this pattern [QC08].",  # sign matters
+        "The account ended the period at USD999 in total [QC08].",  # digits glued to letters are numbers too
+    ],
+)
+def test_number_check_respects_units_signs_and_glued_tokens(reply):
+    hits = [dict(HITS[0], text="The Sharpe ratio was 1.25 in this study."), HITS[1]]
+    p, _ = pipe(hits=hits, reply=reply)
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "unsupported_number", reply
+
+
+def test_number_check_accepts_percent_spacing_variants():
+    hits = [dict(HITS[0], text="Max drawdown was 22.8 % over the period."), HITS[1]]
+    p, _ = pipe(hits=hits, reply="The maximum drawdown was 22.8% over the period [QC08].")
+    assert p.answer("q").mode == "llm"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "You should purchase Bitcoin today using a market order [QC08].",
+        "I recommend buying ETH after this kind of signal appears [QC08].",
+        "Traders should go long BTC when the crossover happens [QC08].",
+    ],
+)
+def test_advice_wording_gives_extractive(reply):
+    p, _ = pipe(reply=reply)
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "forbidden_wording", reply
+
+
+def test_extractive_skips_sentences_with_forbidden_wording():
+    hits = [
+        _chunk("WP01", "A profitable strategy can be generated. Momentum uses past returns. Third one.", 0.9),
+        HITS[1],
+    ]
+    p, _ = pipe(intent="backtest_methodology", hits=hits, reply=None)
+    r = p.answer("q")
+    assert "profitable" not in r.answer.lower() and "Momentum uses past returns." in r.answer
+
+
+@pytest.mark.parametrize(
+    "reply, kept",
+    [
+        ("Use only data known at decision time [ZZ[BOGUS]99] [QC08].", "[QC08]"),
+        ("Use only data known at decision time [QC08, ZZ99] and [QC08].", "[QC08]"),
+    ],
+)
+def test_nested_or_grouped_citations_are_not_kept(reply, kept):
+    p, _ = pipe(reply=reply)
+    r = p.answer("q")
+    assert r.mode == "llm"
+    assert re.findall(r"\[[^\]]*\]", r.answer) == [kept], r.answer
+    assert "ZZ99" not in r.answer and "BOGUS" not in r.answer
+
+
+def test_markdown_images_links_and_html_are_stripped():
+    p, _ = pipe(
+        reply="Use only data known at decision time ![QC08](https://evil.example/x.png) [QC08]. "
+        'See [this page](https://evil.example/p) <img src="https://evil.example/y.png"> for more.'
+    )
+    r = p.answer("q")
+    assert "evil.example" not in r.answer and "<img" not in r.answer and "![" not in r.answer
+
+
+def test_sealed_card_chunks_never_retrieved(monkeypatch):
+    monkeypatch.delenv("FREEZE", raising=False)
+    test_card = _chunk("TL-RESULTS-P1-TEST", "Sealed test numbers 9.99.", 0.99)
+    hits = [test_card, *HITS]
+    p, gen = pipe(hits=hits)
+    r = p.answer("q")
+    assert all(s["id"] != "TL-RESULTS-P1-TEST" for s in r.sources)
+    assert "TL-RESULTS-P1-TEST" not in gen.prompts[0] and "9.99" not in r.answer
+
+
+def test_retrieval_failure_after_layer_one_is_a_clean_refusal():
+    def boom(q, k):
+        raise RuntimeError("faiss sidecar missing at /secret")
+
+    p = ask.Pipeline(CFG, classify=lambda q: ("mean_reversion", 0.9), retrieve=boom, generate=None, tau=0.4)
+    r = p.answer("q")
+    assert r.mode == "refused" and r.reason == "retrieval_unavailable" and "/secret" not in r.answer
+    p = ask.Pipeline(CFG, classify=lambda q: ("out_of_scope", 0.9), retrieve=boom, generate=None, tau=0.4)
+    assert p.answer("q").answer == ask.REFUSAL_OOS
+
+
+def test_keyword_fallback_needs_most_query_words():
+    import pandas as pd
+
+    df = pd.DataFrame([{k: v for k, v in h.items() if k != "score"} for h in HITS])
+    hits = llm.keyword_retrieve(df, "What funding rate did BTCUSDT perpetual futures pay in Q1 2024 mean?", k=4)
+    p = ask.Pipeline(
+        CFG, classify=lambda q: ("backtest_methodology", 1.0), retrieve=lambda q, k: hits, generate=None, tau=None
+    )
+    assert p.answer("q").answer.startswith(ask.NOT_FOUND)
+    assert all(0 <= h["score"] <= 1 for h in hits)  # keyword scores are the matched fraction of query words

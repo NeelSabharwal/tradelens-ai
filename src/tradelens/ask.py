@@ -33,11 +33,22 @@ _CARDS_BY_INTENT = {
     "volatility_regime": ("P3", "REGIMES"),
 }
 _CITATION = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")
+_BRACKET_GROUP = re.compile(r"\[([^\[\]]*)\]")
+_CITATION_OR_BRACKET = re.compile(rf"{_CITATION.pattern}|[\[\]]")
 _CONTEXT_LABEL = re.compile(rf"^(?:[^\n]+? — )?{_CITATION.pattern} (\([^\n]+\))$", re.MULTILINE)
-_NUMBER = re.compile(
-    r"(?:(?<![A-Za-z\d.\-])[+\-−]?|(?<=\d-))"
-    r"(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][+\-]?\d+)?"
+_NUMBER = re.compile(r"[A-Za-z0-9_.,%/=+\-−]*\d[A-Za-z0-9_.,%/=+\-−]*")
+_THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])")
+_PERCENT_SPACE = re.compile(r"[ \t]+(?=%)")
+_ADVICE = re.compile(
+    r"\b(?:(?:you|traders|investors)\s+should\s+"
+    r"(?:buy|sell|purchase|short|go\s+long|go\s+short|enter|exit)"
+    r"|(?:I|we)\s+recommend\s+(?:buying|selling|purchasing|shorting)"
+    r"|(?:buy|sell|purchase)\s+(?:bitcoin|btc|eth|ether|ethereum)\s+(?:now|today|tomorrow))\b",
+    re.IGNORECASE,
 )
+_LINK_START = re.compile(r"!?\[")
+_HTML = re.compile(r"""<!--[\s\S]*?-->|</?[A-Za-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""")
+_URL = re.compile(r"""<https?://[^\s<>]+>|https?://[^\s<>"']+""", re.IGNORECASE)
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
 _SOURCE_FIELDS = ("title", "source", "licence", "url", "score")
 _USE_CONFIG_TAU = object()
@@ -83,6 +94,20 @@ def cards_for_intent(intent: str, cfg: dict) -> list[str]:
     return [f"TL-RESULTS-{pattern}-{split.upper()}" for pattern in _CARDS_BY_INTENT.get(intent, ())]
 
 
+def chunk_is_authorized(doc_id: str) -> bool:
+    """Apply the split guard to results cards in the retrieval corpus."""
+    if not doc_id.startswith("TL-RESULTS-"):
+        return True
+
+    from tradelens import guard
+
+    try:
+        guard.check_split(doc_id.rsplit("-", 1)[-1].lower())
+    except (guard.SealedSplitError, ValueError):
+        return False
+    return True
+
+
 def _hit_label(hit: dict) -> str:
     return f"({hit['title']}, {hit['source']})"
 
@@ -98,7 +123,66 @@ def build_prompt(question: str, hits: list[dict], cards: dict[str, str], *, cita
 
 
 def _numbers(text: str) -> set[str]:
-    return set(_NUMBER.findall(_CITATION.sub(" ", text)))
+    text = _PERCENT_SPACE.sub("", _CITATION.sub(" ", text)).replace("−", "-")
+    return {
+        _THOUSANDS.sub(lambda match: match[0].replace(",", ""), token.rstrip(".,")) for token in _NUMBER.findall(text)
+    }
+
+
+def _forbidden_wording(text: str, cfg: dict) -> bool:
+    from tradelens.cards import forbidden_phrases
+
+    text = _CITATION.sub(" ", text)
+    return bool(forbidden_phrases(text, cfg) or _ADVICE.search(text))
+
+
+def _matching_delimiter(text: str, start: int, opening: str, closing: str) -> int:
+    depth = 1
+    escaped = False
+    for pos in range(start + 1, len(text)):
+        char = text[pos]
+        if escaped:
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == opening:
+            depth += 1
+        elif char == closing:
+            depth -= 1
+            if depth == 0:
+                return pos
+    return -1
+
+
+def _strip_markdown_links(text: str) -> str:
+    parts = []
+    start = 0
+    for match in _LINK_START.finditer(text):
+        if match.start() < start:
+            continue
+        label_end = _matching_delimiter(text, match.end() - 1, "[", "]")
+        if label_end < 0 or text[label_end + 1 : label_end + 2] != "(":
+            continue
+        url_end = _matching_delimiter(text, label_end + 1, "(", ")")
+        if url_end < 0:
+            continue
+        parts.append(text[start : match.start()])
+        if match[0] == "[":
+            parts.append(_strip_markdown_links(text[match.end() : label_end]))
+        start = url_end + 1
+    parts.append(text[start:])
+    return "".join(parts)
+
+
+def _clean_citations(text: str, valid_ids: set[str]) -> str:
+    def remove_invalid(match: re.Match) -> str:
+        return match[0] if _CITATION.fullmatch(match[0]) and match[1] in valid_ids else ""
+
+    while (cleaned := _BRACKET_GROUP.sub(remove_invalid, text)) != text:
+        text = cleaned
+
+    # Keep the brackets on valid citations while stripping unmatched brackets from the prose.
+    return _CITATION_OR_BRACKET.sub(lambda match: match[0] if match[1] else "", text).strip()
 
 
 class Pipeline:
@@ -127,11 +211,14 @@ class Pipeline:
         if intent == "out_of_scope" and confidence >= settings["refuse_p"]:
             return Stage(question, intent, confidence, refusal="out_of_scope")
 
-        hits = [dict(hit, score=float(hit["score"])) for hit in self.retrieve(question, self.cfg["retrieval"]["k"])]
+        try:
+            retrieved = self.retrieve(question, self.cfg["retrieval"]["k"])
+        except Exception:
+            return Stage(question, intent, confidence, refusal="retrieval_unavailable")
+        hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
         if not hits:
             return Stage(question, intent, confidence, refusal="no_match")
-        best_score = hits[0]["score"]
-        if (self.tau is None and best_score <= 0) or (self.tau is not None and best_score < self.tau):
+        if hits[0]["score"] < self._retrieval_threshold:
             return Stage(question, intent, confidence, hits, refusal="no_match")
 
         card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
@@ -148,6 +235,10 @@ class Pipeline:
         except Exception:
             return Stage(question, intent, confidence, hits, cards, generation_failed=True)
         return Stage(question, intent, confidence, hits, cards, raw_text=raw_text)
+
+    @property
+    def _retrieval_threshold(self) -> float:
+        return self.cfg["ask"].get("keyword_min_fraction", 0.6) if self.tau is None else self.tau
 
     def finish(self, stage: Stage) -> AskResult:
         mode, answer, reason = self._finish_text(stage)
@@ -170,22 +261,22 @@ class Pipeline:
             return "refused", "Type a question to get started.", stage.refusal
         if stage.refusal == "out_of_scope":
             return "refused", REFUSAL_OOS, stage.refusal
+        if stage.refusal == "retrieval_unavailable":
+            return "refused", "Source retrieval is unavailable right now. Please try again.", stage.refusal
         if stage.refusal == "no_match":
             answer = NOT_FOUND
             if stage.best_score is None:
                 answer += " No passages were retrieved."
                 if self.tau is not None:
                     answer += f" Threshold: {self.tau:.2f}."
-            elif self.tau is None:
-                answer += f" Best score {stage.best_score:.2f}. Keyword matches require a positive score."
             else:
-                answer += f" Best score {stage.best_score:.2f} < threshold {self.tau:.2f}."
+                answer += f" Best score {stage.best_score:.2f} < threshold {self._retrieval_threshold:.2f}."
             return "refused", answer, stage.refusal
 
         if stage.raw_text is None:
             reason = "generation_failed" if stage.generation_failed else "extractive_backend"
         else:
-            answer = stage.raw_text.strip()
+            answer = _URL.sub("", _HTML.sub("", _strip_markdown_links(stage.raw_text))).strip()
             if answer == DONT_KNOW:
                 return "refused", DONT_KNOW, "dont_know"
             answer, reason = _check_answer(answer, stage, self.cfg)
@@ -198,8 +289,10 @@ class Pipeline:
         passages = []
         for hit in stage.hits[: settings["extractive_passages"]]:
             sentences = _SENTENCE_BREAK.split(hit["text"].strip())
+            sentences = [sentence for sentence in sentences if sentence and not _forbidden_wording(sentence, self.cfg)]
             text = " ".join(sentences[: settings["extractive_sentences"]])
-            passages.append(f"{text} [{hit['doc_id']}]")
+            if text:
+                passages.append(f"{text} [{hit['doc_id']}]")
         return "\n\n".join([EXTRACTIVE_HEADER, *passages, *(text.rstrip() for text in stage.cards.values())])
 
     def answer(self, question: str) -> AskResult:
@@ -207,10 +300,8 @@ class Pipeline:
 
 
 def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None]:
-    from tradelens.cards import forbidden_phrases
-
     valid_ids = {hit["doc_id"] for hit in stage.hits} | stage.cards.keys()
-    answer = _CITATION.sub(lambda match: match[0] if match[1] in valid_ids else "", answer).strip()
+    answer = _clean_citations(answer, valid_ids)
     if not _CITATION.search(answer):
         return answer, "no_valid_citations"
     context = [*(hit["text"] for hit in stage.hits), *stage.cards.values()]
@@ -226,7 +317,7 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
         evidence = _numbers("\n".join(context))
         if numbers - evidence:
             return answer, "unsupported_number"
-    if forbidden_phrases(answer, cfg):
+    if _forbidden_wording(answer, cfg):
         return answer, "forbidden_wording"
     return answer, None
 

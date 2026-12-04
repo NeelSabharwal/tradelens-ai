@@ -222,3 +222,17 @@ Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 
 - **Real run (DistilBERT + MiniLM + Qwen, CPU):** refusals behave (P3 and an advice request refused by layer 1; three unanswerable questions by τ). But Qwen 0.5B and 1.5B cited 0/4 → every answer fell back to extractive (owner Q3: an optional citation-reminder line, default off = exact AC6.3 prompt), and Qwen 0.5B could reply with only a citation echo → new post-check `min_answer_words: 6` (reason `too_short`).
 - **Chat roles:** the doc 03 §5.6 prompt is sent as a system message (the SYSTEM text) plus a user message (context + question), matching its SYSTEM/USER layout. The text is unchanged.
 - **Cards indexed** (reverses the M6-A choice): val cards are chunked with descriptive titles (licence CC BY-NC-SA 4.0, derived from Binance data), per doc 03 §5.4. Dev Hit@4 100 %, MRR 0.965 and τ = 0.5225 are unchanged. Cards still score low with MiniLM, so results-only questions often fall below τ (owner Q4). After the freeze the index must be rebuilt with `card_split: test` (T8.1).
+
+## 2026-12-04 — M6 adversarial review, round 1
+Codex found 10 issues; all fixed with tests first (brief `coord/briefs/M6-review-fixes.md`):
+- sealed-split card chunks are never retrieved;
+- the number check compares whole tokens with units and signs (`12%` ≠ `12 bps`, `−1.25` ≠ `1.25`, `USD999`);
+- advice patterns count as forbidden wording, and extractive passages skip forbidden sentences;
+- nested or grouped citations are removed;
+- Markdown images and links, HTML and URLs are stripped from LLM answers;
+- a failed GPU initialisation falls back to keyword + extractive instead of crashing;
+- the app runs layer 1 before building the retriever, and a retrieval failure becomes a clean refusal;
+- keyword-fallback scores are the matched share of query words (≥ `keyword_min_fraction` 0.6);
+- the equity artifact carries provenance, covers test only after freeze, and the app hides a stale curve.
+
+Example "taker-buy fields" replaced by "How are Binance klines structured?" (the former scored 0.50 < τ).

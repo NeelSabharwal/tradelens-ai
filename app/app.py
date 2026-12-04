@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+import traceback
 from functools import cache
 from pathlib import Path
 
@@ -21,46 +22,54 @@ CLASSIFIER_NAME = None
 
 @cache
 def _fallback_pipeline():
-    import pandas as pd
+    @cache
+    def load_chunks():
+        import pandas as pd
 
-    chunks = pd.read_parquet(_REPO_ROOT / CFG["retrieval"]["chunks_path"])
+        return pd.read_parquet(_REPO_ROOT / CFG["retrieval"]["chunks_path"])
 
     def retrieve(question, k):
-        return llm.keyword_retrieve(chunks, question, k)
+        return llm.keyword_retrieve(load_chunks(), question, k)
 
     return ask.Pipeline(CFG, llm.make_keyword_classifier(CFG), retrieve, generate=None, tau=None)
 
 
 if BACKEND == "gpu":
     try:
-        import spaces
-    except ImportError:
-        spaces = None
+        try:
+            import spaces
+        except ImportError:
+            spaces = None
 
-    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    classify, CLASSIFIER_NAME = llm.make_classifier(CFG, device="cuda")
-    gpu_pipeline = ask.Pipeline(
-        CFG,
-        classify,
-        llm.make_retriever(CFG, device="cuda"),
-        llm.make_generate(CFG, BACKEND, "cuda", preload=True),
-    )
+        os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+        classify, CLASSIFIER_NAME = llm.make_classifier(CFG, device="cuda")
+        gpu_pipeline = ask.Pipeline(
+            CFG,
+            classify,
+            llm.make_retriever(CFG, device="cuda"),
+            llm.make_generate(CFG, BACKEND, "cuda", preload=True),
+        )
 
-    def gpu_stage(question):
-        return gpu_pipeline.stage(question)
+        def gpu_stage(question):
+            return gpu_pipeline.stage(question)
 
-    if spaces is not None:
-        gpu_stage = spaces.GPU(duration=CFG["llm"]["gpu_duration_s"])(gpu_stage)
+        if spaces is not None:
+            gpu_stage = spaces.GPU(duration=CFG["llm"]["gpu_duration_s"])(gpu_stage)
 
-    class _GpuPipeline:
-        def answer(self, question):
-            try:
-                stage = gpu_stage(question)
-            except Exception:
-                return _fallback_pipeline().answer(question)
-            return gpu_pipeline.finish(stage)
+        class _GpuPipeline:
+            def answer(self, question):
+                try:
+                    stage = gpu_stage(question)
+                except Exception:
+                    return _fallback_pipeline().answer(question)
+                return gpu_pipeline.finish(stage)
 
-    PIPELINE = _GpuPipeline()
+        PIPELINE = _GpuPipeline()
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        PIPELINE = _fallback_pipeline()
+        BACKEND = "extractive"
+        CLASSIFIER_NAME = "keyword rules"
 
 
 def main() -> None:

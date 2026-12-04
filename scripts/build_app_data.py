@@ -1,21 +1,22 @@
-"""Build daily equity curves for the selected train and validation backtests."""
+"""Build daily equity curves for the selected backtests on authorized splits."""
 
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from tradelens import backtest, baselines, guard, patterns
-from tradelens.config import _REPO_ROOT, load_config
-
-EQUITY_PATH = _REPO_ROOT / "artifacts/app/equity.parquet"
+from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config
 
 
 def main() -> None:
     cfg = load_config()
-    splits = guard.check_splits(["train", "val"])
+    splits = guard.check_splits(["train", "val", "test"] if guard.is_frozen() else ["train", "val"])
     cost = cfg["backtest"]["base_cost_bps"]
+    equity_path = _REPO_ROOT / cfg.get("app", {}).get("equity_path", "artifacts/app/equity.parquet")
     selection_path = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
     selection = json.loads(selection_path.read_text(encoding="utf-8"))
     if selection["selection_split"] != "val" or selection["cost_bps"] != cost:
@@ -51,12 +52,18 @@ def main() -> None:
     keys = ["pattern", "symbol", "params_id", "split", "time"]
     equity = pd.concat(curves, ignore_index=True)[[*keys, "strategy", "buy_and_hold"]]
     equity = equity.sort_values(keys, ignore_index=True)
-    EQUITY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=EQUITY_PATH.parent) as directory:
-        staged = Path(directory) / EQUITY_PATH.name
-        equity.to_parquet(staged, index=False)
-        staged.replace(EQUITY_PATH)
-    print(f"Wrote {len(equity):,} daily equity rows to {EQUITY_PATH.relative_to(_REPO_ROOT)}.")
+    table = pa.Table.from_pandas(equity, preserve_index=False)
+    provenance = {"config_hash": config_hash(cfg), "git_commit": git_commit(), "base_cost_bps": cost}
+    table = table.replace_schema_metadata(
+        {**(table.schema.metadata or {}), b"tradelens": json.dumps(provenance).encode()}
+    )
+
+    equity_path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=equity_path.parent) as directory:
+        staged = Path(directory) / equity_path.name
+        pq.write_table(table, staged)
+        staged.replace(equity_path)
+    print(f"Wrote {len(equity):,} daily equity rows to {equity_path.relative_to(_REPO_ROOT, walk_up=True)}.")
 
 
 if __name__ == "__main__":

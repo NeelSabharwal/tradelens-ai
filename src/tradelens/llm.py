@@ -1,10 +1,12 @@
 """Backend selection and model adapters for the Ask pipeline."""
 
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping
 from functools import cache
 from typing import TYPE_CHECKING
 
+from tradelens.ask import chunk_is_authorized
 from tradelens.config import _REPO_ROOT
 
 if TYPE_CHECKING:
@@ -110,20 +112,29 @@ def make_retriever(cfg: dict, device: str = "cpu") -> Callable[[str, int], list[
     embedder = SentenceTransformer(cfg["models"]["embedding"], device=device)
     retriever = index.Retriever(chunks, faiss_index, embedder)
     rows = {row["chunk_id"]: row for row in chunks.to_dict("records")}
+    doc_counts = Counter(chunks["doc_id"])
 
     def retrieve(text: str, k: int) -> list[dict]:
-        return [dict(rows[chunk_id], score=score) for chunk_id, _, score in retriever.search(text, k)]
+        if k <= 0:
+            return []
+        sealed = {doc_id for doc_id in doc_counts if not chunk_is_authorized(doc_id)}
+        n_sealed_rows = sum(doc_counts[doc_id] for doc_id in sealed)
+        return [
+            dict(rows[chunk_id], score=score)
+            for chunk_id, doc_id, score in retriever.search(text, k + n_sealed_rows)
+            if doc_id not in sealed
+        ][:k]
 
     return retrieve
 
 
 def keyword_retrieve(chunks_df: "pd.DataFrame", question: str, k: int) -> list[dict]:
-    """Rank chunks by the overlap of their title and text with the query."""
+    """Rank authorized chunks by the fraction of query content words they match."""
     words = set(_WORD.findall(question.lower())) - _STOP_WORDS
-    hits = chunks_df.to_dict("records")
+    hits = [hit for hit in chunks_df.to_dict("records") if chunk_is_authorized(hit["doc_id"])]
     for hit in hits:
         doc_words = _WORD.findall(f"{hit['title']} {hit['text']}".lower())
-        hit["score"] = float(len(words.intersection(doc_words)))
+        hit["score"] = len(words.intersection(doc_words)) / len(words) if words else 0.0
     return sorted(hits, key=lambda hit: hit["score"], reverse=True)[: max(0, k)]
 
 

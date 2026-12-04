@@ -205,3 +205,69 @@ def test_makefile_targets():
     mk = (REPO / "Makefile").read_text(encoding="utf-8")
     for target in ("app:", "app-extractive:", "app-share:", "app-data:"):
         assert f"\n{target}" in mk, target
+
+
+# ---------- adversarial review round 1 ----------
+
+
+def test_layer_one_runs_before_any_retriever_is_built(app_ui, monkeypatch):
+    from tradelens import llm
+
+    monkeypatch.setattr(llm, "make_classifier", lambda cfg, device="cpu": (lambda q: ("out_of_scope", 0.95), "fake"))
+
+    def no_retriever(*a, **k):
+        raise AssertionError("retriever must not be built for a layer-1 refusal")
+
+    monkeypatch.setattr(llm, "make_retriever", no_retriever)
+    monkeypatch.setattr(llm, "make_generate", no_retriever)
+    demo_pipeline = app_ui.make_app_pipeline(CFG, "extractive")
+    answer, badge, *_ = app_ui.ask_handler(P3, demo_pipeline)
+    assert badge == "Refused" and answer == ask.REFUSAL_OOS
+
+
+def test_gpu_init_failure_falls_back_instead_of_crashing():
+    code = (
+        "import sys; sys.path.insert(0, 'app'); "
+        "from tradelens import llm\n"
+        "def boom(*a, **k): raise RuntimeError('no cuda')\n"
+        "llm.make_retriever = boom; llm.make_classifier = boom; llm.make_generate = boom\n"
+        "import app\n"
+        "r = app.PIPELINE.answer('How can I test mean reversion without look-ahead bias?')\n"
+        "print(r.mode)"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert out.stdout.strip().splitlines()[-1] in {"extractive", "refused"}
+
+
+def test_equity_matches_metrics_and_has_provenance():
+    import pyarrow.parquet as pq
+
+    meta = pq.read_metadata(REPO / "artifacts/app/equity.parquet").metadata
+    prov = json.loads(meta[b"tradelens"])
+    assert {"config_hash", "git_commit", "base_cost_bps"} <= set(prov)
+    eq = pd.read_parquet(REPO / "artifacts/app/equity.parquet")
+    bt = pd.read_parquet(REPO / CFG["results"]["dir"] / "backtests.parquet")
+    base = CFG["backtest"]["base_cost_bps"]
+    for (pat, sym, pid, split), g in eq.groupby(["pattern", "symbol", "params_id", "split"]):
+        row = bt.loc[
+            bt["pattern"].eq(pat)
+            & bt["symbol"].eq(sym)
+            & bt["params_id"].eq(pid)
+            & bt["split"].eq(split)
+            & bt["cost_bps"].eq(base)
+        ].iloc[0]
+        assert g.sort_values("time")["strategy"].iloc[-1] == pytest.approx(1 + row["cum_return"], rel=1e-9)
+
+
+def test_patterns_view_flags_stale_equity(app_ui, monkeypatch, tmp_path):
+
+    cfg = json.loads(json.dumps(CFG))
+    eq = pd.read_parquet(REPO / "artifacts/app/equity.parquet")
+    eq["strategy"] = eq["strategy"] * 1.5  # no longer matches the metrics table
+    path = tmp_path / "equity.parquet"
+    eq.to_parquet(path)
+    cfg.setdefault("app", {})["equity_path"] = str(path)
+    *_, equity, _, note = app_ui.patterns_view("BTCUSDT", "p1_sma_cross", "val", cfg)
+    assert equity.empty and "out of date" in note

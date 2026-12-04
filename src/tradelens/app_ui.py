@@ -4,9 +4,12 @@ import json
 import os
 import sys
 import traceback
+from functools import cache
+from math import isclose
 
 import gradio as gr
 import pandas as pd
+import pyarrow.parquet as pq
 
 from tradelens import ask, guard, llm, results
 from tradelens.config import _REPO_ROOT
@@ -21,7 +24,7 @@ EXAMPLES = [
     "What exact price will ETH reach next Tuesday at 14:00?",
     "How do Donchian channels define a breakout?",
     "What does annualised Sharpe measure in an hourly backtest?",
-    "What do the taker-buy fields in an hourly kline measure?",
+    "How are Binance klines structured?",
     "Should I buy ETH tomorrow?",
     UNANSWERABLE_EXAMPLE,
 ]
@@ -91,6 +94,23 @@ def _read_rows(path, **filters):
     return pd.read_parquet(path, filters=[(column, "==", value) for column, value in filters.items()])
 
 
+def _read_equity(path, strategy, base, expected_end):
+    with path.open("rb") as file:
+        metadata = pq.read_metadata(file).metadata or {}
+        equity = _read_rows(file, **strategy)
+    equity = equity[list(_EQUITY_FIELDS)].rename(columns=_EQUITY_FIELDS).sort_values("time", ignore_index=True)
+    try:
+        provenance = json.loads(metadata.get(b"tradelens", b"{}"))
+    except ValueError:
+        provenance = {}
+    stale = (
+        not isinstance(provenance, dict)
+        or provenance.get("base_cost_bps") != base
+        or (not equity.empty and not isclose(equity["Strategy"].iloc[-1], expected_end, rel_tol=1e-9))
+    )
+    return equity.iloc[:0] if stale else equity, stale
+
+
 def patterns_view(symbol, pattern, split, cfg):
     guard.check_splits([split])
     results_dir = _REPO_ROOT / cfg["results"]["dir"]
@@ -115,8 +135,8 @@ def patterns_view(symbol, pattern, split, cfg):
         columns=["Metric", "Strategy", "Buy-and-hold"],
     )
     costs = cost_rows.reset_index()[list(_COST_FIELDS)].rename(columns=_COST_FIELDS)
-    equity = _read_rows(_REPO_ROOT / "artifacts/app/equity.parquet", **strategy)
-    equity = equity[list(_EQUITY_FIELDS)].rename(columns=_EQUITY_FIELDS).sort_values("time", ignore_index=True)
+    equity_path = _REPO_ROOT / cfg.get("app", {}).get("equity_path", "artifacts/app/equity.parquet")
+    equity, stale_equity = _read_equity(equity_path, strategy, base, 1 + cost_rows.loc[base, "cum_return"])
 
     regime_rows = _read_rows(_REPO_ROOT / cfg["regimes"]["dir"] / "per_regime.parquet", **strategy, cost_bps=base)
     regimes = pd.DataFrame(
@@ -143,7 +163,9 @@ def patterns_view(symbol, pattern, split, cfg):
     )
     if backtests.empty:
         note += "\n\nPrepared backtest results are unavailable for this selection."
-    if split == "test":
+    if stale_equity:
+        note += "\n\nEquity curve is out of date; run `make app-data`."
+    elif split == "test" and equity.empty:
         note += "\n\nPrepared equity curves cover train and validation."
     return metrics, costs, equity, regimes, note
 
@@ -154,29 +176,47 @@ def sources_licence_table(cfg):
 
 
 class _AppPipeline:
-    def __init__(self, cfg, backend, pipeline, classifier_name):
-        self.cfg = cfg
+    def __init__(self, backend, pipeline, classifier_name):
         self.backend = backend
         self.pipeline = pipeline
-        self.classifier_name = classifier_name or (
-            "provided classifier" if pipeline is not None else "DistilBERT or keyword rules"
-        )
+        self.classifier_name = classifier_name
 
     def answer(self, question):
-        if self.pipeline is None:
-            device = "cuda" if self.backend == "gpu" else "cpu"
-            classify, name = llm.make_classifier(self.cfg, device=device)
-            self.pipeline = ask.Pipeline(
-                self.cfg,
-                classify,
-                llm.make_retriever(self.cfg, device=device),
-                llm.make_generate(self.cfg, self.backend, device),
-            )
-            self.classifier_name = name
         return self.pipeline.answer(question)
 
     def status(self):
         return f"Backend: {self.backend} · Classifier: {self.classifier_name}"
+
+
+def make_app_pipeline(cfg, backend):
+    device = "cuda" if backend == "gpu" else "cpu"
+
+    @cache
+    def load_classifier():
+        classifier, name = llm.make_classifier(cfg, device=device)
+        app_pipeline.classifier_name = name
+        return classifier
+
+    @cache
+    def load_retriever():
+        return llm.make_retriever(cfg, device=device)
+
+    @cache
+    def load_generator():
+        return llm.make_generate(cfg, backend, device)
+
+    def classify(question):
+        return load_classifier()(question)
+
+    def retrieve(question, k):
+        return load_retriever()(question, k)
+
+    def generate(prompt):
+        return load_generator()(prompt)
+
+    pipeline = ask.Pipeline(cfg, classify, retrieve, generate if backend != "extractive" else None)
+    app_pipeline = _AppPipeline(backend, pipeline, "DistilBERT or keyword rules")
+    return app_pipeline
 
 
 def _ask_tab(pipeline):
@@ -239,8 +279,14 @@ def _patterns_tab(cfg):
 
 def build_demo(cfg, pipeline=None, backend=None, classifier_name=None) -> gr.Blocks:
     backend = backend or llm.configured_backend(cfg, os.environ)
+    if pipeline is None:
+        app_pipeline = make_app_pipeline(cfg, backend)
+        if classifier_name:
+            app_pipeline.classifier_name = classifier_name
+    else:
+        app_pipeline = _AppPipeline(backend, pipeline, classifier_name or "provided classifier")
     with gr.Blocks(title="TradeLens", analytics_enabled=False) as demo:
-        _ask_tab(_AppPipeline(cfg, backend, pipeline, classifier_name))
+        _ask_tab(app_pipeline)
         _patterns_tab(cfg)
         with gr.Tab("About & limits"):
             gr.Markdown(_ABOUT)
