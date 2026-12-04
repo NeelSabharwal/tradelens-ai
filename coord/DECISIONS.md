@@ -34,3 +34,12 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** `deploy-space.yml` is `workflow_dispatch` only, with a `source` choice (`space_smoke` now; `app` added in M7), and runs `hf upload NeelSabharwal/tradelens-ai <dir> . --repo-type space` with `HF_TOKEN`. No `on: push`.
 - **Reason:** SPEC AC7.2, owner runs deploys.
 - **Alternatives:** git push to the Space remote (needs LFS handling).
+
+## 2026-12-04 · M1 adversarial review outcomes
+- **Decision:** fixed: (1) archives are hashed and parsed from the same bytes; (2) a build with failing quality checks writes the report but keeps the previous parquet; (5) split ranges are validated (ordered, disjoint, not inverted) before labelling; (6) the smoke app defaults to `auto` when `SPACES_ZERO_GPU` is set (SPEC §5: `gpu` on the Space via `auto`) and wraps only the `gpu` generate call with `@spaces.GPU`; (4a) the deploy job runs only from `refs/heads/main` and after typing `DEPLOY`.
+- **Not changed:** (3) `.claude/settings.json` keeps `Bash(.venv/bin/python:*)`, because CLAUDE.md asks for "project commands via `.venv/bin/…`" on the allow list; the deny list still blocks `.env` reads, uploads, force-push, merges and `gh workflow run`. (4b) a protected GitHub environment with required owner approval is a repo-settings change → Q1.
+- **Reason:** review findings; SPEC §5, AC1.10, AC7.2.
+
+## 2026-12-04 · Smoke deploy needs the workflow on `main`
+- **Decision:** the owner runs the smoke deploy after merging the M1 PR (GitHub only lists `workflow_dispatch` workflows that exist on the default branch, and the job is restricted to `main`).
+- **Alternatives:** dispatch from the feature branch (needs the file on `main` anyway, and deploys unreviewed code).

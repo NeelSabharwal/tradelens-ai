@@ -2,6 +2,7 @@
 
 import argparse
 import os
+from collections.abc import Mapping
 
 import gradio as gr
 import numpy as np
@@ -107,6 +108,14 @@ DOCS = [
 ]
 
 
+def _zero_gpu_enabled(env: Mapping[str, str]) -> bool:
+    return env.get("SPACES_ZERO_GPU", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def default_backend_setting(env: Mapping[str, str]) -> str:
+    return env.get("TRADELENS_LLM_BACKEND") or ("auto" if _zero_gpu_enabled(env) else "cpu")
+
+
 def resolve_backend(setting: str, cuda_available: bool, zero_gpu: bool) -> str:
     if setting == "auto":
         return "gpu" if cuda_available or zero_gpu else "cpu"
@@ -115,11 +124,15 @@ def resolve_backend(setting: str, cuda_available: bool, zero_gpu: bool) -> str:
     raise ValueError(f"Unknown LLM backend: {setting!r}")
 
 
+def use_gpu_decorator(backend: str, has_spaces: bool) -> bool:
+    return backend == "gpu" and has_spaces
+
+
 HAS_SPACES = spaces is not None
 BACKEND = resolve_backend(
-    os.getenv("TRADELENS_LLM_BACKEND", "cpu"),
+    default_backend_setting(os.environ),
     cuda_available=torch is not None and torch.cuda.is_available(),
-    zero_gpu=os.getenv("SPACES_ZERO_GPU", "").strip().lower() in {"1", "true", "yes", "on"},
+    zero_gpu=_zero_gpu_enabled(os.environ),
 )
 MODEL_ID = {
     "cpu": os.getenv("TRADELENS_CPU_MODEL") or "Qwen/Qwen2.5-0.5B-Instruct",
@@ -201,7 +214,7 @@ def generate(prompt: str) -> str:
     return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
 
 
-if HAS_SPACES:
+if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 

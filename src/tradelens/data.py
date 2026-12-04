@@ -7,7 +7,8 @@ import os
 import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager, nullcontext
-from io import TextIOWrapper
+from datetime import date
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -90,7 +91,10 @@ def read_checksum(path: str | Path) -> str:
 def verify_checksum(zip_path: str | Path, checksum_path: str | Path) -> None:
     """Raise if an archive's SHA-256 differs from its published digest."""
     expected = read_checksum(checksum_path)
-    actual = sha256_file(zip_path)
+    _check_digest(zip_path, expected, sha256_file(zip_path))
+
+
+def _check_digest(zip_path: str | Path, expected: str, actual: str) -> None:
     if actual != expected.lower():
         raise ChecksumError(f"SHA-256 mismatch for {zip_path}: expected {expected}, got {actual}")
 
@@ -195,11 +199,24 @@ def rows_to_frame(rows: Iterable[Sequence[str | int | float]], symbol: str) -> p
 def read_kline_zip(path: str | Path, symbol: str) -> pd.DataFrame:
     """Read the single CSV in a monthly archive, allowing an optional header."""
     with ZipFile(path) as archive:
-        csv_files = [name for name in archive.namelist() if name.lower().endswith(".csv")]
-        if len(csv_files) != 1:
-            raise ValueError(f"Expected one CSV in {path}, found {len(csv_files)}")
-        with archive.open(csv_files[0]) as member, TextIOWrapper(member, encoding="utf-8-sig", newline="") as file:
-            rows = [row for row in csv.reader(file) if row]
+        return _read_kline_archive(archive, path, symbol)
+
+
+def read_verified_kline_zip(zip_path: str | Path, checksum_path: str | Path, symbol: str) -> pd.DataFrame:
+    """Verify and parse the same snapshot of a monthly archive."""
+    expected = read_checksum(checksum_path)
+    content = Path(zip_path).read_bytes()
+    _check_digest(zip_path, expected, hashlib.sha256(content).hexdigest())
+    with BytesIO(content) as buffer, ZipFile(buffer) as archive:
+        return _read_kline_archive(archive, zip_path, symbol)
+
+
+def _read_kline_archive(archive: ZipFile, path: str | Path, symbol: str) -> pd.DataFrame:
+    csv_files = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+    if len(csv_files) != 1:
+        raise ValueError(f"Expected one CSV in {path}, found {len(csv_files)}")
+    with archive.open(csv_files[0]) as member, TextIOWrapper(member, encoding="utf-8-sig", newline="") as file:
+        rows = [row for row in csv.reader(file) if row]
     if rows and rows[0][0].strip().lower().replace("_", "").replace(" ", "") == "opentime":
         rows.pop(0)
     return rows_to_frame(rows, symbol)
@@ -220,13 +237,34 @@ def reindex_hourly(df: pd.DataFrame, start_ms: int, end_ms: int) -> pd.DataFrame
     return hourly.reset_index()
 
 
+def _split_day(value: str | date) -> pd.Timestamp:
+    timestamp = pd.to_datetime(value, utc=True)
+    if pd.isna(timestamp):
+        raise ValueError(f"Invalid split date: {value!r}")
+    return timestamp.normalize()
+
+
+def validate_splits(splits: dict) -> None:
+    """Require increasing, disjoint ranges of inclusive UTC dates in mapping order."""
+    previous_end = None
+    for name, bounds in splits.items():
+        start = _split_day(bounds["start"])
+        end = _split_day(bounds["end"])
+        if end < start:
+            raise ValueError(f"Split {name!r} ends before it starts")
+        if previous_end is not None and start <= previous_end:
+            raise ValueError(f"Split {name!r} must start after the previous split ends")
+        previous_end = end
+
+
 def assign_split(open_time_ms: pd.Series, splits: dict) -> pd.Series:
     """Label each open time using the configured inclusive UTC dates."""
+    validate_splits(splits)
     times = pd.to_datetime(open_time_ms, unit="ms", utc=True)
     labels = pd.Series(index=open_time_ms.index, dtype="string")
     for name, bounds in splits.items():
-        start = pd.to_datetime(bounds["start"], utc=True)
-        stop = pd.to_datetime(bounds["end"], utc=True) + pd.Timedelta(days=1)
+        start = _split_day(bounds["start"])
+        stop = _split_day(bounds["end"]) + pd.Timedelta(days=1)
         labels.loc[(times >= start) & (times < stop)] = name
     if labels.isna().any():
         unassigned = open_time_ms.loc[labels.isna()].iloc[0]
