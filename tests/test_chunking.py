@@ -163,3 +163,16 @@ def test_clean_notebook_drops_images_and_html():
     assert "Kept prose." in out and "## Title" in out
     for junk in ("![", "icon.png", "<hr>", "<b>"):
         assert junk not in out
+
+
+def test_project_docs_are_chunked_with_metadata(tmp_path):
+    """T3.3 / AC3.5: TL-METHOD and TL-DATA are indexed as TradeLens documents."""
+    import copy
+
+    cfg = copy.deepcopy(CFG)
+    cfg["corpus"]["dir"] = str(tmp_path / "empty")  # no corpus docs: project docs only
+    df = chunking.build_chunks(cfg, WhitespaceTokenizer())
+    assert {"TL-METHOD", "TL-DATA"} <= set(df["doc_id"])
+    tl = df[df["doc_id"].str.startswith("TL-")]
+    assert (tl["source"] == "TradeLens").all() and (tl["licence"] == "MIT").all()
+    assert tl["url"].str.contains("docs/project/TL-").all()

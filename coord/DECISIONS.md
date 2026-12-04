@@ -108,3 +108,10 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** `data/corpus/` (40 `.txt` + `manifest.csv`, 600 KB) is committed, like `data/processed/`. The app and CI read prepared files; the build is reproducible from the pinned register.
   Wikipedia `revid`s and Binance `master` are resolved at build time and recorded in the manifest.
 - **Note:** an aborted 12 GB partial clone is left in `data/raw/corpus/QuantConnect/Documentation` (git-ignored). My `rm -rf` was denied by the permission mode, so the owner can delete it.
+
+## 2026-12-04 — T3.4 index artifacts and dev retrieval
+- **Decision:** `artifacts/chunks.parquet` (688 chunks, 42 docs) and `artifacts/faiss.index` (IndexFlatIP, 384-d, normalised) are committed. The app reads prepared files and needs no build step on the Space.
+  Rebuild with `make chunks index`. TL-* chunk URLs and versions carry the git commit at build time.
+- **Result (provisional):** on the agent-drafted dev set `eval/rag_dev.proposed.yaml` (10 answerable, 5 unanswerable), dense retrieval gets Hit@4 = 10/10 and MRR = 0.95 (k = 4 chunks). That is above the 80 % threshold, so BM25 + RRF is not added.
+  The official `make eval-dev` → `eval/results/retrieval_dev.json` runs once the owner accepts the dev set (T3.6).
+- **Observation for M5:** top-1 cosine scores of unanswerable dev questions (0.34–0.51) overlap those of answerable ones (0.36–0.88). A score threshold alone will not separate them; the classifier and the threshold both matter (AC6.1).
