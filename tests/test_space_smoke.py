@@ -179,6 +179,11 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ('{"password": "two words, here"}', "two words"),
         ("PWD=x9", "x9"),
         ("passwd: letmein", "letmein"),
+        (r'{"password": "ab\\"cd\\"ef"}', "cd"),
+        (r'{"password": "ab\\"cd\\"ef"}', "ef"),
+        ("password='it''s' tail", "tail"),
+        ("Set-Cookie: session=xyz1; Path=/", "xyz1"),
+        ("api key is k-9 ok", "k-9"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):

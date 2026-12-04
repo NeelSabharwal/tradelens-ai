@@ -221,39 +221,28 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
+# Once a secret-like keyword appears, everything after it is hidden: value syntax (quotes, escapes,
+# separators) can then never leak part of a secret.
+_SECRET_KEYWORD = re.compile(
+    r"(?i)\b[\w-]*(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|authori[sz]ation|auth|credential|signature|"
+    r"bearer|basic|cookie|session)[\w-]*|\b(?:sig|key)\b"
+)
 _REDACTIONS = [
-    # Authorization schemes: "Bearer <token>", "Basic <creds>"
-    (re.compile(r"(?i)\b(bearer|basic)\s+[^\s\"',;}]+"), r"\1 [redacted]"),
-    # "key": "value" (quoted value: redact up to the closing quote)
-    (
-        re.compile(
-            r"(?i)(\b[\w-]*(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|authorization|auth|credential|"
-            r"signature|sig|key)[\w-]*[\"']?\s*[=:]\s*)(\"[^\"]*\"|'[^']*')"
-        ),
-        r"\1[redacted]",
-    ),
-    # key=value, key: value and "key value" (separator =, : or whitespace; value up to whitespace)
-    (
-        re.compile(
-            r"(?i)(\b[\w-]*(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|authorization|auth|credential|"
-            r"signature|sig)[\w-]*[\"']?(?:\s*[=:]\s*|\s+))(?!\[redacted\])[^\s\"']+"
-        ),
-        r"\1[redacted]",
-    ),
-    (re.compile(r"(?i)(\b[\w-]*key[\w-]*[\"']?\s*[=:]\s*)(?!\[redacted\])[^\s\"']+"), r"\1[redacted]"),
-    # credentials inside URLs and URL query strings
-    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),
-    (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),
-    # Hugging Face tokens and any long opaque token-like string (JWT segments, API keys, hex secrets)
-    (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),
+    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),  # URL userinfo
+    (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),  # URL query strings
+    (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),  # Hugging Face tokens
+    # long opaque token-like strings (JWT segments, API keys, hex secrets)
     (re.compile(r"(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{20,}"), "[redacted]"),
 ]
 
 
 def redact(text: str) -> str:
-    """Remove credential-like values before an error line is shown to visitors (full detail stays in logs)."""
+    """Hide credential-like content before an error line is shown to visitors (full detail stays in logs)."""
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
+    match = _SECRET_KEYWORD.search(text)
+    if match:
+        text = f"{text[: match.end()]} [redacted]"
     return text
 
 
