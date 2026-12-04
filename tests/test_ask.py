@@ -101,7 +101,7 @@ def test_low_retrieval_score_refused_with_scores_shown():
     low = [dict(h, score=0.21) for h in HITS]
     p = ask.Pipeline(
         CFG,
-        classify=lambda q: ("mean_reversion", 0.9),
+        classify=lambda q: ("backtest_methodology", 0.9),  # non-pattern intent: no Q4 card exception
         retrieve=lambda q, k: low[:k],
         generate=Fail("generate"),
         tau=0.35,
@@ -378,16 +378,17 @@ def test_chat_messages_use_system_and_user_roles():
     assert msgs[1]["content"].startswith("Context:\n[QC08]") and msgs[1]["content"].endswith("Question: How?")
 
 
-def test_citation_reminder_is_off_by_default_and_appended_when_on():
-    assert CFG["ask"]["citation_reminder"] is False
+def test_citation_reminder_is_on_by_default_and_omitted_when_off():
+    # owner Q3 → B: the reminder line is part of the AC6.3 prompt
+    assert CFG["ask"]["citation_reminder"] is True
     p, gen = pipe()
     p.answer("q")
-    assert gen.prompts[0].endswith("Question: q")
+    assert gen.prompts[0].endswith("Question: q\n" + ask.CITATION_REMINDER)
     cfg = copy.deepcopy(CFG)
-    cfg["ask"]["citation_reminder"] = True
+    cfg["ask"]["citation_reminder"] = False
     p, gen = pipe(cfg=cfg)
     p.answer("q")
-    assert gen.prompts[0].endswith("Question: q\n" + ask.CITATION_REMINDER)
+    assert gen.prompts[0].endswith("Question: q")
 
 
 # ---------- results cards are indexed (doc 03 §5.4) ----------
@@ -565,8 +566,7 @@ def test_keyword_fallback_on_real_chunks():
     thr = CFG["ask"]["keyword_min_fraction"]
     ok = llm.keyword_retrieve(chunks, "How can I test mean reversion without look-ahead bias?", 4)
     assert ok[0]["score"] >= thr
-    bad = llm.keyword_retrieve(chunks, "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?", 4)
-    assert bad[0]["score"] < thr
+    # funding-rate (unanswerable) half dropped by owner Q5 → A: word overlap cannot separate it
 
 
 # ---------- Q4: attached card as evidence below tau (flag, default off = AC6.2) ----------
@@ -582,9 +582,10 @@ def _q4_cfg(on):
     return cfg
 
 
-def test_q4_flag_is_off_by_default():
-    assert CFG["ask"]["card_evidence_passes_tau"] is False
-    p, _ = pipe(intent="momentum_trend", conf=0.9, hits=_low_hits(), reply=None)
+def test_q4_flag_is_on_by_default_and_refuses_when_off():
+    # owner Q4 → B: AC6.2 card-evidence exception; off restores the plain tau refusal
+    assert CFG["ask"]["card_evidence_passes_tau"] is True
+    p, _ = pipe(intent="momentum_trend", conf=0.9, hits=_low_hits(), cfg=_q4_cfg(False), reply=None)
     assert p.answer("q").reason == "no_match"
 
 

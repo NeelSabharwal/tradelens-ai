@@ -179,6 +179,6 @@ ask:
   extractive_passages: 2
   extractive_sentences: 3
   min_answer_words: 6        # an LLM answer with fewer words (citations removed) falls back to extractive
-  keyword_min_fraction: 0.7   # keyword fallback (GPU failure): matched share of query content words needed to answer
-  card_evidence_passes_tau: false   # true: pattern intents (p >= refuse_p) with an attached card skip the tau refusal (changes AC6.2: owner Q4)
-  citation_reminder: false    # true appends ask.CITATION_REMINDER after the question (changes the AC6.3 prompt: owner Q3)
+  keyword_min_fraction: 0.5   # owner Q5 → A (4 Dec 2026); keyword fallback (GPU failure): matched share of query content words needed to answer
+  card_evidence_passes_tau: true   # owner Q4 → B (4 Dec 2026); true: pattern intents (p >= refuse_p) with an attached card skip the tau refusal (changes AC6.2: owner Q4)
+  citation_reminder: true    # owner Q3 → B (4 Dec 2026); true appends ask.CITATION_REMINDER after the question (changes the AC6.3 prompt: owner Q3)
