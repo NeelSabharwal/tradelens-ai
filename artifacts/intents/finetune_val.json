@@ -1,0 +1,370 @@
+{
+  "provenance": {
+    "config_hash": "c6ddb4a5041dcd6d00c85eded7069ed3f039759b036fe46522cebab4e83c1397",
+    "dataset_sha256": "d2f673b71a0ba8bcecd7d4cfdc8b36a8fa300db1cff943810f71f5e25803c4a8",
+    "git_commit": "50a11006ba190fd03ade75429eace504e03b5b06",
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "rows": [
+    {
+      "accuracy": 0.6636363636363637,
+      "best_epoch": 3,
+      "confusion": [
+        [
+          20,
+          1,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          5,
+          3,
+          7,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          10,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          0,
+          11,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          19
+        ]
+      ],
+      "history": [
+        {
+          "epoch": 1,
+          "val_macro_f1": 0.042328042328042326
+        },
+        {
+          "epoch": 2,
+          "val_macro_f1": 0.5975930396053284
+        },
+        {
+          "epoch": 3,
+          "val_macro_f1": 0.6795570780213285
+        },
+        {
+          "epoch": 4,
+          "val_macro_f1": 0.6451392369813422
+        }
+      ],
+      "macro_f1": 0.6795570780213285,
+      "model": "FT",
+      "oos_recall": 0.8636363636363636,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.5238095238095238,
+          "precision": 0.4230769230769231,
+          "recall": 0.6875,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.9411764705882353,
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.7017543859649122,
+          "precision": 0.6060606060606061,
+          "recall": 0.8333333333333334,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.926829268292683,
+          "precision": 1.0,
+          "recall": 0.8636363636363636,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.29411764705882354,
+          "precision": 0.5,
+          "recall": 0.20833333333333334,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.6896551724137931,
+          "precision": 0.7692307692307693,
+          "recall": 0.625,
+          "support": 16
+        }
+      },
+      "seed": 42,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.6181818181818182,
+      "best_epoch": 4,
+      "confusion": [
+        [
+          16,
+          1,
+          0,
+          0,
+          7,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          8,
+          8,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          15,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          8,
+          8,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          6,
+          13
+        ]
+      ],
+      "history": [
+        {
+          "epoch": 1,
+          "val_macro_f1": 0.042328042328042326
+        },
+        {
+          "epoch": 2,
+          "val_macro_f1": 0.5154244350069778
+        },
+        {
+          "epoch": 3,
+          "val_macro_f1": 0.6250313295365978
+        },
+        {
+          "epoch": 4,
+          "val_macro_f1": 0.6304183381246172
+        }
+      ],
+      "macro_f1": 0.6304183381246172,
+      "model": "FT",
+      "oos_recall": 0.5909090909090909,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.3902439024390244,
+          "precision": 0.32,
+          "recall": 0.5,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.8,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.7111111111111111,
+          "precision": 0.7619047619047619,
+          "recall": 0.6666666666666666,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.7428571428571429,
+          "precision": 1.0,
+          "recall": 0.5909090909090909,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.5,
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.6382978723404256,
+          "precision": 0.4838709677419355,
+          "recall": 0.9375,
+          "support": 16
+        }
+      },
+      "seed": 43,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.6272727272727273,
+      "best_epoch": 4,
+      "confusion": [
+        [
+          18,
+          3,
+          0,
+          1,
+          2,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          8,
+          7,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          15,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          8,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          9,
+          13
+        ]
+      ],
+      "history": [
+        {
+          "epoch": 1,
+          "val_macro_f1": 0.042328042328042326
+        },
+        {
+          "epoch": 2,
+          "val_macro_f1": 0.5509307359307359
+        },
+        {
+          "epoch": 3,
+          "val_macro_f1": 0.6345639480808443
+        },
+        {
+          "epoch": 4,
+          "val_macro_f1": 0.6375070390314292
+        }
+      ],
+      "macro_f1": 0.6375070390314292,
+      "model": "FT",
+      "oos_recall": 0.5909090909090909,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.2926829268292683,
+          "precision": 0.24,
+          "recall": 0.375,
+          "support": 16
+        },
+        "mean_reversion": {
+          "f1": 0.7619047619047619,
+          "precision": 0.6153846153846154,
+          "recall": 1.0,
+          "support": 8
+        },
+        "momentum_trend": {
+          "f1": 0.8571428571428571,
+          "precision": 1.0,
+          "recall": 0.75,
+          "support": 24
+        },
+        "out_of_scope": {
+          "f1": 0.7428571428571429,
+          "precision": 1.0,
+          "recall": 0.5909090909090909,
+          "support": 22
+        },
+        "volatility_regime": {
+          "f1": 0.5454545454545454,
+          "precision": 1.0,
+          "recall": 0.375,
+          "support": 24
+        },
+        "volume_orderflow": {
+          "f1": 0.625,
+          "precision": 0.46875,
+          "recall": 0.9375,
+          "support": 16
+        }
+      },
+      "seed": 44,
+      "split": "val"
+    },
+    {
+      "accuracy_mean": 0.6363636363636364,
+      "accuracy_sd": 0.024052284646041762,
+      "macro_f1_mean": 0.6491608183924583,
+      "macro_f1_sd": 0.02656147340991875,
+      "model": "FT",
+      "oos_recall_mean": 0.6818181818181819,
+      "oos_recall_sd": 0.15745916432444337,
+      "split": "val",
+      "summary": "mean \u00b1 sd"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+text,label,group_id,source
+Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,seed
+How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,seed
+Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,seed
+How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,seed
+What does the z-score entry below minus two mean for the P2 pattern?,mean_reversion,prop-mr-02,seed
+Does buying ETH after a sharp one-day drop tend to bounce back?,mean_reversion,prop-mr-03,seed
+What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,seed
+Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,seed
+How is realised volatility over 24 hours measured in TradeLens?,volatility_regime,prop-vol-03,seed
+Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,seed
+What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,seed
+Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,seed
+Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,seed
+What is look-ahead bias and how does TradeLens avoid it?,backtest_methodology,prop-bt-02,seed
+"Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,seed
+What exact price will ETH reach next Tuesday at 14:00?,out_of_scope,prop-oos-01,seed
+Should I buy bitcoin right now?,out_of_scope,prop-oos-02,seed
+What's the weather in Paris tomorrow?,out_of_scope,prop-oos-03,seed

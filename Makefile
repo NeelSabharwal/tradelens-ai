@@ -66,3 +66,21 @@ smoke:
 
 smoke-share:
 	cd space_smoke && ../$(PY) app.py --share
+
+.PHONY: intents
+intents:
+	$(PY) scripts/build_intents.py
+
+.PHONY: intent-baselines classifier intent-report
+intent-baselines:
+	$(PY) scripts/run_intent_baselines.py
+
+classifier:
+	$(PY) scripts/train_classifier.py
+
+.PHONY: classifier-latency
+classifier-latency:
+	$(PY) scripts/measure_latency.py
+
+intent-report:
+	$(PY) scripts/intent_report.py

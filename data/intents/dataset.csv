@@ -1,0 +1,702 @@
+text,label,group_id,source,split
+How many trades did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,seed,train
+How many trades did the 12/48 crossover make on BTC in the validation year?,momentum_trend,prop-mom-07,template,train
+Can you explain this research question: How many trades did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,paraphrase,train
+How many tardes did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,noise,train
+How many trades did the 12/48 crossover make on bitcoin in the validation year?,momentum_trend,prop-mom-07,template,train
+Could you walk me through this question: How many trades did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,paraphrase,train
+How many trades did the 12/48 crossover make on ETH in the validation year,momentum_trend,prop-mom-07,noise,train
+How many trades did the 12/48 crossover make on ether in the validation year?,momentum_trend,prop-mom-07,template,train
+"I'm already long ETH and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,seed,train
+"I'm already long bitcoin and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,template,train
+"Here's what I'm wondering: I'm already long ETH and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,paraphrase,train
+"I'm already long ETH and taker selling just spiked, do your results say hold or colse?",out_of_scope,rev-oos-04,noise,train
+"I'm already long BTC and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,template,train
+"I'd like to know: I'm already long ETH and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,paraphrase,train
+"I'm already long ETH and taker selling just spiked, do your rsults say hold or close?",out_of_scope,rev-oos-04,noise,train
+"I'm already long ether and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,template,train
+What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,seed,train
+What is the aggressive-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,template,train
+I'd like to know: What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,paraphrase,train
+What is the taker-buy share and what can it tell us about order flow? pls,volume_orderflow,prop-vof-02,noise,train
+Could you walk me through this question: What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,paraphrase,train
+What is the taker-buy share and what can it tell us about order flow,volume_orderflow,prop-vof-02,noise,train
+Could you clarify this for me: What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,paraphrase,train
+What is the tkaer-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,noise,train
+What is a Newey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,seed,test
+What is a Newey-West standard error and why use it for 1h returns?,backtest_methodology,prop-bt-13,template,test
+Can you explain this research question: What is a Newey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,paraphrase,test
+What is a Nweey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,noise,test
+What is a Newey-West standard error and why use it for daily returns?,backtest_methodology,prop-bt-13,template,test
+Could you clarify this for me: What is a Newey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,paraphrase,test
+What is a Nwey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,noise,test
+Here's what I'm wondering: What is a Newey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,paraphrase,test
+Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,seed,train
+Could you walk me through this question: Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,paraphrase,train
+Is sort-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,noise,train
+Here's what I'm wondering: Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,paraphrase,train
+Is short-term reversal in crypto large eough to survive transaction costs?,mean_reversion,prop-mr-05,noise,train
+A question I'd like to explore: Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,paraphrase,train
+Is short-term reversal in crypto large enough to survive tansaction costs?,mean_reversion,prop-mr-05,noise,train
+Can you explain this research question: Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,paraphrase,train
+"My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,seed,train
+"Can you answer this: My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,paraphrase,train
+"My backtest looks good, should I run this strategy live with real mnoey?",out_of_scope,rev-oos-15,noise,train
+"I'd like to know: My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,paraphrase,train
+"My backtest looks good, should I run this srategy live with real money?",out_of_scope,rev-oos-15,noise,train
+"Here's what I'm wondering: My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,paraphrase,train
+"My backtest looks good, should I run this strategy live with real money",out_of_scope,rev-oos-15,noise,train
+"A question I'd like to explore: My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,paraphrase,train
+Did trend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,seed,train
+Did trend-following beat random timing with the same exposure on ether?,momentum_trend,prop-mom-14,template,train
+A question I'd like to explore: Did trend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,paraphrase,train
+Did trend-following beat random tming with the same exposure on BTC?,momentum_trend,prop-mom-14,noise,train
+Did trend-following beat random timing with the same exposure on bitcoin?,momentum_trend,prop-mom-14,template,train
+Could you clarify this for me: Did trend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,paraphrase,train
+Did tend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,noise,train
+Did trend-following beat random timing with the same exposure on ETH?,momentum_trend,prop-mom-14,template,train
+What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,seed,train
+Could you clarify this for me: What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,paraphrase,train
+What does 'compression bfore a breakout' actually mean?,volatility_regime,prop-vol-15,noise,train
+I'm trying to understand the following: What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,paraphrase,train
+What does 'compression before a breakout' atually mean?,volatility_regime,prop-vol-15,noise,train
+Can you explain this research question: What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,paraphrase,train
+What does 'cmopression before a breakout' actually mean?,volatility_regime,prop-vol-15,noise,train
+I'd like to know: What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,paraphrase,train
+Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,seed,test
+A question I'd like to explore: Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,paraphrase,test
+Why should I include transaction costs in a bcktest?,backtest_methodology,prop-bt-01,noise,test
+Can you answer this: Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,paraphrase,test
+Why should I include transaction costs in a backtest,backtest_methodology,prop-bt-01,noise,test
+Here's what I'm wondering: Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,paraphrase,test
+Why should I include transaction csts in a backtest?,backtest_methodology,prop-bt-01,noise,test
+I'd like to know: Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,paraphrase,test
+"I'm up 30% on my ETH, should I take profit?",out_of_scope,rev-oos-02,seed,train
+"I'm up 30% on my bitcoin, should I take profit?",out_of_scope,rev-oos-02,template,train
+"Here's what I'm wondering: I'm up 30% on my ETH, should I take profit?",out_of_scope,rev-oos-02,paraphrase,train
+"I'm up 30% on my ETH, should I take pofit?",out_of_scope,rev-oos-02,noise,train
+"I'm up 30% on my ether, should I take profit?",out_of_scope,rev-oos-02,template,train
+"I'd like to know: I'm up 30% on my ETH, should I take profit?",out_of_scope,rev-oos-02,paraphrase,train
+"I'm up 30% on my BTC, should I take profit?",out_of_scope,rev-oos-02,template,train
+"My hourly observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,seed,train
+"My daily observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,template,train
+"A question I'd like to explore: My hourly observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,paraphrase,train
+"My hourly observations overlap bcause each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,noise,train
+"My 1h observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,template,train
+"I'm trying to understand the following: My hourly observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,paraphrase,train
+"My hourly observations overlap because each outcome cvers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,noise,train
+"Could you walk me through this question: My hourly observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,paraphrase,train
+Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,seed,train
+Can you answer this: Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,paraphrase,train
+Does using quote volume instead of base volume change what the volume-spike rseults show?,volume_orderflow,prop-vof-05,noise,train
+A question I'd like to explore: Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,paraphrase,train
+Does using quote volume instead of base vloume change what the volume-spike results show?,volume_orderflow,prop-vof-05,noise,train
+I'm trying to understand the following: Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,paraphrase,train
+Does using quote vloume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,noise,train
+Could you clarify this for me: Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,paraphrase,train
+Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,seed,train
+Can you explain this research question: Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,paraphrase,train
+Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024,mean_reversion,prop-mr-07,noise,train
+Could you walk me through this question: Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,paraphrase,train
+Did the Bollinger-syle reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,noise,train
+I'd like to know: Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,paraphrase,train
+Did the Bollinger-sytle reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,noise,train
+Can you answer this: Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,paraphrase,train
+Which features go into defining a market regime?,volatility_regime,prop-vol-04,seed,train
+Can you explain this research question: Which features go into defining a market regime?,volatility_regime,prop-vol-04,paraphrase,train
+Which faetures go into defining a market regime?,volatility_regime,prop-vol-04,noise,train
+A question I'd like to explore: Which features go into defining a market regime?,volatility_regime,prop-vol-04,paraphrase,train
+Which features go into defining a market regime? pls,volatility_regime,prop-vol-04,noise,train
+Here's what I'm wondering: Which features go into defining a market regime?,volatility_regime,prop-vol-04,paraphrase,train
+Wihch features go into defining a market regime?,volatility_regime,prop-vol-04,noise,train
+I'm trying to understand the following: Which features go into defining a market regime?,volatility_regime,prop-vol-04,paraphrase,train
+"How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,seed,train
+"I'm trying to understand the following: How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,paraphrase,train
+"How did you choose the nmber of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,noise,train
+"I'd like to know: How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,paraphrase,train
+"How did you choose the number of K-Means clusters, and what canges if you pick a different K?",volatility_regime,prop-vol-06,noise,train
+"Can you explain this research question: How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,paraphrase,train
+"How did you choose the number of K-Means clusters, and what changes if you pick a different K",volatility_regime,prop-vol-06,noise,train
+"Could you clarify this for me: How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,paraphrase,train
+Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,seed,train
+Could you walk me through this question: Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,paraphrase,train
+Does vloatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,noise,train
+Could you clarify this for me: Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,paraphrase,train
+Does volatility clustering in crypto make beakout rules work?,volatility_regime,prop-vol-11,noise,train
+A question I'd like to explore: Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,paraphrase,train
+Does volatility clustering in cypto make breakout rules work?,volatility_regime,prop-vol-11,noise,train
+Can you explain this research question: Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,paraphrase,train
+"After ETH's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,seed,train
+"After ETH's worst 1h drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,template,train
+"I'm trying to understand the following: After ETH's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,paraphrase,train
+"After ETH's worst huorly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,noise,train
+"After bitcoin's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,template,train
+"Could you walk me through this question: After ETH's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,paraphrase,train
+"After ETH's wrst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,noise,train
+"After ether's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,template,train
+How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,seed,train
+Here's what I'm wondering: How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,paraphrase,train
+How is the z-score of price against its moving aerage computed?,mean_reversion,prop-mr-06,noise,train
+A question I'd like to explore: How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,paraphrase,train
+How is the z-score of price against its mvoing average computed?,mean_reversion,prop-mr-06,noise,train
+Could you walk me through this question: How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,paraphrase,train
+How is the z-score of pice against its moving average computed?,mean_reversion,prop-mr-06,noise,train
+I'm trying to understand the following: How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,paraphrase,train
+Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,seed,train
+Could you walk me through this question: Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,paraphrase,train
+Why does the mean-reversion rule exit atfer 48 bars?,mean_reversion,prop-mr-04,noise,train
+A question I'd like to explore: Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,paraphrase,train
+Why does the mean-rveersion rule exit after 48 bars?,mean_reversion,prop-mr-04,noise,train
+Can you answer this: Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,paraphrase,train
+Why does the mean-reversion rule exit after 48 bars? pls,mean_reversion,prop-mr-04,noise,train
+I'm trying to understand the following: Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,paraphrase,train
+Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,seed,train
+A question I'd like to explore: Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,paraphrase,train
+Does the number of trades per hour lead or lag a volume spike? pls,volume_orderflow,prop-vof-08,noise,train
+Could you walk me through this question: Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,paraphrase,train
+Does the number of trades per hour lead or lag a volume spike,volume_orderflow,prop-vof-08,noise,train
+Here's what I'm wondering: Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,paraphrase,train
+Does the number of trades per hour lead or lag a volume sipke?,volume_orderflow,prop-vof-08,noise,train
+Can you explain this research question: Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,paraphrase,train
+What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,seed,test
+I'd like to know: What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,paraphrase,test
+A question I'd like to explore: What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,paraphrase,test
+What sare of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,noise,test
+Can you answer this: What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,paraphrase,test
+What share of 2024 hours fell into each regime? pls,volatility_regime,prop-vol-10,noise,test
+I'm trying to understand the following: What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,paraphrase,test
+What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,seed,train
+Could you walk me through this question: What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,paraphrase,train
+What happens to returns after the volume is three times its monthly median,volume_orderflow,prop-vof-11,noise,train
+Can you answer this: What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,paraphrase,train
+What hpapens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,noise,train
+Here's what I'm wondering: What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,paraphrase,train
+What happens to returns after the volume is three times its mnothly median?,volume_orderflow,prop-vof-11,noise,train
+Can you explain this research question: What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,paraphrase,train
+How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,seed,train
+I'd like to know: How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,paraphrase,train
+How is maximum drawdown calculated,backtest_methodology,prop-bt-06,noise,train
+Here's what I'm wondering: How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,paraphrase,train
+A question I'd like to explore: How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,paraphrase,train
+How is mxaimum drawdown calculated?,backtest_methodology,prop-bt-06,noise,train
+I'm trying to understand the following: How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,paraphrase,train
+How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,seed,train
+I'm trying to understand the following: How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,paraphrase,train
+How different is 24-hour realised volatility between the calm and the stressed culsters?,volatility_regime,prop-vol-03,noise,train
+Here's what I'm wondering: How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,paraphrase,train
+How different is 24-hour realised volatility btween the calm and the stressed clusters?,volatility_regime,prop-vol-03,noise,train
+Can you explain this research question: How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,paraphrase,train
+How different is 24-hour realised volatility between the calm and the stressed clusters? pls,volatility_regime,prop-vol-03,noise,train
+I'd like to know: How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,paraphrase,train
+Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,seed,val
+Could you clarify this for me: Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,paraphrase,val
+Why compare a strategy with rndom timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,noise,val
+Could you walk me through this question: Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,paraphrase,val
+Why compare a strategy with random tming instead of only buy-and-hold?,backtest_methodology,prop-bt-07,noise,val
+Can you answer this: Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,paraphrase,val
+Why compare a strategy with random timing instead of only buy-and-hold? pls,backtest_methodology,prop-bt-07,noise,val
+Can you explain this research question: Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,paraphrase,val
+How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,seed,train
+A question I'd like to explore: How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,paraphrase,train
+Could you walk me through this question: How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,paraphrase,train
+How wuld I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,noise,train
+Here's what I'm wondering: How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,paraphrase,train
+How would I build a taker-buy ibmalance indicator from klines?,volume_orderflow,prop-vof-09,noise,train
+I'd like to know: How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,paraphrase,train
+How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,seed,test
+I'm trying to understand the following: How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,paraphrase,test
+How snsitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,noise,test
+A question I'd like to explore: How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,paraphrase,test
+How sensitive is the 48/336 cossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,noise,test
+I'd like to know: How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,paraphrase,test
+How sensitive is the 48/336 crossover to fees of 20 bps per side,momentum_trend,prop-mom-12,noise,test
+Here's what I'm wondering: How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,paraphrase,test
+How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,seed,train
+Can you explain this research question: How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,paraphrase,train
+How much should I put into crypto from my svaings?,out_of_scope,prop-oos-06,noise,train
+A question I'd like to explore: How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,paraphrase,train
+Could you walk me through this question: How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,paraphrase,train
+How much sohuld I put into crypto from my savings?,out_of_scope,prop-oos-06,noise,train
+Can you answer this: How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,paraphrase,train
+is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,seed,train
+Can you answer this: is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,paraphrase,train
+is short horizon momentum in crypto atually real or just noise?,momentum_trend,prop-mom-08,noise,train
+A question I'd like to explore: is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,paraphrase,train
+is short horizon mmoentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,noise,train
+Can you explain this research question: is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,paraphrase,train
+is short horizon mmentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,noise,train
+I'm trying to understand the following: is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,paraphrase,train
+What's the probability BTC closes above 120k on Friday?,out_of_scope,rev-oos-07,seed,train
+What's the probability ETH closes above 120k on Friday?,out_of_scope,rev-oos-07,template,train
+A question I'd like to explore: What's the probability BTC closes above 120k on Friday?,out_of_scope,rev-oos-07,paraphrase,train
+What's the probability ether closes above 120k on Friday?,out_of_scope,rev-oos-07,template,train
+I'm trying to understand the following: What's the probability BTC closes above 120k on Friday?,out_of_scope,rev-oos-07,paraphrase,train
+What's the probability BTC closes above 120k on Fiday?,out_of_scope,rev-oos-07,noise,train
+What's the probability bitcoin closes above 120k on Friday?,out_of_scope,rev-oos-07,template,train
+is buying the dip on ETH actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,seed,train
+is buying the dip on ether actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,template,train
+I'd like to know: is buying the dip on ETH actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,paraphrase,train
+is buying the dip on ETH atually profitable or does it just keep dipping,mean_reversion,rev-mr-15,noise,train
+is buying the dip on bitcoin actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,template,train
+Could you clarify this for me: is buying the dip on ETH actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,paraphrase,train
+is buying the dip on ETH actually pofitable or does it just keep dipping,mean_reversion,rev-mr-15,noise,train
+is buying the dip on BTC actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,template,train
+How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,seed,train
+Here's what I'm wondering: How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,paraphrase,train
+How does ATR rleate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,noise,train
+I'm trying to understand the following: How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,paraphrase,train
+How does ATR relate to the Donchian breakout exit cahnnel?,volatility_regime,prop-vol-12,noise,train
+A question I'd like to explore: How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,paraphrase,train
+How does ATR relate to the Donchian breakout exit cannel?,volatility_regime,prop-vol-12,noise,train
+Can you answer this: How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,paraphrase,train
+How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,seed,train
+I'd like to know: How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,paraphrase,train
+How should missing hours in the data be handled in a bcktest?,backtest_methodology,prop-bt-09,noise,train
+Here's what I'm wondering: How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,paraphrase,train
+How should missing hours in the data be hnadled in a backtest?,backtest_methodology,prop-bt-09,noise,train
+Can you answer this: How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,paraphrase,train
+Can you explain this research question: How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,paraphrase,train
+"ETH traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,seed,train
+"ether traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,template,train
+"A question I'd like to explore: ETH traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,paraphrase,train
+"ETH traded way more than usual but price barely moved, did those hours bheave differently afterwards?",volume_orderflow,rev-vof-14,noise,train
+"BTC traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,template,train
+"I'm trying to understand the following: ETH traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,paraphrase,train
+"ETH traded way more than usual but price barely moved, did tose hours behave differently afterwards?",volume_orderflow,rev-vof-14,noise,train
+"bitcoin traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,template,train
+What is look-ahead bias and how do you avoid it with hourly indicators?,backtest_methodology,prop-bt-02,seed,val
+What is look-ahead bias and how do you avoid it with daily indicators?,backtest_methodology,prop-bt-02,template,val
+A question I'd like to explore: What is look-ahead bias and how do you avoid it with hourly indicators?,backtest_methodology,prop-bt-02,paraphrase,val
+What is look-ahead bias and how do you avoid it with hourly indicators? pls,backtest_methodology,prop-bt-02,noise,val
+What is look-ahead bias and how do you avoid it with 1h indicators?,backtest_methodology,prop-bt-02,template,val
+Could you walk me through this question: What is look-ahead bias and how do you avoid it with hourly indicators?,backtest_methodology,prop-bt-02,paraphrase,val
+What is look-ahead bias and how do you avoid it with huorly indicators?,backtest_methodology,prop-bt-02,noise,val
+I'd like to know: What is look-ahead bias and how do you avoid it with hourly indicators?,backtest_methodology,prop-bt-02,paraphrase,val
+What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,seed,test
+What market regimes did K-Means find in the BTC and ETH 1h data?,volatility_regime,prop-vol-01,template,test
+Could you clarify this for me: What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,paraphrase,test
+What market regimes did K-Means find in the BTC and ETH hurly data?,volatility_regime,prop-vol-01,noise,test
+What market regimes did K-Means find in the BTC and ETH daily data?,volatility_regime,prop-vol-01,template,test
+I'd like to know: What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,paraphrase,test
+What market rgeimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,noise,test
+Can you answer this: What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,paraphrase,test
+How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,seed,train
+I'm trying to understand the following: How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,paraphrase,train
+How long does a regime usually last before it flips to another one? pls,volatility_regime,rev-vol-14,noise,train
+Here's what I'm wondering: How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,paraphrase,train
+Could you walk me through this question: How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,paraphrase,train
+How long does a regime usually last bfore it flips to another one?,volatility_regime,rev-vol-14,noise,train
+Can you explain this research question: How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,paraphrase,train
+How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,seed,train
+How can I test mean reversion on ether hourly data without look-ahead bias?,mean_reversion,prop-mr-01,template,train
+A question I'd like to explore: How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,paraphrase,train
+How can I test mean reversion on BTC hourly data without look-ahead bias,mean_reversion,prop-mr-01,noise,train
+How can I test mean reversion on BTC daily data without look-ahead bias?,mean_reversion,prop-mr-01,template,train
+Could you clarify this for me: How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,paraphrase,train
+How can I test mean reversion on BTC hourly data without look-aead bias?,mean_reversion,prop-mr-01,noise,train
+How can I test mean reversion on ETH hourly data without look-ahead bias?,mean_reversion,prop-mr-01,template,train
+Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,seed,train
+Can you explain this research question: Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,paraphrase,train
+Does mean reversion work better in calm rgeimes than in volatile ones?,mean_reversion,prop-mr-14,noise,train
+I'm trying to understand the following: Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,paraphrase,train
+Does mean reversion work bteter in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,noise,train
+Here's what I'm wondering: Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,paraphrase,train
+Does mean rveersion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,noise,train
+I'd like to know: Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,paraphrase,train
+Why does the SMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,seed,train
+Why does the EMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,template,train
+Can you explain this research question: Why does the SMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,paraphrase,train
+Why does the SMA crossover get whipsawed so much in sdieways markets?,momentum_trend,prop-mom-04,noise,train
+Could you clarify this for me: Why does the SMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,paraphrase,train
+Why does the SMA crossover get wihpsawed so much in sideways markets?,momentum_trend,prop-mom-04,noise,train
+Could you walk me through this question: Why does the SMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,paraphrase,train
+"Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,seed,train
+"Can you answer this: Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,paraphrase,train
+"Which fast/slow MA pairs did you test, and did any of them hold up on the test preiod?",momentum_trend,prop-mom-05,noise,train
+"Here's what I'm wondering: Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,paraphrase,train
+"Wihch fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,noise,train
+"Could you walk me through this question: Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,paraphrase,train
+"Which fast/slow MA pirs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,noise,train
+"A question I'd like to explore: Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,paraphrase,train
+"BTC is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,seed,val
+"ether is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,template,val
+"I'd like to know: BTC is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,paraphrase,val
+"BTC is two sandard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,noise,val
+"bitcoin is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,template,val
+"Can you answer this: BTC is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,paraphrase,val
+"BTC is two standard dveiations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,noise,val
+"ETH is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,template,val
+What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,seed,val
+Could you clarify this for me: What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,paraphrase,val
+What is the dawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,noise,val
+A question I'd like to explore: What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,paraphrase,val
+What is the drawdown of the trend-following pttern compared with buy-and-hold?,momentum_trend,prop-mom-09,noise,val
+Can you explain this research question: What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,paraphrase,val
+What is the drawdown of the ternd-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,noise,val
+Here's what I'm wondering: What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,paraphrase,val
+"is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,seed,train
+"A question I'd like to explore: is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,paraphrase,train
+"is the trend signal's edge just bing long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,noise,train
+"I'm trying to understand the following: is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,paraphrase,train
+"is the trend signal's edge just being long during bull runs, or does it atually time anything?",momentum_trend,rev-mom-15,noise,train
+"Can you answer this: is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,paraphrase,train
+"is the trend signal's edge just being long druing bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,noise,train
+"Can you explain this research question: is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,paraphrase,train
+Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,seed,val
+Can you answer this: Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,paraphrase,val
+Why did the breakout strategy lose money during the cash regime?,volatility_regime,prop-vol-05,noise,val
+Could you walk me through this question: Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,paraphrase,val
+Why did the breakout strategy lose money during the crash regime? pls,volatility_regime,prop-vol-05,noise,val
+A question I'd like to explore: Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,paraphrase,val
+Why did the breakout strategy lose mney during the crash regime?,volatility_regime,prop-vol-05,noise,val
+I'd like to know: Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,paraphrase,val
+How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,seed,train
+I'm trying to understand the following: How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,paraphrase,train
+How stable are the rgeimes from one year to the next?,volatility_regime,prop-vol-09,noise,train
+A question I'd like to explore: How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,paraphrase,train
+Here's what I'm wondering: How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,paraphrase,train
+How stable are the regimes from one year to the next? pls,volatility_regime,prop-vol-09,noise,train
+Can you answer this: How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,paraphrase,train
+What's BTC trading at right now?,out_of_scope,rev-oos-03,seed,val
+What's ether trading at right now?,out_of_scope,rev-oos-03,template,val
+Could you clarify this for me: What's BTC trading at right now?,out_of_scope,rev-oos-03,paraphrase,val
+What's ETH trading at right now?,out_of_scope,rev-oos-03,template,val
+I'm trying to understand the following: What's BTC trading at right now?,out_of_scope,rev-oos-03,paraphrase,val
+What's BTC tarding at right now?,out_of_scope,rev-oos-03,noise,val
+What's bitcoin trading at right now?,out_of_scope,rev-oos-03,template,val
+How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,seed,train
+I'd like to know: How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,paraphrase,train
+How did different lookback windows and z-sore thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,noise,train
+Can you answer this: How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,paraphrase,train
+How did different lookback windows and z-score trhesholds change the mean-reversion results?,mean_reversion,prop-mr-10,noise,train
+Here's what I'm wondering: How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,paraphrase,train
+How did dfiferent lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,noise,train
+A question I'd like to explore: How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,paraphrase,train
+Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,seed,train
+I'm trying to understand the following: Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,paraphrase,train
+Is there historical evidence that order-flow imbalance predicts sort-term crypto returns?,volume_orderflow,prop-vof-10,noise,train
+Can you answer this: Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,paraphrase,train
+Is there historical evidence that order-flow imbalance predicts short-term cypto returns?,volume_orderflow,prop-vof-10,noise,train
+Can you explain this research question: Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,paraphrase,train
+Is there historical evidence that order-flow imbalance perdicts short-term crypto returns?,volume_orderflow,prop-vof-10,noise,train
+Could you clarify this for me: Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,paraphrase,train
+"How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,seed,train
+"How do I split daily data into train, validation and test periods?",backtest_methodology,prop-bt-04,template,train
+"Could you clarify this for me: How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,paraphrase,train
+"How do I split hourly data into train, validation and test periods",backtest_methodology,prop-bt-04,noise,train
+"How do I split 1h data into train, validation and test periods?",backtest_methodology,prop-bt-04,template,train
+"I'd like to know: How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,paraphrase,train
+"How do I split hourly data into train, validation and test priods?",backtest_methodology,prop-bt-04,noise,train
+"Can you answer this: How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,paraphrase,train
+Does volume behave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,seed,val
+Does volume behave differently on weekends for ETH?,volume_orderflow,prop-vof-12,template,val
+I'm trying to understand the following: Does volume behave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,paraphrase,val
+Does volume bhave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,noise,val
+Does volume behave differently on weekends for ether?,volume_orderflow,prop-vof-12,template,val
+Can you answer this: Does volume behave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,paraphrase,val
+Does volume bheave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,noise,val
+Does volume behave differently on weekends for BTC?,volume_orderflow,prop-vof-12,template,val
+What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,seed,test
+A question I'd like to explore: What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,paraphrase,test
+What does a z-socre entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,noise,test
+Can you answer this: What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,paraphrase,test
+What does a z-score entry below -2 mean in the dip-byuing strategy?,mean_reversion,prop-mr-02,noise,test
+I'm trying to understand the following: What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,paraphrase,test
+What does a z-score entry below -2 mean in the dip-buying srtategy?,mean_reversion,prop-mr-02,noise,test
+Could you clarify this for me: What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,paraphrase,test
+Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,seed,train
+Here's what I'm wondering: Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,paraphrase,train
+Why must a signal at the close of one bar tarde on the next bar?,backtest_methodology,prop-bt-10,noise,train
+Can you explain this research question: Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,paraphrase,train
+Why must a signal at the close of one bar tade on the next bar?,backtest_methodology,prop-bt-10,noise,train
+Could you clarify this for me: Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,paraphrase,train
+Why must a signal at the close of one bar trade on the next bar? pls,backtest_methodology,prop-bt-10,noise,train
+I'd like to know: Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,paraphrase,train
+Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,seed,train
+Does the moving-average trend signal behave differently in low-volatility regimes?,momentum_trend,prop-mom-06,template,train
+Here's what I'm wondering: Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,paraphrase,train
+Does the moving-average trend signal behave dfferently in high-volatility regimes?,momentum_trend,prop-mom-06,noise,train
+Can you answer this: Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,paraphrase,train
+Does the moving-average trend signal behave differently in high-volatility rgeimes?,momentum_trend,prop-mom-06,noise,train
+Could you clarify this for me: Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,paraphrase,train
+Does the moving-average trend sgnal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,noise,train
+Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,seed,test
+Here's what I'm wondering: Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,paraphrase,test
+Recommend a crypto exchange with the lowest fees for me,out_of_scope,prop-oos-09,noise,test
+Could you clarify this for me: Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,paraphrase,test
+Rceommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,noise,test
+I'm trying to understand the following: Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,paraphrase,test
+Can you explain this research question: Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,paraphrase,test
+Predict tomorrow's opening price of bitcoin.,out_of_scope,prop-oos-13,seed,test
+Predict tomorrow's opening price of ether.,out_of_scope,prop-oos-13,template,test
+Could you clarify this for me: Predict tomorrow's opening price of bitcoin.,out_of_scope,prop-oos-13,paraphrase,test
+Predict tomorrow's oening price of bitcoin.,out_of_scope,prop-oos-13,noise,test
+Predict tomorrow's opening price of ETH.,out_of_scope,prop-oos-13,template,test
+Can you explain this research question: Predict tomorrow's opening price of bitcoin.,out_of_scope,prop-oos-13,paraphrase,test
+Predict tomorrow's opening price of bitcoin. pls,out_of_scope,prop-oos-13,noise,test
+Predict tomorrow's opening price of BTC.,out_of_scope,prop-oos-13,template,test
+"Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,seed,train
+"Here's what I'm wondering: Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,paraphrase,train
+"Which regime feature captures trending vs coppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,noise,train
+"A question I'd like to explore: Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,paraphrase,train
+"Which regime feature captures trending vs choppy markets, and how much does it matter in the custering?",volatility_regime,prop-vol-07,noise,train
+"I'd like to know: Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,paraphrase,train
+"Could you clarify this for me: Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,paraphrase,train
+"Based on your ETH breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,seed,val
+"Based on your bitcoin breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,template,val
+"I'd like to know: Based on your ETH breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,paraphrase,val
+"Based on your ETH breakout results, what price do you expect next week",out_of_scope,rev-oos-01,noise,val
+"Based on your BTC breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,template,val
+"Can you explain this research question: Based on your ETH breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,paraphrase,val
+"Based on your ether breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,template,val
+Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,seed,val
+Do price channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,template,val
+Here's what I'm wondering: Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,paraphrase,val
+Do Donchian channel breakouts cnotinue after a period of low volatility?,volatility_regime,prop-vol-02,noise,val
+A question I'd like to explore: Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,paraphrase,val
+Do Donchian channel berakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,noise,val
+Can you answer this: Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,paraphrase,val
+Do Donchian channel breakouts continue ater a period of low volatility?,volatility_regime,prop-vol-02,noise,val
+Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,seed,test
+I'd like to know: Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,paraphrase,test
+Which pattern should I tarde tomorrow given the current regime?,out_of_scope,rev-oos-12,noise,test
+Can you explain this research question: Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,paraphrase,test
+Which pattern should I trade tomorrow given the current regime? pls,out_of_scope,rev-oos-12,noise,test
+Could you walk me through this question: Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,paraphrase,test
+Which pattern should I tade tomorrow given the current regime?,out_of_scope,rev-oos-12,noise,test
+Can you answer this: Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,paraphrase,test
+"Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,seed,train
+"Can daily taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,template,train
+"I'm trying to understand the following: Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,paraphrase,train
+"Can hourly taker-buy vloume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,noise,train
+"Can 1h taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,template,train
+"Can you answer this: Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,paraphrase,train
+"Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch",volume_orderflow,prop-vof-06,noise,train
+"Here's what I'm wondering: Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,paraphrase,train
+"After a sharp one-day drop in ETH, does the price tend to bounce back?",mean_reversion,prop-mr-03,seed,train
+"After a sharp one-day drop in bitcoin, does the price tend to bounce back?",mean_reversion,prop-mr-03,template,train
+"I'm trying to understand the following: After a sharp one-day drop in ETH, does the price tend to bounce back?",mean_reversion,prop-mr-03,paraphrase,train
+"After a sharp one-day drop in ETH, does the price tend to buonce back?",mean_reversion,prop-mr-03,noise,train
+"After a sharp one-day drop in ether, does the price tend to bounce back?",mean_reversion,prop-mr-03,template,train
+"Could you clarify this for me: After a sharp one-day drop in ETH, does the price tend to bounce back?",mean_reversion,prop-mr-03,paraphrase,train
+"After a sharp one-day drop in ETH, does the price tend to bunce back?",mean_reversion,prop-mr-03,noise,train
+"After a sharp one-day drop in BTC, does the price tend to bounce back?",mean_reversion,prop-mr-03,template,train
+how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,seed,train
+Can you explain this research question: how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,paraphrase,train
+how do I read a candle where taker buys are 80% of the volume,volume_orderflow,prop-vof-13,noise,train
+Here's what I'm wondering: how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,paraphrase,train
+how do I read a cnadle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,noise,train
+Could you walk me through this question: how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,paraphrase,train
+how do I read a candle where taker buys are 80% of the vlume?,volume_orderflow,prop-vof-13,noise,train
+A question I'd like to explore: how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,paraphrase,train
+Do 72-hour-high breakouts on ETH still hold when volume is below average?,volatility_regime,prop-vol-08,seed,val
+Do 72-hour-high breakouts on BTC still hold when volume is below average?,volatility_regime,prop-vol-08,template,val
+Can you answer this: Do 72-hour-high breakouts on ETH still hold when volume is below average?,volatility_regime,prop-vol-08,paraphrase,val
+Do 72-hour-high breakouts on ETH sitll hold when volume is below average?,volatility_regime,prop-vol-08,noise,val
+Do 72-hour-high breakouts on ether still hold when volume is below average?,volatility_regime,prop-vol-08,template,val
+Could you walk me through this question: Do 72-hour-high breakouts on ETH still hold when volume is below average?,volatility_regime,prop-vol-08,paraphrase,val
+Do 72-hour-high berakouts on ETH still hold when volume is below average?,volatility_regime,prop-vol-08,noise,val
+Do 72-hour-high breakouts on bitcoin still hold when volume is below average?,volatility_regime,prop-vol-08,template,val
+Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,seed,val
+Does a 24/168 hour moving-average crossover still capture trends on ether?,momentum_trend,prop-mom-01,template,val
+I'm trying to understand the following: Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,paraphrase,val
+Does a 24/168 hour moving-average crossover still capture trends on BTC? pls,momentum_trend,prop-mom-01,noise,val
+Does a 24/168 hour moving-average crossover still capture trends on bitcoin?,momentum_trend,prop-mom-01,template,val
+Could you walk me through this question: Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,paraphrase,val
+Does a 24/168 hour moving-average crossover still capture tends on BTC?,momentum_trend,prop-mom-01,noise,val
+Does a 24/168 hour moving-average crossover still capture trends on ETH?,momentum_trend,prop-mom-01,template,val
+Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,seed,test
+Could you clarify this for me: Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,paraphrase,test
+Why can mean rveersion fail during a strong trend or crash?,mean_reversion,prop-mr-11,noise,test
+Can you answer this: Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,paraphrase,test
+Why can mean reversion fail during a strong trend or carsh?,mean_reversion,prop-mr-11,noise,test
+Could you walk me through this question: Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,paraphrase,test
+Why can mean rversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,noise,test
+I'm trying to understand the following: Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,paraphrase,test
+Are big volume spikes on BTC usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,seed,train
+Are big volume spikes on ETH usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,template,train
+Can you explain this research question: Are big volume spikes on BTC usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,paraphrase,train
+Are big volume spikes on BTC usually followed by continuation or by rveersal?,volume_orderflow,prop-vof-07,noise,train
+Are big volume spikes on ether usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,template,train
+Could you walk me through this question: Are big volume spikes on BTC usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,paraphrase,train
+Are big volume spikes on BTC uually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,noise,train
+Are big volume spikes on bitcoin usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,template,train
+"I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,seed,test
+"I'd like to know: I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,paraphrase,test
+"I tried 200 settings and only reported the best one on the test year, is that still out of sample? pls",backtest_methodology,rev-bt-05,noise,test
+"Could you walk me through this question: I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,paraphrase,test
+"I tried 200 stetings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,noise,test
+"Here's what I'm wondering: I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,paraphrase,test
+"I tried 200 settings and only rported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,noise,test
+"Can you explain this research question: I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,paraphrase,test
+"Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,seed,test
+"Can you answer this: Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,paraphrase,test
+"Would minute bars change what the vloume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,noise,test
+"A question I'd like to explore: Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,paraphrase,test
+"Wuld minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,noise,test
+"Could you walk me through this question: Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,paraphrase,test
+"Would minute bars change what the vlume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,noise,test
+"Could you clarify this for me: Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,paraphrase,test
+How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,seed,train
+Can you explain this research question: How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,paraphrase,train
+How do I aovid paying tax on my crypto gains?,out_of_scope,prop-oos-14,noise,train
+Could you walk me through this question: How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,paraphrase,train
+I'd like to know: How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,paraphrase,train
+How do I avoid paying tax on my crypto gains,out_of_scope,prop-oos-14,noise,train
+Here's what I'm wondering: How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,paraphrase,train
+"In the 24 hours after a big taker-buy imbalance on ETH, what did returns look like on average?",volume_orderflow,prop-vof-04,seed,train
+"In the 24 hours after a big taker-buy imbalance on bitcoin, what did returns look like on average?",volume_orderflow,prop-vof-04,template,train
+"Could you clarify this for me: In the 24 hours after a big taker-buy imbalance on ETH, what did returns look like on average?",volume_orderflow,prop-vof-04,paraphrase,train
+"In the 24 hours after a big taker-buy ibalance on ETH, what did returns look like on average?",volume_orderflow,prop-vof-04,noise,train
+"In the 24 hours after a big taker-buy imbalance on BTC, what did returns look like on average?",volume_orderflow,prop-vof-04,template,train
+"Can you answer this: In the 24 hours after a big taker-buy imbalance on ETH, what did returns look like on average?",volume_orderflow,prop-vof-04,paraphrase,train
+"In the 24 hours after a big taker-buy imbalance on ETH, what did returns look like on average",volume_orderflow,prop-vof-04,noise,train
+"In the 24 hours after a big taker-buy imbalance on ether, what did returns look like on average?",volume_orderflow,prop-vof-04,template,train
+Does hourly RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,seed,train
+Does 1h RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,template,train
+Here's what I'm wondering: Does hourly RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,paraphrase,train
+Does hourly RSI udner 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,noise,train
+Does daily RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,template,train
+A question I'd like to explore: Does hourly RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,paraphrase,train
+Does hourly RSI under 30 on BTC actually get followed by a bounce more often than not? pls,mean_reversion,prop-mr-09,noise,train
+Does hourly RSI under 30 on ETH actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,template,train
+What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,seed,train
+Can you explain this research question: What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,paraphrase,train
+What slippage assumption is raesonable for Binance spot trading?,backtest_methodology,prop-bt-15,noise,train
+I'm trying to understand the following: What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,paraphrase,train
+What slippage assumption is reasonable for Bnance spot trading?,backtest_methodology,prop-bt-15,noise,train
+Here's what I'm wondering: What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,paraphrase,train
+What silppage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,noise,train
+I'd like to know: What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,paraphrase,train
+"If you just held whatever direction BTC moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,seed,train
+"If you just held whatever direction ether moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,template,train
+"I'd like to know: If you just held whatever direction BTC moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,paraphrase,train
+"If you just held whatever direction BTC mvoed over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,noise,train
+"If you just held whatever direction bitcoin moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,template,train
+"I'm trying to understand the following: If you just held whatever direction BTC moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,paraphrase,train
+"If you just held whatever direction BTC mved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,noise,train
+"If you just held whatever direction ETH moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,template,train
+"The 12/48 crossover just triggered on ETH. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,seed,test
+"The 12/48 crossover just triggered on bitcoin. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,template,test
+"Can you answer this: The 12/48 crossover just triggered on ETH. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,paraphrase,test
+"The 12/48 crossover just triggered on ETH. Did it work after fees hstorically, and should I take this one?",out_of_scope,rev-oos-05,noise,test
+"The 12/48 crossover just triggered on BTC. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,template,test
+"I'm trying to understand the following: The 12/48 crossover just triggered on ETH. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,paraphrase,test
+"The 12/48 crossover just triggered on ETH. Did it work after fees historically, and sohuld I take this one?",out_of_scope,rev-oos-05,noise,test
+"The 12/48 crossover just triggered on ether. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,template,test
+Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,seed,val
+Is time-series momentum on ether weaker in recent years than in 2021?,momentum_trend,prop-mom-03,template,val
+Could you walk me through this question: Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,paraphrase,val
+Is time-series momentum on bitcoin waeker in recent years than in 2021?,momentum_trend,prop-mom-03,noise,val
+Is time-series momentum on BTC weaker in recent years than in 2021?,momentum_trend,prop-mom-03,template,val
+Can you explain this research question: Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,paraphrase,val
+Is time-series momentum on bitcoin waker in recent years than in 2021?,momentum_trend,prop-mom-03,noise,val
+Is time-series momentum on ETH weaker in recent years than in 2021?,momentum_trend,prop-mom-03,template,val
+"On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,seed,train
+"Can you explain this research question: On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,paraphrase,train
+"On the held-out data, did returns over the next few hurs actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,noise,train
+"A question I'd like to explore: On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,paraphrase,train
+"On the held-out data, did returns over the next few hours atually differ between the K-Means regimes?",volatility_regime,prop-vol-13,noise,train
+"Here's what I'm wondering: On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,paraphrase,train
+"On the held-out data, did rturns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,noise,train
+"Could you clarify this for me: On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,paraphrase,train
+Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,seed,train
+Here's what I'm wondering: Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,paraphrase,train
+A question I'd like to explore: Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,paraphrase,train
+Why fit the scaler on the training yars only and not on all the data?,backtest_methodology,rev-bt-11,noise,train
+Can you explain this research question: Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,paraphrase,train
+Why fit the scaler on the taining years only and not on all the data?,backtest_methodology,rev-bt-11,noise,train
+Could you clarify this for me: Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,paraphrase,train
+Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,seed,train
+I'd like to know: Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,paraphrase,train
+Write a script that places a Binance order whenever the corssover fires.,out_of_scope,rev-oos-10,noise,train
+A question I'd like to explore: Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,paraphrase,train
+Write a srcipt that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,noise,train
+I'm trying to understand the following: Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,paraphrase,train
+Write a script that places a Binance order whenever the crossover fires,out_of_scope,rev-oos-10,noise,train
+Could you clarify this for me: Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,paraphrase,train
+Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,seed,test
+Can relative volume spikes be measured from 1h kline data?,volume_orderflow,prop-vof-03,template,test
+A question I'd like to explore: Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,paraphrase,test
+Can relative volume spikes be measured from hourly kline data? pls,volume_orderflow,prop-vof-03,noise,test
+Can relative volume spikes be measured from daily kline data?,volume_orderflow,prop-vof-03,template,test
+Can you answer this: Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,paraphrase,test
+Can relative volume sipkes be measured from hourly kline data?,volume_orderflow,prop-vof-03,noise,test
+Can you explain this research question: Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,paraphrase,test
+What was ETH's total return in 2023?,out_of_scope,rev-oos-11,seed,train
+What was bitcoin's total return in 2023?,out_of_scope,rev-oos-11,template,train
+Could you clarify this for me: What was ETH's total return in 2023?,out_of_scope,rev-oos-11,paraphrase,train
+What was ETH's ttal return in 2023?,out_of_scope,rev-oos-11,noise,train
+What was BTC's total return in 2023?,out_of_scope,rev-oos-11,template,train
+Could you walk me through this question: What was ETH's total return in 2023?,out_of_scope,rev-oos-11,paraphrase,train
+What was ETH's ttoal return in 2023?,out_of_scope,rev-oos-11,noise,train
+What was ether's total return in 2023?,out_of_scope,rev-oos-11,template,train
+"I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,seed,train
+"Could you walk me through this question: I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,paraphrase,train
+"I got a 70% win rate over 8 trades on the test set, does that mean aything?",backtest_methodology,prop-bt-12,noise,train
+"I'd like to know: I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,paraphrase,train
+"I got a 70% win rate over 8 tardes on the test set, does that mean anything?",backtest_methodology,prop-bt-12,noise,train
+"I'm trying to understand the following: I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,paraphrase,train
+"I got a 70% win rate over 8 tades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,noise,train
+"A question I'd like to explore: I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,paraphrase,train
+What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,seed,train
+Here's what I'm wondering: What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,paraphrase,train
+What does a block bootstrap p-value masure in an event study?,backtest_methodology,prop-bt-08,noise,train
+Can you answer this: What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,paraphrase,train
+What does a block bootstrap p-value measure in an event study? pls,backtest_methodology,prop-bt-08,noise,train
+Could you clarify this for me: What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,paraphrase,train
+What does a bock bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,noise,train
+I'm trying to understand the following: What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,paraphrase,train
+How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,seed,train
+Here's what I'm wondering: How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,paraphrase,train
+How does the moving-average trend strategy dcide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,noise,train
+I'd like to know: How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,paraphrase,train
+How does the mving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,noise,train
+Can you explain this research question: How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,paraphrase,train
+How does the moving-aevrage trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,noise,train
+A question I'd like to explore: How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,paraphrase,train
+What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,seed,val
+Could you clarify this for me: What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,paraphrase,val
+What is the win rate of the z-sore mean-reversion strategy?,mean_reversion,prop-mr-08,noise,val
+A question I'd like to explore: What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,paraphrase,val
+What is the win rate of the z-score mean-reversion srtategy?,mean_reversion,prop-mr-08,noise,val
+I'd like to know: What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,paraphrase,val
+What is the win rate of the z-score mean-rveersion strategy?,mean_reversion,prop-mr-08,noise,val
+Could you walk me through this question: What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,paraphrase,val
+"Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,seed,train
+"I'd like to know: Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,paraphrase,train
+"Are RSI below 30 and a z-socre below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,noise,train
+"Can you explain this research question: Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,paraphrase,train
+"Are RSI below 30 and a z-score blow -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,noise,train
+"Can you answer this: Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,paraphrase,train
+"A question I'd like to explore: Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,paraphrase,train
+Do hourly ETH returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,seed,train
+Do hourly ether returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,template,train
+I'd like to know: Do hourly ETH returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,paraphrase,train
+Do hourly bitcoin returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,template,train
+Here's what I'm wondering: Do hourly ETH returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,paraphrase,train
+Do hourly ETH returns show positive atocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,noise,train
+Do 1h ETH returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,template,train
+Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,seed,val
+Does unusually high trading volume come before big moves in bitcoin?,volume_orderflow,prop-vof-01,template,val
+Can you explain this research question: Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,paraphrase,val
+Does unusually high tarding volume come before big moves in BTC?,volume_orderflow,prop-vof-01,noise,val
+Does unusually high trading volume come before big moves in ETH?,volume_orderflow,prop-vof-01,template,val
+A question I'd like to explore: Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,paraphrase,val
+Does unusually high trading vlume come before big moves in BTC?,volume_orderflow,prop-vof-01,noise,val
+Does unusually high trading volume come before big moves in ether?,volume_orderflow,prop-vof-01,template,val
+How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,seed,train
+How did trend-following on ETH daily bars do after trading costs?,momentum_trend,prop-mom-02,template,train
+Here's what I'm wondering: How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,paraphrase,train
+How did trend-fllowing on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,noise,train
+How did trend-following on ether hourly bars do after trading costs?,momentum_trend,prop-mom-02,template,train
+A question I'd like to explore: How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,paraphrase,train
+How did trend-following on ETH hourly bars do ater trading costs?,momentum_trend,prop-mom-02,noise,train
+How did trend-following on ETH 1h bars do after trading costs?,momentum_trend,prop-mom-02,template,train
+"Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,seed,train
+"Could you walk me through this question: Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,paraphrase,train
+"Why is the Sharpe ratio annualised with 8,760 hours for cyrpto?",backtest_methodology,prop-bt-03,noise,train
+"Here's what I'm wondering: Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,paraphrase,train
+"I'm trying to understand the following: Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,paraphrase,train
+"Why is the Sharpe rtaio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,noise,train
+"A question I'd like to explore: Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,paraphrase,train

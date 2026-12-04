@@ -142,3 +142,49 @@ Codex review of the round-1 fixes found 6 issues. 5 were fixed by Claude, each a
 Recorded, not fixed:
 - **Concurrent `make corpus` while `make chunks` runs can make chunking fail on a sha256 mismatch (medium).** It fails closed: nothing wrong is published. Builds are single-user and sequential (`make corpus chunks index`).
 - **A front-matter paragraph that starts with `Abstract:` followed by an author block (high-ish, synthetic).** Not present in any of the 4 registered papers: all four start with the registered title, then "Abstract", and the email scan of `data/corpus` and chunks finds 0 matches. Any new arXiv entry needs the same spot-check (noted in the corpus brief for future additions).
+
+## 2026-12-04 — M4 intent data design
+- **Paraphraser:** rule-based (slot templates such as BTC↔ETH/bitcoin/ether, horizons and indicators; class-neutral question frames; noise such as typos, lowercase, "pls"). No LLM. Recorded in `dataset.json`.
+  **Reason:** CPU Qwen generation is about 100 s per answer locally (M1 smoke), and a Colab LLM step would make the dataset depend on an external run. Deterministic rules give byte-identical rebuilds. Doc 03 §6.3 allows templates.
+  **Limit:** the frames are prefixes ("Can you explain …: <seed>"), so variety comes mainly from the owner's seeds. The hard set (owner-written, after freeze) is the honest number.
+  **Alternatives:** Qwen 1.5B paraphrases on free Colab (can be added later as an extra `source=paraphrase_llm` step).
+- **Dedup scope:** MiniLM cosine > 0.95 drops near-duplicates only across **different** `group_id`s; exact duplicates are dropped everywhere. Noise variants are deliberately close to their seed and the split is by group, so within-group near-duplicates cannot leak.
+- **Sealing:** the synthetic intent **test** split is loaded only through `guard.check_splits` (FREEZE=1). The hard set is read only by `intents.load_hard` (FREEZE first). No other module or script may name it (test).
+- **Dry run on the agent-drafted seeds** (not committed): 700 rows (115–118 per class), split 484/107/109.
+
+## 2026-12-04 — Owner decision: ZeroGPU runtime layout (SPEC §5)
+- **Decision (Atul, decision card, 4 Dec 2026):** on ZeroGPU, the intent classifier, MiniLM retrieval and generation all run inside **one** `@spaces.GPU` call, and the main process runs no torch. Locally and on CPU Basic they stay on CPU, unchanged.
+- **Reason:** the ZeroGPU smoke failure (`worker_init → "No CUDA GPUs are available"`) went away once the main process stopped running torch (PR #6, verified live with mode `llm-gpu`).
+- **Applied:** the single sentence in SPEC §5 is updated. No other scope or AC changes. M6 reuses the PR #6 pattern (`gpu_pipeline`, a keyword-retrieval fallback when the GPU call fails, `cuda_available` without touching torch).
+
+## 2026-12-04 — M4 adversarial review (round 1)
+Codex found 9 issues. Fixed (brief `coord/briefs/M4-review-fixes.md`, tests first):
+- B4 output must be exactly one class name;
+- B1 forecast/advice rules for take-profit, expected price and "where will … trade";
+- the data-size curve samples whole groups stratified by class;
+- the latency sample is fixed and class-balanced;
+- checkpoint provenance (config hash, dataset sha, seed) is checked before scoring;
+- the Colab notebook keeps CUDA torch;
+- the hard-set header test reads exactly the header bytes, unbuffered;
+- the "buy now" wording was removed from a test string.
+
+Kept, with reason:
+- **The synthetic intent test split sits in the committed `dataset.csv` (reported critical).** It is generated deterministically from the owner's seeds. The sealing rule is about *evaluating* on it: loading goes through `guard.check_splits`, so `test` needs FREEZE=1, and no script reaches it. This is the same pattern as the 2025 rows in the committed klines parquet.
+  Splitting it into a separate uncommitted file would make the dataset non-reproducible from the repo. `dataset_sha256` hashes the whole file as provenance only.
+
+## 2026-12-04 — DistilBERT hub id
+- **Decision:** use the canonical id `distilbert/distilbert-base-uncased` in config. It is the same weights as `distilbert-base-uncased` named in SPEC AC4.6.
+- **Reason:** the current hub client resolves the legacy un-namespaced alias through the Xet read-token endpoint, which returns 404, so `from_pretrained("distilbert-base-uncased")` fails.
+- **Note:** large downloads on this machine need `HF_HUB_DISABLE_XET=1`, because the Xet transfer stalls ("connection struggling").
+
+## 2026-12-04 — M4 adversarial review (round 2, last)
+Codex found 5 issues. Fixed by Claude, tests first:
+- the checkpoint provenance hash covers only training-relevant settings (`intents` + `classifier` minus runtime/benchmark keys), so changing the thread count no longer invalidates a checkpoint;
+- the B4 parser accepts one class name with at most one *matched* wrapper and one trailing `.`/`:`;
+- `measure_latency` creates its output directory.
+
+Recorded, not fixed:
+- **Dataset rebuilt between load and hash in `train_classifier` (medium).** This is a race between two concurrent `make` runs. Builds are sequential, and the report re-checks the dataset sha before scoring.
+- **B1 regex edge cases** (a decimal amount in a take-profit question; "where will the stop-loss be by Friday in this backtest"). B1 is a hand-written baseline whose job is to show what quick rules achieve. Its misses are part of the result and do not affect the app's refusal (classifier + τ + forecast rules in M6).
+
+Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 ms with torch's default thread count and about 11 ms with 4 threads. `classifier.inference_threads: 4` is runtime-only.

@@ -128,9 +128,7 @@ def split_mask(df: pd.DataFrame, split: str) -> pd.Series:
     return split_rows
 
 
-def evaluate_split_positions(
-    w: pd.Series, ret: pd.Series, cost_bps: float, cfg: dict
-) -> BacktestResult:
+def evaluate_split_positions(w: pd.Series, ret: pd.Series, cost_bps: float, cfg: dict) -> BacktestResult:
     """Evaluate aligned split positions and bar returns from a flat start."""
     cost = cost_rate(cost_bps)
     returns = strategy_returns(w, ret, cost)

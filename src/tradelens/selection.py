@@ -13,9 +13,7 @@ def select_params(table: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     if table["split"].isin(guard.SEALED_SPLITS).any():
         raise guard.SealedSplitError("Parameter selection received rows from a sealed split.")
 
-    candidates = table.loc[
-        table["split"].eq("val") & table["cost_bps"].eq(settings["base_cost_bps"])
-    ]
+    candidates = table.loc[table["split"].eq("val") & table["cost_bps"].eq(settings["base_cost_bps"])]
     if candidates.empty:
         raise ValueError("No rows match the configured selection split and base cost.")
 
