@@ -60,11 +60,11 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T5.1 | Regime features f1–f5 + leakage tests | AC5.1 | critical | todo |
-| T5.2 | Train-only winsorise/scaler/K-Means, predict-only on val/test | AC5.2, AC5.3 | critical | todo |
-| T5.3 | K selection table K = 2…8 + rule | AC5.4 | critical | todo |
-| T5.4 | Centroids, names, PCA plot, per-regime strategy table with bootstrap CI | AC5.5 | critical | todo |
-| T5.5 | `cards.py` TL-RESULTS cards from tables only + forbidden-wording test | AC5.6, AC5.7 | critical | todo |
+| T5.1 | Regime features f1–f5 + leakage tests | AC5.1 | critical | done |
+| T5.2 | Train-only winsorise/scaler/K-Means, predict-only on val/test | AC5.2, AC5.3 | critical | done |
+| T5.3 | K selection table K = 2…8 + rule | AC5.4 | critical | done | K = 2 (only K passing the 12 h run gate) |
+| T5.4 | Centroids, names, PCA plot, per-regime strategy table with bootstrap CI | AC5.5 | critical | done | names, PCA, shares, per-regime tables (train/val; test after freeze) |
+| T5.5 | `cards.py` TL-RESULTS cards from tables only + forbidden-wording test | AC5.6, AC5.7 | critical | done | 8 cards (P1–P3 + regimes × train/val); test cards after freeze |
 
 ## M6 Ask pipeline and Gradio app (local) — target Wed 9 Dec
 

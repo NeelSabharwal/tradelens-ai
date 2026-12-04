@@ -188,3 +188,12 @@ Recorded, not fixed:
 - **B1 regex edge cases** (a decimal amount in a take-profit question; "where will the stop-loss be by Friday in this backtest"). B1 is a hand-written baseline whose job is to show what quick rules achieve. Its misses are part of the result and do not affect the app's refusal (classifier + τ + forecast rules in M6).
 
 Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 ms with torch's default thread count and about 11 ms with 4 threads. `classifier.inference_threads: 4` is runtime-only.
+
+## 2026-12-04 — M5 regimes and cards
+- **Stability gate:** `bootstrap_ari.min = 0.80`, the mean ARI over 20 bootstrap refits; doc 03 gives no number. The 2021–22 vs 2022–23 period-ARI check is not implemented; bootstrap ARI is the stability measure.
+- **Run-length gate:** the median run is computed per symbol on time-ordered train rows, and the minimum over symbols counts.
+- **Result (train, real data):** K = 2. All K pass ARI (0.95–0.98) and share; only K = 2 passes the ≥ 12 h median-run gate (K ≥ 3: 5–7 h, which flicker). Names: "Calm flat, choppy" (45 % of train) and "Volatile flat, choppy" (55 %); val shares 45/55.
+  The silhouette is higher at K = 4 (0.274 vs 0.242), but those regimes switch every few hours, so they are not usable descriptively. This is reported as is; no settings were tuned after seeing it.
+- **Card formatting:** ratios with 2 decimals, fractions as % with 1 decimal, counts as integers, and **per-regime hourly mean returns and CIs in basis points** (1 decimal; 1 bp = 0.01 %). At 1-decimal %, hourly means all showed "0.0 %".
+  The card test allows exactly these renderings of table values plus dates, cost, CI level and parameter values.
+- **Cards** are text files in `artifacts/cards/` (committed). M6 indexes and attaches them. TEST cards are built only after freeze (FREEZE=1).

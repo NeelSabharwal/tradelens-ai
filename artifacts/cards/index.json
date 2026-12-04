@@ -1,0 +1,26 @@
+{
+  "cards": [
+    "TL-RESULTS-P1-TRAIN",
+    "TL-RESULTS-P2-TRAIN",
+    "TL-RESULTS-P3-TRAIN",
+    "TL-RESULTS-REGIMES-TRAIN",
+    "TL-RESULTS-P1-VAL",
+    "TL-RESULTS-P2-VAL",
+    "TL-RESULTS-P3-VAL",
+    "TL-RESULTS-REGIMES-VAL"
+  ],
+  "provenance": {
+    "config_hash": "9d12e7d3b7b370ca5fbe76f1707c04e3ba0be7910b940a92ea7d719c2ab7b265",
+    "git_commit": "eb07f0727f903bea2de624f61afcf36e262b1627",
+    "source_sha256": {
+      "regimes/centroids.parquet": "dbe8feb8808a1bb9d1b81705b61501ec7b07fa50b71ba43b1da2611a91684480",
+      "regimes/per_regime.parquet": "b753323b41281f8c7de46782753648b79b2e5ab3ba826e882518d56f3adfc6b5",
+      "regimes/regime_share.parquet": "b4b9aeedc7858384e76222699183773f66da0bf04ce653f228fd38daf918e8b9",
+      "results/backtests.parquet": "c4de51ed8adffa67260f3c38a67e9d153464046fab3f3381d5e08ed2f560f74b",
+      "results/baselines.parquet": "cafbf3d4e4b6fad7c371e2bc800616603444d8d72d1110cfc02d95487fcc6056",
+      "results/events.parquet": "8ab050b3f1bcfd7aa18f77c2d6f28ae3e7002ac63496f9567dda3c69be4de535",
+      "results/random_timing.parquet": "d6039eabdb214dab1aaa9725a20bfe973542af19caeee76c84cb16227101e951",
+      "results/selection.json": "3ce9a62f644f94c8d5a01bc88e0781b068fb90418556d865d422619bb64ae14d"
+    }
+  }
+}
