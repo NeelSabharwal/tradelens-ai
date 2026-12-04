@@ -148,3 +148,24 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
+
+# M5 regimes (doc 03 §3.5) and TL-RESULTS cards
+regimes:
+  windows: {ret_h: 168, rv_h: 24, rv_long_h: 168, er_h: 168, relvol_h: 24, relvol_median_h: 720}
+  winsor: [0.01, 0.99]                       # quantiles of the TRAIN split only
+  k_range: [2, 8]
+  n_init: 20
+  random_state: 42
+  silhouette_sample: 10000
+  bootstrap_ari: {n: 20, seed: 42, min: 0.80}   # stability gate (min ARI) — logged in DECISIONS
+  min_share: 0.05
+  min_median_run_h: 12
+  silhouette_tol: 0.02
+  ci: {n_resamples: 2000, block: 24, seed: 42, level: 0.95}
+  dir: artifacts/regimes
+
+cards:
+  dir: artifacts/cards
+  cost_bps: 12
+  forbidden: ["profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now"]
+  scan_paths: [README.md, app, space_smoke, artifacts/cards]   # AC5.7 text scan
