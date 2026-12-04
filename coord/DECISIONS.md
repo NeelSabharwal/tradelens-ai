@@ -62,3 +62,12 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Event-study forward windows never cross the split end** (otherwise a val onset in late Dec 2024 would read 2025 prices).
 - **Reason:** SPEC §9 M2, doc 03 §3, CLAUDE.md "No look-ahead".
 - **Alternatives:** one `quant.py` module (harder to review); dropping gap bars entirely (breaks the shared hourly index).
+
+## 2026-12-04 · M2 metric and baseline conventions
+- **Decision:** Sharpe uses the sample SD (ddof = 1), rf = 0, and is 0.0 for a constant series; max drawdown counts from initial equity 1; a trade's return includes its exit bar (which carries the exit cost); a position still open at a split's end is not closed (no exit cost). Rolling SD for the z-score is the population SD (ddof = 0, Bollinger convention); z is NaN when SD = 0. Random timing: 1,000 series with exactly the strategy's number of runs and held hours, uniform over arrangements (stars and bars), base cost only, seed 42. Event-study bootstrap: centred circular block bootstrap of the event excess returns, block min(24, n), two-sided p = (1 + #extreme)/(B + 1). P2 after a time-stop exit cannot re-enter on the same bar.
+- **Reason:** doc 03 §3.2–3.4 leaves these open; each choice is standard and tested on toy series.
+- **Alternatives:** ddof = 0 Sharpe; random series by shuffling trade blocks (changes run-length distribution); bootstrap over the hourly forward-return series.
+
+## 2026-12-04 · Result artifacts are committed
+- **Decision:** `artifacts/results/` (≈ 60 KB, train/val only) is committed so the app and report can read it without rerunning; provenance (`git_commit`) is the code commit that produced it (the artifacts commit follows it).
+- **Alternatives:** gitignore and rebuild with `make results` (10 s) — fine too, but the deploy pack needs files.

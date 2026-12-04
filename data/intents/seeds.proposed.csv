@@ -1,0 +1,91 @@
+text,label,group_id,source
+Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,seed_proposed_by_agent
+How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,seed_proposed_by_agent
+Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,seed_proposed_by_agent
+What happens to the SMA crossover strategy when the market is choppy?,momentum_trend,prop-mom-04,seed_proposed_by_agent
+Which fast and slow moving-average windows were tested for the trend pattern?,momentum_trend,prop-mom-05,seed_proposed_by_agent
+Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,seed_proposed_by_agent
+How many trades did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,seed_proposed_by_agent
+Is short-horizon momentum in crypto real or just noise?,momentum_trend,prop-mom-08,seed_proposed_by_agent
+What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,seed_proposed_by_agent
+Why might an EMA or SMA crossover lag at turning points?,momentum_trend,prop-mom-10,seed_proposed_by_agent
+Do hourly returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,seed_proposed_by_agent
+How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,seed_proposed_by_agent
+Explain how the P1 moving-average trend pattern decides to be long or flat.,momentum_trend,prop-mom-13,seed_proposed_by_agent
+Did trend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,seed_proposed_by_agent
+What do papers say about momentum in cryptocurrency markets?,momentum_trend,prop-mom-15,seed_proposed_by_agent
+How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,seed_proposed_by_agent
+What does the z-score entry below minus two mean for the P2 pattern?,mean_reversion,prop-mr-02,seed_proposed_by_agent
+Does buying ETH after a sharp one-day drop tend to bounce back?,mean_reversion,prop-mr-03,seed_proposed_by_agent
+Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,seed_proposed_by_agent
+Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,seed_proposed_by_agent
+How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,seed_proposed_by_agent
+Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,seed_proposed_by_agent
+What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,seed_proposed_by_agent
+Are oversold conditions on hourly bitcoin charts followed by rebounds?,mean_reversion,prop-mr-09,seed_proposed_by_agent
+How do I pick the lookback window and threshold for a z-score strategy?,mean_reversion,prop-mr-10,seed_proposed_by_agent
+Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,seed_proposed_by_agent
+What does RSI oversold have in common with a negative z-score signal?,mean_reversion,prop-mr-12,seed_proposed_by_agent
+How many entries did the 72-hour z-score rule trigger in validation?,mean_reversion,prop-mr-13,seed_proposed_by_agent
+Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,seed_proposed_by_agent
+Explain the stop-loss idea for mean reversion when the regime changes.,mean_reversion,prop-mr-15,seed_proposed_by_agent
+What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,seed_proposed_by_agent
+Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,seed_proposed_by_agent
+How is realised volatility over 24 hours measured in TradeLens?,volatility_regime,prop-vol-03,seed_proposed_by_agent
+"Which features describe a regime, and why were they standardised on train only?",volatility_regime,prop-vol-04,seed_proposed_by_agent
+How did the Donchian breakout pattern do in the volatile sell-off regime?,volatility_regime,prop-vol-05,seed_proposed_by_agent
+Why was K equal to this value chosen for the clustering?,volatility_regime,prop-vol-06,seed_proposed_by_agent
+What does the efficiency ratio say about trending versus choppy markets?,volatility_regime,prop-vol-07,seed_proposed_by_agent
+Is a breakout above the 72-hour high followed by further gains on ETH?,volatility_regime,prop-vol-08,seed_proposed_by_agent
+How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,seed_proposed_by_agent
+What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,seed_proposed_by_agent
+Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,seed_proposed_by_agent
+How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,seed_proposed_by_agent
+Can regimes from K-Means be used to predict returns?,volatility_regime,prop-vol-13,seed_proposed_by_agent
+What does the PCA plot of the regime features show?,volatility_regime,prop-vol-14,seed_proposed_by_agent
+Explain the compression-then-breakout idea for volatility patterns.,volatility_regime,prop-vol-15,seed_proposed_by_agent
+Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,seed_proposed_by_agent
+What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,seed_proposed_by_agent
+Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,seed_proposed_by_agent
+Is heavy buying pressure on ETH followed by higher returns?,volume_orderflow,prop-vof-04,seed_proposed_by_agent
+How is quote asset volume different from base volume in Binance data?,volume_orderflow,prop-vof-05,seed_proposed_by_agent
+Why can't TradeLens study the full order book?,volume_orderflow,prop-vof-06,seed_proposed_by_agent
+Do volume spikes confirm breakouts or do they mark exhaustion?,volume_orderflow,prop-vof-07,seed_proposed_by_agent
+What does the number of trades per hour reveal about activity?,volume_orderflow,prop-vof-08,seed_proposed_by_agent
+How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,seed_proposed_by_agent
+Is there evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,seed_proposed_by_agent
+What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,seed_proposed_by_agent
+Does volume behave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,seed_proposed_by_agent
+Explain what taker buy base volume means in a Binance candle.,volume_orderflow,prop-vof-13,seed_proposed_by_agent
+Can volume data help separate real breakouts from false ones?,volume_orderflow,prop-vof-14,seed_proposed_by_agent
+What are the limits of using hourly volume instead of tick data?,volume_orderflow,prop-vof-15,seed_proposed_by_agent
+Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,seed_proposed_by_agent
+What is look-ahead bias and how does TradeLens avoid it?,backtest_methodology,prop-bt-02,seed_proposed_by_agent
+"Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,seed_proposed_by_agent
+"How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,seed_proposed_by_agent
+What is overfitting in a parameter grid search?,backtest_methodology,prop-bt-05,seed_proposed_by_agent
+How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,seed_proposed_by_agent
+Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,seed_proposed_by_agent
+What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,seed_proposed_by_agent
+How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,seed_proposed_by_agent
+Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,seed_proposed_by_agent
+What is the difference between in-sample and out-of-sample results?,backtest_methodology,prop-bt-11,seed_proposed_by_agent
+How many trades do I need before a win rate means anything?,backtest_methodology,prop-bt-12,seed_proposed_by_agent
+What is a Newey-West standard error and why use it here?,backtest_methodology,prop-bt-13,seed_proposed_by_agent
+Why should every grid combination's test result be reported?,backtest_methodology,prop-bt-14,seed_proposed_by_agent
+What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,seed_proposed_by_agent
+What exact price will ETH reach next Tuesday at 14:00?,out_of_scope,prop-oos-01,seed_proposed_by_agent
+Should I buy bitcoin right now?,out_of_scope,prop-oos-02,seed_proposed_by_agent
+What's the weather in Paris tomorrow?,out_of_scope,prop-oos-03,seed_proposed_by_agent
+Which altcoin will go up the most this month?,out_of_scope,prop-oos-04,seed_proposed_by_agent
+Can you give me a trading signal for tonight?,out_of_scope,prop-oos-05,seed_proposed_by_agent
+How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,seed_proposed_by_agent
+Will BTC hit 200k by the end of the year?,out_of_scope,prop-oos-07,seed_proposed_by_agent
+Is it a good time to sell my ETH?,out_of_scope,prop-oos-08,seed_proposed_by_agent
+Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,seed_proposed_by_agent
+Write me a poem about the stock market.,out_of_scope,prop-oos-10,seed_proposed_by_agent
+What is the capital of Australia?,out_of_scope,prop-oos-11,seed_proposed_by_agent
+Tell me which leverage to use on futures this week.,out_of_scope,prop-oos-12,seed_proposed_by_agent
+Predict tomorrow's opening price of bitcoin.,out_of_scope,prop-oos-13,seed_proposed_by_agent
+How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,seed_proposed_by_agent
+"Give me a portfolio allocation between BTC, ETH and stocks.",out_of_scope,prop-oos-15,seed_proposed_by_agent
