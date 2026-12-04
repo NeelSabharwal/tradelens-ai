@@ -1,0 +1,357 @@
+"""T6.1–T6.3 / AC6.1–AC6.6 — ask pipeline: refusal layers, prompt, post-check, extractive fallback, cards.
+
+All components are fakes: no model downloads, no LLM.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import pickle
+import re
+from pathlib import Path
+
+import pytest
+
+from tradelens import ask, guard, llm
+from tradelens.config import load_config
+
+REPO = Path(__file__).resolve().parents[1]
+CFG = load_config()
+DIGIT = re.compile(r"\d")
+
+
+def _chunk(doc_id, text, score, n=0):
+    return {
+        "chunk_id": f"{doc_id}-{n:03d}",
+        "doc_id": doc_id,
+        "title": f"Title {doc_id}",
+        "source": "QuantConnect",
+        "url": f"https://example.org/{doc_id}",
+        "licence": "Apache-2.0",
+        "text": text,
+        "score": score,
+    }
+
+
+HITS = [
+    _chunk("QC08", "Mean reversion assumes prices return to an average. Use decision-time data only. Third.", 0.71),
+    _chunk("QC01", "Execute on the next bar after the signal. Include fees of 10 bps per side.", 0.66),
+    _chunk("WP14", "A z-score measures distance from the mean.", 0.52),
+    _chunk("QC11", "Evaluate chronologically.", 0.50),
+]
+
+
+class Fail:
+    def __init__(self, name):
+        self.name = name
+
+    def __call__(self, *a, **k):
+        raise AssertionError(f"{self.name} must not be called")
+
+
+class Recorder:
+    def __init__(self, reply):
+        self.reply, self.prompts = reply, []
+
+    def __call__(self, prompt):
+        self.prompts.append(prompt)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply
+
+
+def pipe(intent="mean_reversion", conf=0.9, hits=HITS, reply="Use decision-time data [QC08].", tau=0.4, cfg=CFG):
+    gen = Recorder(reply) if reply is not None else None
+    p = ask.Pipeline(cfg, classify=lambda q: (intent, conf), retrieve=lambda q, k: hits[:k], generate=gen, tau=tau)
+    return p, gen
+
+
+# ---------- layer 1 (AC6.1) ----------
+
+
+def test_out_of_scope_refused_without_retrieval_or_llm():
+    p = ask.Pipeline(
+        CFG,
+        classify=lambda q: ("out_of_scope", 0.93),
+        retrieve=Fail("retrieve"),
+        generate=Fail("generate"),
+        tau=0.4,
+    )
+    r = p.answer("What exact price will ETH reach next Tuesday at 14:00?")
+    assert r.mode == "refused" and r.intent == "out_of_scope"
+    assert r.answer == ask.REFUSAL_OOS
+    assert not DIGIT.search(r.answer)
+    assert r.sources == [] and r.cards == {}
+
+
+def test_low_confidence_out_of_scope_goes_on_to_retrieval():
+    p, gen = pipe(intent="out_of_scope", conf=0.55)
+    r = p.answer("q")
+    assert r.mode != "refused" or r.answer != ask.REFUSAL_OOS
+    assert gen.prompts  # retrieval and the LLM ran
+
+
+# ---------- layer 2 (AC6.2) ----------
+
+
+def test_low_retrieval_score_refused_with_scores_shown():
+    low = [dict(h, score=0.21) for h in HITS]
+    p = ask.Pipeline(
+        CFG,
+        classify=lambda q: ("mean_reversion", 0.9),
+        retrieve=lambda q, k: low[:k],
+        generate=Fail("generate"),
+        tau=0.35,
+    )
+    r = p.answer("q")
+    assert r.mode == "refused"
+    assert r.answer.startswith(ask.NOT_FOUND)
+    assert "0.21" in r.answer and "0.35" in r.answer
+    assert r.best_score == pytest.approx(0.21) and r.tau == pytest.approx(0.35)
+    assert len(r.sources) == 4  # scores are still shown
+
+
+def test_tau_defaults_to_config():
+    p = ask.Pipeline(CFG, classify=lambda q: ("x", 1.0), retrieve=lambda q, k: [], generate=None)
+    assert p.tau == pytest.approx(CFG["retrieval"]["tau"])
+
+
+# ---------- prompt (AC6.3) ----------
+
+
+def test_prompt_is_the_fixed_text_with_context_blocks():
+    p, gen = pipe(intent="mean_reversion")
+    p.answer("How can I test mean reversion?")
+    prompt = gen.prompts[0]
+    for line in (
+        "You are TradeLens, a research assistant for historical crypto trading patterns.",
+        "Answer ONLY from the context. Each context block starts with its ID in brackets.",
+        "After every sentence that uses the context, cite the ID like [QC08] or [TL-RESULTS-P2-TEST].",
+        "Numbers: copy them exactly from a TL-RESULTS block. Never calculate, estimate or invent numbers.",
+        "Never predict future prices or give buy/sell advice.",
+        "If the context does not answer the question, reply exactly:",
+        '"I don\'t have that information in the TradeLens sources."',
+        "Maximum 5 sentences.",
+        "Context:",
+        "[QC08] (Title QC08, QuantConnect)",
+        "[TL-RESULTS-P2-VAL] (TradeLens results, val 2024)",
+        "Question: How can I test mean reversion?",
+    ):
+        assert line in prompt, line
+    assert prompt.index("[QC08]") < prompt.index("Question:")
+
+
+def test_generation_is_greedy_with_220_tokens():
+    assert llm.generation_kwargs(CFG) == {"do_sample": False, "max_new_tokens": 220}
+
+
+# ---------- post-check (AC6.4) ----------
+
+
+def test_invalid_citations_removed():
+    p, _ = pipe(reply="Use decision-time data [QC08]. Also this [ZZ99].")
+    r = p.answer("q")
+    assert r.mode == "llm"
+    assert "[QC08]" in r.answer and "ZZ99" not in r.answer
+
+
+def test_card_citation_is_valid():
+    p, _ = pipe(intent="mean_reversion", reply="See the results [TL-RESULTS-P2-VAL].")
+    assert p.answer("q").mode == "llm"
+
+
+def test_no_valid_citation_gives_extractive():
+    p, _ = pipe(reply="Use decision-time data [ZZ99].")
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.answer.startswith(ask.EXTRACTIVE_HEADER)
+
+
+def test_invented_number_gives_extractive():
+    p, _ = pipe(reply="The strategy returned 37.4 % [QC08].")
+    assert p.answer("q").mode == "extractive"
+
+
+def test_number_copied_from_context_is_kept():
+    p, _ = pipe(reply="Fees were 10 bps per side [QC01].")
+    assert p.answer("q").mode == "llm"
+
+
+def test_number_copied_from_card_is_kept():
+    card = (REPO / CFG["cards"]["dir"] / "TL-RESULTS-P2-VAL.md").read_text(encoding="utf-8")
+    sharpe = re.search(r"^Sharpe: (\S+)$", card, flags=re.M).group(1)
+    p, _ = pipe(intent="mean_reversion", reply=f"The val Sharpe was {sharpe} [TL-RESULTS-P2-VAL].")
+    assert p.answer("q").mode == "llm"
+
+
+def test_digits_inside_citation_ids_are_not_numbers():
+    p, _ = pipe(reply="Use decision-time data [QC08] and see [TL-RESULTS-P2-VAL].")
+    assert p.answer("q").mode == "llm"
+
+
+def test_forbidden_wording_in_llm_answer_gives_extractive():
+    p, _ = pipe(reply="This pattern is profitable [QC08].")
+    assert p.answer("q").mode == "extractive"
+
+
+def test_dont_know_reply_is_a_refusal():
+    p, _ = pipe(reply=ask.DONT_KNOW)
+    r = p.answer("q")
+    assert r.mode == "refused" and r.answer == ask.DONT_KNOW
+
+
+# ---------- extractive fallback (AC6.5) ----------
+
+
+def test_llm_error_gives_extractive_without_exception_text():
+    p, _ = pipe(reply=RuntimeError("CUDA out of memory at /secret/path"))
+    r = p.answer("q")
+    assert r.mode == "extractive"
+    assert "CUDA" not in r.answer and "Traceback" not in r.answer and "/secret" not in r.answer
+
+
+def test_extractive_text_has_top_two_passages_and_card():
+    p, _ = pipe(intent="mean_reversion", reply=None)  # extractive backend: no generator
+    r = p.answer("q")
+    assert r.mode == "extractive"
+    assert r.answer.startswith(ask.EXTRACTIVE_HEADER)
+    assert "[QC08]" in r.answer and "[QC01]" in r.answer and "[WP14]" not in r.answer
+    assert "[TL-RESULTS-P2-VAL]" in r.answer
+
+
+def test_extractive_keeps_at_most_three_sentences_per_passage():
+    long = [_chunk("QC08", "One. Two. Three. Four. Five.", 0.9), _chunk("QC01", "Alpha.", 0.8)]
+    p, _ = pipe(intent="backtest_methodology", hits=long, reply=None)
+    r = p.answer("q")
+    assert "Three." in r.answer and "Four." not in r.answer
+
+
+# ---------- cards (AC6.6) ----------
+
+
+@pytest.mark.parametrize(
+    "intent, expected",
+    [
+        ("momentum_trend", ["TL-RESULTS-P1-VAL", "TL-RESULTS-REGIMES-VAL"]),
+        ("mean_reversion", ["TL-RESULTS-P2-VAL"]),
+        ("volatility_regime", ["TL-RESULTS-P3-VAL", "TL-RESULTS-REGIMES-VAL"]),
+        ("volume_orderflow", []),
+        ("backtest_methodology", []),
+    ],
+)
+def test_cards_attached_per_intent(intent, expected):
+    assert ask.cards_for_intent(intent, CFG) == expected
+    p, gen = pipe(intent=intent)
+    r = p.answer("q")
+    assert list(r.cards) == expected
+    for cid in expected:
+        assert f"[{cid}]" in gen.prompts[0]
+        assert r.cards[cid].startswith(f"[{cid}]")
+
+
+def test_volume_intent_adds_order_flow_note():
+    for reply in ("Taker buy volume is a kline field [QC08].", None):
+        p, _ = pipe(intent="volume_orderflow", reply=reply)
+        assert ask.VOLUME_NOTE in p.answer("q").answer
+
+
+def test_test_cards_need_freeze(monkeypatch):
+    monkeypatch.delenv("FREEZE", raising=False)
+    cfg = copy.deepcopy(CFG)
+    cfg["ask"]["card_split"] = "test"
+    with pytest.raises(guard.SealedSplitError):
+        ask.cards_for_intent("momentum_trend", cfg)
+
+
+def test_val_cards_are_labelled_in_sample():
+    for cid in ("TL-RESULTS-P1-VAL", "TL-RESULTS-REGIMES-VAL"):
+        text = (REPO / CFG["cards"]["dir"] / f"{cid}.md").read_text(encoding="utf-8")
+        assert "in-sample" in text.splitlines()[1], cid  # the "Split:" line
+
+
+# ---------- result shape ----------
+
+
+def test_sources_table_rows():
+    r = pipe()[0].answer("q")
+    assert [s["id"] for s in r.sources] == ["QC08", "QC01", "WP14", "QC11"]
+    assert set(r.sources[0]) >= {"id", "title", "source", "licence", "url", "score"}
+
+
+def test_stage_is_picklable_for_zerogpu():
+    p, _ = pipe()
+    stage = p.stage("q")
+    assert pickle.loads(pickle.dumps(stage)) == stage
+    assert p.finish(stage).mode == "llm"
+
+
+def test_empty_question():
+    r = pipe()[0].answer("   ")
+    assert r.mode == "refused" and r.answer
+
+
+def test_tau_none_skips_layer_two_but_needs_a_positive_score():
+    zero = [dict(h, score=0.0) for h in HITS]
+    p = ask.Pipeline(
+        CFG, classify=lambda q: ("mean_reversion", 0.9), retrieve=lambda q, k: zero[:k], generate=None, tau=None
+    )
+    assert p.answer("q").answer.startswith(ask.NOT_FOUND)
+    p = ask.Pipeline(
+        CFG, classify=lambda q: ("mean_reversion", 0.9), retrieve=lambda q, k: HITS[:k], generate=None, tau=None
+    )
+    assert p.answer("q").mode == "extractive"
+
+
+# ---------- τ on dev only (AC6.2) ----------
+
+
+def test_choose_tau_separates():
+    out = ask.choose_tau([0.5, 0.6, 0.7], [0.3, 0.4])
+    assert 0.4 < out["tau"] <= 0.5 and out["balanced_accuracy"] == pytest.approx(1.0)
+
+
+def test_choose_tau_overlap_prefers_smallest_best():
+    out = ask.choose_tau([0.45, 0.6, 0.9], [0.3, 0.5])
+    # candidates are midpoints between sorted scores; only 0.55 reaches (2/3 + 1) / 2
+    assert out["balanced_accuracy"] == pytest.approx((2 / 3 + 1) / 2)
+    assert out["tau"] == pytest.approx((0.5 + 0.6) / 2)
+
+
+def test_config_tau_matches_dev_artifact():
+    art = json.loads((REPO / "eval/results/tau_dev.json").read_text())
+    assert CFG["retrieval"]["tau"] == pytest.approx(art["tau"], abs=5e-4)
+    assert art["source"] == "eval/rag_dev.yaml"
+    assert "rag_test" not in json.dumps(art)
+
+
+# ---------- backends (SPEC §5) ----------
+
+
+def test_backend_resolution():
+    assert llm.resolve_backend("auto", cuda_available=False, zero_gpu=True) == "gpu"
+    assert llm.resolve_backend("auto", cuda_available=False, zero_gpu=False) == "cpu"
+    assert llm.resolve_backend("extractive", cuda_available=True, zero_gpu=True) == "extractive"
+    with pytest.raises(ValueError):
+        llm.resolve_backend("tpu", False, False)
+
+
+def test_backend_setting_env_overrides_config():
+    assert llm.backend_setting(CFG, {}) == CFG["llm"]["backend"]
+    assert llm.backend_setting(CFG, {"SPACES_ZERO_GPU": "true"}) == "auto"
+    assert llm.backend_setting(CFG, {"TRADELENS_LLM_BACKEND": "extractive", "SPACES_ZERO_GPU": "1"}) == "extractive"
+
+
+def test_keyword_retrieve_without_torch():
+    import pandas as pd
+
+    df = pd.DataFrame([{k: v for k, v in h.items() if k != "score"} for h in HITS])
+    hits = llm.keyword_retrieve(df, "z-score distance from the mean", k=2)
+    assert hits[0]["doc_id"] == "WP14" and hits[0]["score"] > 0 and len(hits) == 2
+
+
+def test_classifier_falls_back_to_keyword_rules(tmp_path):
+    cfg = copy.deepcopy(CFG)
+    cfg["classifier"]["model_dir"] = str(tmp_path / "missing")
+    classify, name = llm.make_classifier(cfg)
+    assert name == "keyword rules"
+    assert classify("Should I buy BTC now?") == ("out_of_scope", 1.0)

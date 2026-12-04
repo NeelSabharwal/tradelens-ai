@@ -208,3 +208,11 @@ Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 
 - **Decision:** cards now refuse to build when (a) the regime tables have no rows for a requested split, or (b) an events row's `too_few` flag disagrees with the configured `min_events` (the table was built with another threshold). Small fixes made by Claude (< 10 lines) with tests first.
 - **Reason:** a card must never show a threshold or a split that its source table does not support (AC5.6).
 - No other defects found in look-ahead, attribution, f5, split-local costs, block bootstrap, run length, wording or the sealed split. Review loop closed (2 rounds).
+
+## 2026-12-04 — M6 ask pipeline design (T6.1–T6.3)
+- **Decision:** `ask.py` is pure Python (no torch at import). `Pipeline.stage()` runs classify → layer 1 (out_of_scope, p ≥ 0.6) → top-4 retrieval → layer 2 (best < τ) → cards → prompt → generate, and returns a picklable `Stage`; `finish()` does the citation, number and wording post-checks and the extractive fallback in the main process. On ZeroGPU, `stage()` is the one function wrapped in `@spaces.GPU` (owner decision); a failed GPU call falls back to keyword rules + keyword retrieval + extractive.
+- **τ = 0.5225**, chosen on the dev set only (`eval/results/tau_dev.json`): midpoint maximising balanced accuracy (0.876: 17/19 answerable kept, 6/7 unanswerable refused), ties → smallest τ. Overlap remains, so layers 1 and 3 and the post-check matter too.
+- **Cards:** momentum → P1 + REGIMES, mean reversion → P2, volatility → P3 + REGIMES, others none; split `ask.card_split: val` until freeze. Val cards now say "in-sample: parameters were selected on this split"; test cards will say "out-of-sample".
+- **Cards are not added to the FAISS index:** they are attached by intent, so the numbers are always present, and the M3 index and dev retrieval results stay unchanged. Alternative (doc 03 §5.4: index cards too) deferred; it would change the dev scores τ was fit on.
+- **Number post-check:** every number token in an LLM answer (citations stripped) must appear verbatim in an attached card or retrieved chunk; otherwise extractive. Forbidden wording → extractive.
+- **Classifier in the app:** fine-tuned DistilBERT when `models/intent-distilbert` exists with valid provenance, else keyword rules (B1) with p = 1.0, named in the UI.
