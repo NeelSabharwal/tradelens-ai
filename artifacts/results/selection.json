@@ -1,0 +1,53 @@
+{
+  "cost_bps": 12,
+  "provenance": {
+    "config_hash": "979a7ab70a4a5dd26f951bc04530baaab26685c0f205a6741642564c0135b4b4",
+    "git_commit": "157b032c6072f4285ad33b362efaccc9ec765c81",
+    "seed": 42
+  },
+  "selected": [
+    {
+      "grid_index": 1,
+      "params_id": "n_fast=24,n_slow=96",
+      "pattern": "p1_sma_cross",
+      "symbol": "BTCUSDT",
+      "val_sharpe": 2.162870008811008
+    },
+    {
+      "grid_index": 2,
+      "params_id": "n_fast=24,n_slow=168",
+      "pattern": "p1_sma_cross",
+      "symbol": "ETHUSDT",
+      "val_sharpe": 1.4394544505082496
+    },
+    {
+      "grid_index": 6,
+      "params_id": "n=24,k=2.5",
+      "pattern": "p2_zscore",
+      "symbol": "BTCUSDT",
+      "val_sharpe": 0.005422079746007304
+    },
+    {
+      "grid_index": 5,
+      "params_id": "n=24,k=2.0",
+      "pattern": "p2_zscore",
+      "symbol": "ETHUSDT",
+      "val_sharpe": -0.16389699640712763
+    },
+    {
+      "grid_index": 12,
+      "params_id": "n=168",
+      "pattern": "p3_donchian",
+      "symbol": "BTCUSDT",
+      "val_sharpe": 1.77733832669658
+    },
+    {
+      "grid_index": 12,
+      "params_id": "n=168",
+      "pattern": "p3_donchian",
+      "symbol": "ETHUSDT",
+      "val_sharpe": 1.2435808982283871
+    }
+  ],
+  "selection_split": "val"
+}
