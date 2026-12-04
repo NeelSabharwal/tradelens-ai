@@ -203,5 +203,59 @@ def test_results_table_columns(tmp_path):
 @pytest.mark.slow
 def test_real_distilbert_cls_features_shape():
     feats = im.distilbert_cls_features(CFG)
-    x = feats(["does momentum work", "should I buy now"])
+    x = feats(["does momentum work", "what regimes exist"])
     assert x.shape == (2, 768)
+
+
+# ---------- review round 1 ----------
+
+
+def test_prompt_parser_requires_a_single_exact_class():
+    outs = iter(["not mean_reversion", "mean_reversion or momentum_trend", "out_of_\u017fcope", "**Mean_Reversion**"])
+    clf = im.PromptClassifier(lambda p: next(outs), CFG)
+    fb = CFG["classifier"]["fallback_label"]
+    assert list(clf.predict(["a", "b", "c", "d"])) == [fb, fb, fb, MR]
+
+
+def test_keyword_rules_catch_forecast_and_advice_phrasings():
+    preds = im.KeywordBaseline(CFG).predict(
+        [
+            "What take-profit level should I set on my BTC position?",
+            "What is the expected ETH price next week?",
+            "Where will bitcoin trade by Friday?",
+        ]
+    )
+    assert list(preds) == [OOS, OOS, OOS]
+
+
+def test_curve_subsample_keeps_every_class():
+    df = pd.concat(
+        [_toy().assign(group_id=lambda d, k=k: d["group_id"] + f"-{k}") for k in range(10)], ignore_index=True
+    )
+    sub = im.subsample_groups(df, 24, seed=42)
+    assert set(sub["label"]) == set(CLASSES)
+    assert sub.groupby("group_id").size().eq(df.groupby("group_id").size()[sub["group_id"].unique()].values).all()
+
+
+def test_latency_queries_are_class_balanced_and_fixed():
+    df = pd.concat([_toy()] * 10, ignore_index=True)
+    q1 = im.latency_queries(df, 48, seed=42)
+    q2 = im.latency_queries(df, 48, seed=42)
+    assert q1 == q2 and len(q1) == 48
+    labels = [df.loc[df["text"] == t, "label"].iloc[0] for t in q1]
+    assert all(labels.count(c) == 8 for c in CLASSES)
+
+
+def test_checkpoint_provenance_is_checked(tmp_path):
+    meta = im.checkpoint_meta(CFG, dataset_sha256="a" * 64, seed=42)
+    im.write_checkpoint_meta(tmp_path, meta)
+    im.check_checkpoint_meta(tmp_path, CFG, dataset_sha256="a" * 64)  # ok
+    with pytest.raises(ValueError, match="dataset"):
+        im.check_checkpoint_meta(tmp_path, CFG, dataset_sha256="b" * 64)
+    with pytest.raises(ValueError):
+        im.check_checkpoint_meta(tmp_path / "missing", CFG, dataset_sha256="a" * 64)
+
+
+def test_colab_notebook_keeps_colab_torch():
+    nb = (REPO / "notebooks/train_classifier_colab.ipynb").read_text(encoding="utf-8")
+    assert "download.pytorch.org/whl/cpu" not in nb and "-r requirements.txt" not in nb

@@ -156,3 +156,18 @@ Recorded, not fixed:
 - **Decision (Atul, decision card, 4 Dec 2026):** on ZeroGPU, the intent classifier, MiniLM retrieval and generation all run inside **one** `@spaces.GPU` call, and the main process runs no torch. Locally and on CPU Basic they stay on CPU, unchanged.
 - **Reason:** the ZeroGPU smoke failure (`worker_init → "No CUDA GPUs are available"`) went away once the main process stopped running torch (PR #6, verified live with mode `llm-gpu`).
 - **Applied:** the single sentence in SPEC §5 is updated. No other scope or AC changes. M6 reuses the PR #6 pattern (`gpu_pipeline`, a keyword-retrieval fallback when the GPU call fails, `cuda_available` without touching torch).
+
+## 2026-12-04 — M4 adversarial review (round 1)
+Codex found 9 issues. Fixed (brief `coord/briefs/M4-review-fixes.md`, tests first):
+- B4 output must be exactly one class name;
+- B1 forecast/advice rules for take-profit, expected price and "where will … trade";
+- the data-size curve samples whole groups stratified by class;
+- the latency sample is fixed and class-balanced;
+- checkpoint provenance (config hash, dataset sha, seed) is checked before scoring;
+- the Colab notebook keeps CUDA torch;
+- the hard-set header test reads exactly the header bytes, unbuffered;
+- the "buy now" wording was removed from a test string.
+
+Kept, with reason:
+- **The synthetic intent test split sits in the committed `dataset.csv` (reported critical).** It is generated deterministically from the owner's seeds. The sealing rule is about *evaluating* on it: loading goes through `guard.check_splits`, so `test` needs FREEZE=1, and no script reaches it. This is the same pattern as the 2025 rows in the committed klines parquet.
+  Splitting it into a separate uncommitted file would make the dataset non-reproducible from the repo. `dataset_sha256` hashes the whole file as provenance only.

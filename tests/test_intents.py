@@ -205,9 +205,10 @@ def test_build_dataset_refuses_missing_owner_seeds(tmp_path):
 
 def test_hard_file_is_header_only():
     """Reads the header line only: once the owner writes rows, no sealed content is read here."""
-    with open(REPO / CFG["intents"]["hard"], encoding="utf-8") as f:
-        header = f.readline().rstrip("\n")
-    assert header == ",".join(CFG["intents"]["hard_columns"])
+    expected = ",".join(CFG["intents"]["hard_columns"]) + "\n"
+    with open(REPO / CFG["intents"]["hard"], "rb", buffering=0) as f:  # unbuffered: reads exactly these bytes
+        header = f.read(len(expected.encode()))
+    assert header.decode("utf-8") == expected
 
 
 def test_hard_loader_refuses_without_freeze():

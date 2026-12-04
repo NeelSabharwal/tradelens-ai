@@ -3,7 +3,7 @@
 import json
 import re
 from collections import Counter
-from itertools import batched
+from itertools import batched, chain, zip_longest
 from pathlib import Path
 from statistics import mean, stdev
 from time import perf_counter
@@ -20,6 +20,9 @@ from tradelens import intents
 from tradelens.config import _REPO_ROOT, config_hash, git_commit
 from tradelens.data import sha256_file
 
+CHECKPOINT_SEED = 42
+_CHECKPOINT_META_FILENAME = "tradelens_meta.json"
+
 # Keep these definitions in sync with the intent labeling guide.
 _DEFINITIONS = {
     "momentum_trend": "Tests whether a directional move persists or a trend-following signal captures continuation.",
@@ -34,6 +37,7 @@ _DEFINITIONS = {
     ),
 }
 
+_EXIT_ORDER = r"(?:take[ -]profit|stop[ -]loss)"
 _OOS = re.compile(
     r"\b(?:future\s+prices?|price\s+targets?|direction\s+forecasts?|trading\s+advice)\b"
     r"|\b(?:price|how much|what)\b[^?!.]*\bwill\b[^?!.]*\b(?:reach|be worth|trade at|close at|cost|hit)\b"
@@ -41,6 +45,16 @@ _OOS = re.compile(
     r"|\b(?:should|shall|can|would)\s+(?:i|we)\s+(?:buy|sell|hold|long|short|invest|keep my)\b"
     r"|\b(?:buy|sell|hold)\s+(?:or\s+)?(?:buy|sell|hold)\b"
     r"|\b(?:buy|sell|hold)\s+(?:btc|eth|bitcoin|ether)\s+(?:now|today|tomorrow)\b"
+    rf"|(?:^|[.!?:]\s*)(?=[^?!.]*\b{_EXIT_ORDER}\b)"
+    r"(?=[^?!.]*\bmy\s+(?:[\w-]+\s+){0,3}position\b)"
+    r"[^?!.]*\b(?:recommend|suggest|should\s+(?:i|we)\s+(?:set|use|place|put|choose|pick|move|adjust|have)"
+    rf"|should\s+(?:my|the)\s+{_EXIT_ORDER}"
+    rf"|(?:what|which)\s+(?:(?:is\s+)?(?:a|the)\s+)?{_EXIT_ORDER}(?:\s+levels?)?\s+(?:for|on))\b"
+    r"|(?:^|:\s*|\b(?:what(?:\s+is|['’]s)|give me|tell me|provide)\s+)"
+    r"\s*(?:(?:the|your)\s+)?expected\b[^?!.]*\bprice\s+"
+    r"(?:next\s+week|tomorrow|by\s+(?:(?:next|this)\s+)?"
+    r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow))\b"
+    r"|\bwhere\s+will\b[^?!.]*\b(?:trade|be)\s+by\b"
     r"|\b(?:weather|sport(?:s|ing)?|football|basketball|recipes?|cooking|kitchen)\b",
     re.IGNORECASE,
 )
@@ -188,17 +202,13 @@ class PromptClassifier:
         self.generate_fn = generate_fn
         self.fallback_label = cfg["classifier"]["fallback_label"]
         classes = cfg["intents"]["classes"]
+        self.classes = set(classes)
         self.instructions = ["Classify the question. Reply with exactly one class name."]
         self.instructions.extend(f"{label}: {_DEFINITIONS[label]}" for label in classes)
         if shots is not None:
             first_examples = shots.drop_duplicates("label").set_index("label")["text"]
             self.instructions.append("Examples:")
             self.instructions.extend(f"{first_examples[label]} -> {label}" for label in classes)
-
-        # Word boundaries exclude substrings, and class components can be separated by any punctuation.
-        patterns = [r"[\W_]*".join(label.split("_")) for label in classes]
-        self.answer_pattern = re.compile(r"(?<![^\W_])(?:" + "|".join(patterns) + r")(?![^\W_])", re.IGNORECASE)
-        self.normalized_labels = {label.replace("_", ""): label for label in classes}
 
     def build_prompt(self, q):
         return "\n".join([*self.instructions, f"Question: {q}", "Class:"])
@@ -207,11 +217,9 @@ class PromptClassifier:
         labels = []
         for text in texts:
             answer = self.generate_fn(self.build_prompt(text))
-            match = self.answer_pattern.search(answer)
-            label = self.fallback_label
-            if match:
-                label = self.normalized_labels[re.sub(r"[\W_]", "", match[0].lower())]
-            labels.append(label)
+            answer = re.sub(r"""^[\s*`"'“”‘’]+|[\s*`"'“”‘’.:]+$""", "", answer)
+            label = answer.lower() if answer.isascii() else self.fallback_label
+            labels.append(label if label in self.classes else self.fallback_label)
         return labels
 
 
@@ -266,18 +274,67 @@ def measure_latency(predict_fn, texts, repeats):
     return {"median_ms": float(np.median(elapsed)), "p95_ms": float(np.percentile(elapsed, 95)), "n": len(elapsed)}
 
 
+def latency_queries(df, n, seed) -> list[str]:
+    """Sample equal numbers of validation texts per class, with replacement for short classes."""
+    per_class, remainder = divmod(n, len(intents.CLASSES))
+    if n < 0 or remainder:
+        raise ValueError(f"Latency sample size must be a nonnegative multiple of {len(intents.CLASSES)}")
+    if not per_class:
+        return []
+
+    rng = np.random.default_rng(seed)
+    queries = []
+    for label in intents.CLASSES:
+        texts = df.loc[df["label"].eq(label), "text"]
+        if texts.empty:
+            raise ValueError(f"Latency sampling requires validation examples for {label}")
+        queries.extend(texts.sample(n=per_class, replace=len(texts) < per_class, random_state=rng))
+    rng.shuffle(queries)
+    return queries
+
+
 def subsample_groups(df, n, seed):
+    """Select whole groups in a seeded round-robin across their intent labels."""
     if n == "all":
         return df
-    sizes = df.groupby("group_id", sort=False).size()
+
+    groups = df.groupby("group_id", observed=True).agg(label=("label", "first"), rows=("label", "size"))
+    rng = np.random.default_rng(seed)
+    by_label = [rng.permutation(rows.index) for _, rows in groups.groupby("label", observed=True)]
+    rng.shuffle(by_label)
     chosen = []
     count = 0
-    for group in np.random.default_rng(seed).permutation(sizes.index):
+    for group in chain.from_iterable(zip_longest(*by_label)):
         if count >= n:
             break
-        chosen.append(group)
-        count += sizes[group]
+        if group is not None:
+            chosen.append(group)
+            count += groups.at[group, "rows"]
     return df.loc[df["group_id"].isin(chosen)]
+
+
+def checkpoint_meta(cfg, dataset_sha256, seed):
+    return {"config_hash": config_hash(cfg), "dataset_sha256": dataset_sha256, "seed": seed}
+
+
+def write_checkpoint_meta(dir, meta):
+    path = Path(dir) / _CHECKPOINT_META_FILENAME
+    path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def check_checkpoint_meta(dir, cfg, dataset_sha256):
+    """Check that the checkpoint was trained with the current config, dataset, and saved seed."""
+    path = Path(dir) / _CHECKPOINT_META_FILENAME
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"Missing or invalid checkpoint metadata at {path}") from error
+    if not isinstance(meta, dict):
+        raise ValueError(f"Invalid checkpoint metadata at {path}")
+    if meta.get("dataset_sha256") != dataset_sha256:
+        raise ValueError(f"Checkpoint dataset SHA-256 differs at {path}")
+    if meta != checkpoint_meta(cfg, dataset_sha256, CHECKPOINT_SEED) or type(meta.get("seed")) is not int:
+        raise ValueError(f"Checkpoint metadata differs from the expected config or seed at {path}")
 
 
 def load_splits(cfg, splits):
@@ -382,6 +439,7 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None):
 
     if out_dir is not None:
         model.load_state_dict(best_weights)
+        (Path(out_dir) / _CHECKPOINT_META_FILENAME).unlink(missing_ok=True)
         model.save_pretrained(out_dir)
         tokenizer.save_pretrained(out_dir)
     return {"history": history, "best_epoch": select_epoch(history), "val_metrics": best_metrics}

@@ -7,12 +7,11 @@ from tradelens import intent_models as im
 from tradelens.config import _REPO_ROOT, load_config
 
 
-def _best_baseline(cfg, out_dir):
+def _best_baseline(out_dir, provenance):
     path = out_dir / "baselines_val.json"
     if not path.is_file():
         raise FileNotFoundError("run `make intent-baselines` to produce the baseline scores")
     payload = json.loads(path.read_text(encoding="utf-8"))
-    provenance = im.results_provenance(cfg)
     if any(payload["provenance"][key] != provenance[key] for key in ("config_hash", "dataset_sha256")):
         raise ValueError("run `make intent-baselines` to refresh scores for the current config and dataset")
     return max((row for row in payload["rows"] if row["split"] == "val"), key=lambda row: row["macro_f1"])
@@ -53,14 +52,16 @@ def main() -> int:
     out_dir = _REPO_ROOT / settings["out_dir"]
     model_dir = _REPO_ROOT / settings["model_dir"]
     try:
-        baseline = _best_baseline(cfg, out_dir)
+        provenance = im.results_provenance(cfg)
+        baseline = _best_baseline(out_dir, provenance)
         if not (model_dir / "config.json").is_file():
             raise FileNotFoundError("run `make classifier` to produce the seed-42 model")
+        im.check_checkpoint_meta(model_dir, cfg, provenance["dataset_sha256"])
     except (FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
 
-    seed = 42
+    seed = im.CHECKPOINT_SEED
     classifier = im.IntentClassifier.load(model_dir)
     predictions, _ = classifier.predict_batch(val["text"])
     scores = im.metrics(val["label"], predictions, classes)
@@ -76,7 +77,14 @@ def main() -> int:
         tfidf = im.TfidfLR(seed).fit(sample["text"], sample["label"])
         tfidf_scores = im.metrics(val["label"], tfidf.predict(val["text"]), classes)
         result = im.finetune(sample, val, cfg, seed)
-        common = {"section": "curve", "split": "val", "seed": seed, "curve_size": size, "train_rows": len(sample)}
+        common = {
+            "section": "curve",
+            "split": "val",
+            "seed": seed,
+            "curve_size": size,
+            "train_rows": len(sample),
+            "train_groups": sample["group_id"].nunique(),
+        }
         rows.extend(
             [
                 {"model": "B2", **common, **tfidf_scores},

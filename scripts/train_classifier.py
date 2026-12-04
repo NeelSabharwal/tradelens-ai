@@ -5,13 +5,16 @@ import sys
 
 from tradelens import intent_models as im
 from tradelens.config import _REPO_ROOT, load_config
+from tradelens.data import sha256_file
 
 
 def main() -> int:
     cfg = load_config()
     try:
         train, val = im.load_validation_data(cfg)
-    except FileNotFoundError as error:
+        dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
+        texts = im.latency_queries(val, 48, im.CHECKPOINT_SEED)
+    except (FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
 
@@ -20,7 +23,10 @@ def main() -> int:
     rows = []
     for seed in settings["seeds"]:
         print(f"Fine-tuning seed {seed}", flush=True)
-        result = im.finetune(train, val, cfg, seed, out_dir=model_dir if seed == 42 else None)
+        out_dir = model_dir if seed == im.CHECKPOINT_SEED else None
+        result = im.finetune(train, val, cfg, seed, out_dir=out_dir)
+        if out_dir is not None:
+            im.write_checkpoint_meta(out_dir, im.checkpoint_meta(cfg, dataset_sha256, seed))
         rows.append(
             {
                 "model": "FT",
@@ -40,10 +46,18 @@ def main() -> int:
     print(path)
 
     classifier = im.IntentClassifier.load(model_dir)
-    texts = val["text"].head(50).tolist()
     classifier.predict(texts[0])  # Warm up the loaded model before timing.
     latency = im.measure_latency(classifier.predict, texts, repeats=1)
-    latency.update({"device": "cpu", "seed": 42, "split": "val", "target_ms": settings["latency_target_ms"]})
+    classes = cfg["intents"]["classes"]
+    latency.update(
+        {
+            "device": "cpu",
+            "seed": im.CHECKPOINT_SEED,
+            "split": "val",
+            "target_ms": settings["latency_target_ms"],
+            "per_class_counts": dict.fromkeys(classes, len(texts) // len(classes)),
+        }
+    )
     latency_path = path.with_name("latency.json")
     latency_path.write_text(json.dumps(latency, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(latency_path)
