@@ -19,12 +19,14 @@ from threadpoolctl import threadpool_limits
 
 from tradelens import backtest, features, guard, patterns, results
 from tradelens.config import _REPO_ROOT, config_hash, git_commit
+from tradelens.data import HOUR_MS
 
 _FEATURES = ["f1", "f2", "f3", "f4", "f5"]
 _BAR_KEYS = ["symbol", "open_time", "split"]
 _REGIME_METRICS = {
     "regime": "int64",
     "hours": "int64",
+    "attributed_hours": "int64",
     "exposure": "float64",
     "mean_return": "float64",
     "sharpe": "float64",
@@ -32,6 +34,8 @@ _REGIME_METRICS = {
     "bh_mean_return": "float64",
     "ci_low": "float64",
     "ci_high": "float64",
+    "cost_bps": "float64",
+    "ci_level": "float64",
 }
 
 
@@ -52,7 +56,7 @@ def regime_features(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     path_length = close.diff().abs().rolling(er_h).sum()
     displacement = close.diff(er_h).abs()
     trailing_volume = quote_volume.rolling(windows["relvol_h"]).sum()
-    median_volume = trailing_volume.rolling(windows["relvol_median_h"]).median()
+    median_volume = trailing_volume.shift(1).rolling(windows["relvol_median_h"]).median()
 
     with np.errstate(divide="ignore", invalid="ignore"):
         return pd.DataFrame(
@@ -104,12 +108,15 @@ def fit_regime_model(X_train: pd.DataFrame | np.ndarray, k: int, cfg: dict) -> R
         return _fit_model(_feature_values(X_train), k, cfg["regimes"])
 
 
-def median_run_length(labels: np.ndarray) -> float:
-    """Return the median length of consecutive runs of the same label."""
+def median_run_length(labels: np.ndarray, times: np.ndarray | pd.Series | None = None) -> float:
+    """Return the median run length, breaking runs at gaps over one hour when times are given."""
     labels = np.asarray(labels)
     if not len(labels):
         return float("nan")
-    boundaries = np.flatnonzero(labels[1:] != labels[:-1]) + 1
+    ends = labels[1:] != labels[:-1]
+    if times is not None:
+        ends |= np.diff(times) > HOUR_MS
+    boundaries = np.flatnonzero(ends) + 1
     return float(np.median(np.diff(np.r_[0, boundaries, len(labels)])))
 
 
@@ -119,9 +126,11 @@ def _min_median_run(X_train: pd.DataFrame | np.ndarray, labels: np.ndarray) -> f
     ordered = X_train.assign(regime=labels)
     if "open_time" in ordered:
         ordered = ordered.sort_values("open_time", kind="stable")
-    if "symbol" in ordered:
-        return float(ordered.groupby("symbol", sort=False)["regime"].agg(median_run_length).min())
-    return median_run_length(ordered["regime"].to_numpy())
+    groups = ordered.groupby("symbol", sort=False) if "symbol" in ordered else [(None, ordered)]
+    return min(
+        (median_run_length(rows["regime"].to_numpy(), rows.get("open_time")) for _, rows in groups),
+        default=float("nan"),
+    )
 
 
 def k_selection_table(
@@ -211,40 +220,52 @@ def name_regimes(centroids_original_units: pd.DataFrame, train_median_f2: float)
     return names
 
 
-def _mean_ci(returns: np.ndarray, block: int, n_resamples: int, seed: int, level: float) -> np.ndarray:
-    """Compute a percentile interval with circular blocks of ordered regime returns."""
+def _mean_ci(
+    returns: np.ndarray, in_regime: np.ndarray, block: int, n_resamples: int, seed: int, level: float
+) -> np.ndarray:
+    """Bootstrap a regime mean from aligned returns and membership on the hourly grid."""
     n = len(returns)
-    block_size = min(block, n)
-    blocks_per_sample = (n + block_size - 1) // block_size
-    offsets = np.arange(block_size)
+    if n < 2 * block:
+        return np.full(2, np.nan)
+    blocks_per_sample = (n + block - 1) // block
+    offsets = np.arange(block)
     rng = np.random.default_rng(seed)
-    means = np.empty(n_resamples)
-    for i in range(n_resamples):
-        starts = rng.integers(n, size=blocks_per_sample)
-        indices = ((starts[:, None] + offsets) % n).ravel()[:n]
-        means[i] = returns[indices].mean()
+    means = []
+    for _ in range(n_resamples):
+        starts = rng.integers(n - block + 1, size=blocks_per_sample)
+        indices = (starts[:, None] + offsets).ravel()[:n]
+        members = indices[in_regime[indices]]
+        if members.size:
+            means.append(returns[members].mean())
     tail = (1 - level) / 2
-    return np.quantile(means, [tail, 1 - tail])
+    return np.quantile(means, [tail, 1 - tail]) if means else np.full(2, np.nan)
 
 
 def per_regime_table(
     df: pd.DataFrame, w: pd.Series, regime: pd.Series, split: str, cfg: dict, cost_bps: float
 ) -> pd.DataFrame:
-    """Attribute each in-split return to the regime known one bar earlier."""
+    """Attribute one symbol's in-split returns to the regimes known one bar earlier."""
     guard.check_split(split)
-    simple_returns = backtest.bar_returns(df["close"])
+    in_split = df["split"].eq(split)
+    simple_returns = backtest.bar_returns(df["close"]).loc[in_split]
+    w = w.loc[in_split]
     net_returns = backtest.strategy_returns(w, simple_returns, backtest.cost_rate(cost_bps))
-    bars = pd.DataFrame({"regime": regime.shift(1), "w": w, "net": net_returns, "simple": simple_returns})
+    bars = pd.DataFrame({"regime": regime.shift(1).loc[in_split], "w": w, "net": net_returns, "simple": simple_returns})
+    attributed_hours = bars["regime"].count()
+    hourly_returns = bars["net"].to_numpy()
+    ci = cfg["regimes"]["ci"]
 
     rows = []
-    for label, group in bars.loc[df["split"].eq(split)].groupby("regime", sort=True):
+    for label, group in bars.groupby("regime", sort=True):
         returns = group["net"].to_numpy()
         exposed = group.loc[group["w"].ne(0), "net"]
-        ci_low, ci_high = _mean_ci(returns, **cfg["regimes"]["ci"])
+        in_regime = bars["regime"].eq(label).to_numpy(dtype=bool, na_value=False)
+        ci_low, ci_high = _mean_ci(hourly_returns, in_regime, **ci)
         rows.append(
             {
                 "regime": label,
                 "hours": len(group),
+                "attributed_hours": attributed_hours,
                 "exposure": group["w"].mean(),
                 "mean_return": returns.mean(),
                 "sharpe": backtest.sharpe(returns, cfg["project"]["hours_per_year"]),
@@ -252,6 +273,8 @@ def per_regime_table(
                 "bh_mean_return": group["simple"].mean(),
                 "ci_low": ci_low,
                 "ci_high": ci_high,
+                "cost_bps": cost_bps,
+                "ci_level": ci["level"],
             }
         )
     return pd.DataFrame(rows, columns=list(_REGIME_METRICS)).astype(_REGIME_METRICS)

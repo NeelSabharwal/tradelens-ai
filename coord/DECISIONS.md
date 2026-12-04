@@ -197,3 +197,9 @@ Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 
 - **Card formatting:** ratios with 2 decimals, fractions as % with 1 decimal, counts as integers, and **per-regime hourly mean returns and CIs in basis points** (1 decimal; 1 bp = 0.01 %). At 1-decimal %, hourly means all showed "0.0 %".
   The card test allows exactly these renderings of table values plus dates, cost, CI level and parameter values.
 - **Cards** are text files in `artifacts/cards/` (committed). M6 indexes and attaches them. TEST cards are built only after freeze (FREEZE=1).
+
+## 2026-12-04 — M5 adversarial review, round 1
+- **Decision:** fixed all 9 findings. (1) per-regime turnover is split-local and starts flat; (2) the CIs are a contiguous-block bootstrap (24 h) over each symbol/split's aligned (R_t, regime_{t-1}) series, NaN when < 2 blocks; (3) f5's volume median uses the prior window (t-1 back); (4) the run-length gate breaks runs at time gaps; (5) cards reject a missing or empty selection and any missing split row; (6) per_regime records `cost_bps` and `ci_level`, and cards print those values; too-few-events lines show the actual n; (7) the regimes card compares with gross buy-and-hold in the same hours and shows the attributed hours per symbol; (8) event stats are labelled gross and params "selected on val"; (9) a keyed per-symbol card test.
+- **Deferred to T8.1:** a test-only results run must preserve `selection.json` from val (the selection is fixed before the freeze); this is handled in the freeze-time run code.
+- **Reason:** correctness of the attributed returns and honest card wording (AC5.3, AC5.6).
+- **Effect:** K = 2 still the only K passing the 12 h run gate (median run 14 h); regime shares val 55.7 % / 44.3 %.

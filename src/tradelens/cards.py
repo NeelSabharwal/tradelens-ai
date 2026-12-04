@@ -59,10 +59,15 @@ def _percent(value: float) -> str:
     return f"{value * 100:.1f} %" if math.isfinite(value) else "unavailable"
 
 
-def _header(card_id: str, split: str, hours: pd.Series, cfg: dict) -> list[str]:
+def _header(card_id: str, split: str, hours: pd.Series, cfg: dict, *, regimes: bool = False) -> list[str]:
     start, end = (str(cfg["splits"][split][key]) for key in ("start", "end"))
+    baseline = (
+        "buy-and-hold gross mean hourly return in the same hours"
+        if regimes
+        else "buy-and-hold and random timing (same trades and exposure)"
+    )
     counts = hours.unique()
-    if len(counts) == 1:
+    if len(counts) == 1 and not regimes:
         hours_text = str(int(counts[0]))
     else:
         hours_text = ", ".join(f"{symbol} {int(count)}" for symbol, count in hours.items()) or "unavailable"
@@ -71,7 +76,7 @@ def _header(card_id: str, split: str, hours: pd.Series, cfg: dict) -> list[str]:
         f"Split: {split}",
         f"Period: {start} to {end}",
         f"Costs: {cfg['cards']['cost_bps']} bps per side",
-        "Baseline: buy-and-hold and random timing (same trades and exposure)",
+        f"Baseline: {baseline}",
         f"Hours: {hours_text}",
     ]
 
@@ -79,14 +84,16 @@ def _header(card_id: str, split: str, hours: pd.Series, cfg: dict) -> list[str]:
 def _pattern_lines(
     symbol: str, params: str, backtest: pd.Series, baseline: pd.Series, timing: pd.Series, event: pd.Series, cfg: dict
 ) -> list[str]:
+    n = int(event["n"])
     if event["too_few"]:
-        event_text = f"too few events (n < {int(cfg['event_study']['min_events'])})"
+        min_events = int(cfg["event_study"]["min_events"])
+        event_text = f"too few events (n = {n} < {min_events}) for mean gross forward log return"
     else:
-        event_text = f"mean forward log return {_percent(event['mean'])} (n = {int(event['n'])})"
+        event_text = f"mean gross forward log return {_percent(event['mean'])} (n = {n})"
     return [
         "",
         f"{symbol}",
-        f"Params: {params}",
+        f"Params (selected on val): {params}",
         f"Cumulative return: {_percent(backtest['cum_return'])}",
         f"Sharpe: {_ratio(backtest['sharpe'])}",
         f"Max drawdown: {_percent(backtest['max_drawdown'])}",
@@ -98,19 +105,19 @@ def _pattern_lines(
     ]
 
 
-def _regime_lines(centroids: pd.DataFrame, shares: pd.DataFrame, rows: pd.DataFrame, cfg: dict) -> list[str]:
+def _regime_lines(centroids: pd.DataFrame, shares: pd.DataFrame, rows: pd.DataFrame) -> list[str]:
     # The centroids' k column stores zero-based labels, one row per fitted regime.
     lines = ["", f"K: {len(centroids)}"]
     share_by_regime = shares.set_index("regime")["share"]
     for centroid in centroids.sort_values("k").itertuples(index=False):
         lines.append(f"{centroid.name}: share {_percent(share_by_regime.get(centroid.k, math.nan))}")
-    ci_level = f"{cfg['regimes']['ci']['level'] * 100:g} %"
     lines.append("")
     for row in rows.sort_values(["pattern", "symbol", "regime"]).itertuples(index=False):
         lines.append(
             f"{_PATTERNS[row.pattern]} {row.symbol}, {row.name}: "
             f"mean hourly return {_bps(row.mean_return)}, Sharpe {_ratio(row.sharpe)}, hours {int(row.hours)}, "
-            f"{ci_level} CI [{_bps(row.ci_low)}, {_bps(row.ci_high)}]"
+            f"{row.ci_level * 100:g} % CI [{_bps(row.ci_low)}, {_bps(row.ci_high)}], "
+            f"buy-and-hold {_bps(row.bh_mean_return)}"
         )
     return lines
 
@@ -128,8 +135,14 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
     )
     cost = cfg["cards"]["cost_bps"]
     selection = source["selection"]
-    if selection["selection_split"] != "val" or selection["cost_bps"] != cost:
+    if not selection.get("selected"):
+        raise ValueError("selection.json must contain at least one selected strategy")
+    if selection.get("selection_split") != "val" or selection.get("cost_bps") != cost:
         raise ValueError("selection.json must contain validation selections at the configured card cost")
+    try:
+        selected = {(row["pattern"], row["symbol"]): row["params_id"] for row in selection["selected"]}
+    except KeyError as exc:
+        raise ValueError(f"selection.json strategy is missing {exc}") from exc
     if cost != cfg["backtest"]["base_cost_bps"]:
         raise ValueError("The card cost must match the base cost used by random timing and per-regime results")
 
@@ -140,17 +153,25 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
         hashes,
         "regimes",
     )
-    selected = {(row["pattern"], row["symbol"]): row["params_id"] for row in selection["selected"]}
     backtests = source["backtests"].loc[lambda rows: rows["cost_bps"].eq(cost)].set_index(_STRATEGY_KEY)
     timing = source["random_timing"].loc[lambda rows: rows["cost_bps"].eq(cost)].set_index(_STRATEGY_KEY)
     events = source["events"].loc[lambda rows: rows["h"].eq(24)].set_index(_STRATEGY_KEY, drop=False)
     baselines = source["baselines"].loc[lambda rows: rows["cost_bps"].eq(cost) & rows["baseline"].eq("buy_and_hold")]
     regime_rows = regime["per_regime"]
+    if "cost_bps" not in regime_rows or not regime_rows["cost_bps"].eq(cost).fillna(False).all():
+        raise ValueError("The per-regime table must record the configured card cost")
     selected_keys = [(pattern, symbol, params) for (pattern, symbol), params in selected.items()]
     regime_rows = regime_rows.loc[pd.MultiIndex.from_frame(regime_rows[_STRATEGY_KEY[:-1]]).isin(selected_keys)]
     cards = {}
     for split in splits:
         baseline = baselines.loc[baselines["split"].eq(split)].set_index("symbol").sort_index()
+        for pattern, symbol, params in selected_keys:
+            key = (pattern, symbol, params, split)
+            for name, table in (("backtests", backtests), ("random timing", timing), ("events", events)):
+                if key not in table.index:
+                    raise ValueError(f"Missing {name} row for {pattern} {symbol} ({params}) in split {split!r}")
+            if symbol not in baseline.index:
+                raise ValueError(f"Missing buy-and-hold row for {symbol} in split {split!r}")
         hours = baseline["n_hours"]
         for pattern, short in _PATTERNS.items():
             card_id = f"TL-RESULTS-{short}-{split.upper()}"
@@ -170,11 +191,12 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
 
         card_id = f"TL-RESULTS-REGIMES-{split.upper()}"
         shares = regime["regime_share"]
-        cards[card_id] = _header(card_id, split, hours, cfg) + _regime_lines(
+        split_regimes = regime_rows.loc[regime_rows["split"].eq(split)]
+        regime_hours = split_regimes.groupby("symbol")["attributed_hours"].first()
+        cards[card_id] = _header(card_id, split, regime_hours, cfg, regimes=True) + _regime_lines(
             regime["centroids"],
             shares.loc[shares["split"].eq(split)],
-            regime_rows.loc[regime_rows["split"].eq(split)],
-            cfg,
+            split_regimes,
         )
 
     output = _REPO_ROOT / cfg["cards"]["dir"]

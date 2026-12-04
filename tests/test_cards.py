@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -142,3 +143,113 @@ def test_repo_text_has_no_forbidden_wording():
 def test_check_wording_helper():
     assert cards.forbidden_phrases("This pattern is PROFITABLE.", CFG) == ["profitable"]
     assert cards.forbidden_phrases("In the val period the pattern returned 3.1 %.", CFG) == []
+
+
+# ---------- review round 1 ----------
+
+
+def _sections(text: str) -> dict[str, str]:
+    """Split a pattern card into per-symbol blocks keyed by the symbol line."""
+    out, cur = {}, None
+    for line in text.splitlines():
+        if line.endswith("USDT") and " " not in line:
+            cur = line
+            out[cur] = []
+        elif cur is not None:
+            out[cur].append(line)
+    return {k: "\n".join(v) for k, v in out.items()}
+
+
+def test_each_symbol_block_matches_its_own_rows(built):
+    cfg, _ = built
+    res = Path(cfg["results"]["dir"])
+    bt = pd.read_parquet(res / "backtests.parquet")
+    sel = json.loads((res / "selection.json").read_text())
+    cost = cfg["cards"]["cost_bps"]
+    for row in sel["selected"]:
+        short = cards._PATTERNS[row["pattern"]]
+        text = (Path(cfg["cards"]["dir"]) / f"TL-RESULTS-{short}-VAL.md").read_text()
+        block = _sections(text)[row["symbol"]]
+        r = bt.loc[
+            bt["pattern"].eq(row["pattern"])
+            & bt["symbol"].eq(row["symbol"])
+            & bt["params_id"].eq(row["params_id"])
+            & bt["split"].eq("val")
+            & bt["cost_bps"].eq(cost)
+        ].iloc[0]
+        assert f"Params (selected on val): {row['params_id']}" in block
+        assert f"Sharpe: {r['sharpe']:.2f}" in block
+        assert f"Cumulative return: {r['cum_return'] * 100:.1f} %" in block
+        assert f"Trades: {int(r['n_trades'])}" in block
+
+
+def test_cards_reject_empty_selection(built):
+    cfg, _ = built
+    p = Path(cfg["results"]["dir"]) / "selection.json"
+    sel = json.loads(p.read_text())
+    sel["selected"] = []
+    p.write_text(json.dumps(sel))
+    with pytest.raises(ValueError, match="selection"):
+        cards.build_cards(cfg)
+
+
+def test_cards_reject_missing_split_rows(built):
+    cfg, _ = built
+    p = Path(cfg["results"]["dir"]) / "backtests.parquet"
+    bt = pd.read_parquet(p)
+    bt.loc[~bt["split"].eq("val")].to_parquet(p)
+    with pytest.raises(ValueError, match="val"):
+        cards.build_cards(cfg)
+
+
+def test_regime_ci_level_and_cost_come_from_table(built):
+    cfg, _ = built
+    p = Path(cfg["regimes"]["dir"]) / "per_regime.parquet"
+    t = pd.read_parquet(p)
+    assert {"cost_bps", "ci_level"} <= set(t.columns)
+    t["ci_level"] = 0.9
+    t.to_parquet(p)
+    cards.build_cards(cfg)
+    text = (Path(cfg["cards"]["dir"]) / "TL-RESULTS-REGIMES-VAL.md").read_text()
+    assert "90 % CI" in text and "95 % CI" not in text
+    t["cost_bps"] = 5
+    t.to_parquet(p)
+    with pytest.raises(ValueError, match="cost"):
+        cards.build_cards(cfg)
+
+
+def test_too_few_events_prints_actual_n(built):
+    cfg, _ = built
+    p = Path(cfg["results"]["dir"]) / "events.parquet"
+    ev = pd.read_parquet(p)
+    ev["too_few"] = True
+    ev.to_parquet(p)
+    cards.build_cards(cfg)
+    text = (Path(cfg["cards"]["dir"]) / "TL-RESULTS-P1-VAL.md").read_text()
+    m = re.findall(r"too few events \(n = (\d+) < (\d+)\)", text)
+    assert m and all(int(b) == cfg["event_study"]["min_events"] for _, b in m)
+
+
+def test_regimes_card_header_and_comparator(built):
+    cfg, _ = built
+    t = pd.read_parquet(Path(cfg["regimes"]["dir"]) / "per_regime.parquet")
+    assert "bh_mean_return" in t.columns
+    text = (Path(cfg["cards"]["dir"]) / "TL-RESULTS-REGIMES-VAL.md").read_text()
+    base = re.search(r"^Baseline: (.*)$", text, flags=re.M).group(1)
+    assert "random timing" not in base and "buy-and-hold" in base and "gross" in base
+    val = t.loc[t["split"].eq("val")]
+    first = val.loc[val["pattern"].eq(sorted(val["pattern"])[0])]
+    attributed = first.groupby("symbol")["hours"].sum()
+    hours_line = re.search(r"^Hours: (.*)$", text, flags=re.M).group(1)
+    for sym, h in attributed.items():
+        assert str(int(h)) in hours_line, (sym, h, hours_line)
+    for row in val.itertuples(index=False):
+        assert f"buy-and-hold {row.bh_mean_return * 10000:.1f} bps" in text
+
+
+def test_event_stat_labelled_gross(built):
+    cfg, _ = built
+    text = (Path(cfg["cards"]["dir"]) / "TL-RESULTS-P1-VAL.md").read_text()
+    for line in text.splitlines():
+        if line.startswith("Event study"):
+            assert "gross" in line

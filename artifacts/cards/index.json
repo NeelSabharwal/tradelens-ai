@@ -11,11 +11,11 @@
   ],
   "provenance": {
     "config_hash": "9d12e7d3b7b370ca5fbe76f1707c04e3ba0be7910b940a92ea7d719c2ab7b265",
-    "git_commit": "eb07f0727f903bea2de624f61afcf36e262b1627",
+    "git_commit": "3c456c0066c3ea25abcbc7b8393e8ffd30b939a4",
     "source_sha256": {
-      "regimes/centroids.parquet": "dbe8feb8808a1bb9d1b81705b61501ec7b07fa50b71ba43b1da2611a91684480",
-      "regimes/per_regime.parquet": "b753323b41281f8c7de46782753648b79b2e5ab3ba826e882518d56f3adfc6b5",
-      "regimes/regime_share.parquet": "b4b9aeedc7858384e76222699183773f66da0bf04ce653f228fd38daf918e8b9",
+      "regimes/centroids.parquet": "6321ae167fabb5a8d78549cc578cbfa4a2e3c29d062d26ea314c434a042bbae8",
+      "regimes/per_regime.parquet": "d60196e02b2fdb81ce364286dc1a9c9d41d316fccda346a376d29ff66e153036",
+      "regimes/regime_share.parquet": "3f0abb38d40830ad5d62ad8a82a01e8026cd93bf649f3a0cdd99cd69a2c4d780",
       "results/backtests.parquet": "c4de51ed8adffa67260f3c38a67e9d153464046fab3f3381d5e08ed2f560f74b",
       "results/baselines.parquet": "cafbf3d4e4b6fad7c371e2bc800616603444d8d72d1110cfc02d95487fcc6056",
       "results/events.parquet": "8ab050b3f1bcfd7aa18f77c2d6f28ae3e7002ac63496f9567dda3c69be4de535",

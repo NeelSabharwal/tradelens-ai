@@ -49,10 +49,10 @@ def test_features_hand_computed():
     assert f.loc[t, "f2"] == pytest.approx(np.log(np.sqrt(4 * g**2)))
     # f3 = ln(RV_4 / (RV_12 * sqrt(4/12))) = 0 for constant returns
     assert f.loc[t, "f3"] == pytest.approx(0.0, abs=1e-12)
-    # f5 = ln(qv_4 / median of qv_4 over the 24 h ending at t)
+    # f5 = ln(qv_4 / median of qv_4 over the PRIOR 24 h, i.e. ending at t-1)
     qv = pd.Series(close * 10.0)
     qv4 = qv.rolling(4).sum()
-    assert f.loc[t, "f5"] == pytest.approx(np.log(qv4[t] / qv4[t - 23 : t + 1].median()))
+    assert f.loc[t, "f5"] == pytest.approx(np.log(qv4[t] / qv4[t - 24 : t].median()))
     assert f.loc[:10, "f1"].isna().all()  # not enough history
 
 
@@ -273,3 +273,49 @@ def test_train_artifacts_ignore_test_prices(small, tmp_path):
     regimes.run_regimes(small)
     after = {p.name: p.read_bytes() for p in d.iterdir() if p.suffix == ".parquet"}
     assert after == before
+
+
+# ---------- review round 1 ----------
+
+
+def test_split_starts_flat_in_regime_table():
+    """Turnover is split-local: the first in-split bar pays the entry cost, as in the headline backtest."""
+    close = 100 * np.exp(0.01 * np.arange(8))
+    df = toy_frame(close)
+    df["split"] = ["train"] * 4 + ["val"] * 4
+    w = pd.Series(1.0, index=df.index)
+    reg = pd.Series(0, index=df.index)
+    tab = regimes.per_regime_table(df, w, reg, split="val", cfg=CFG, cost_bps=12)
+    simple = np.expm1(0.01)
+    expected = np.mean([simple - 12e-4, simple, simple, simple])  # entry from flat at the first val bar
+    assert tab.set_index("regime").loc[0, "mean_return"] == pytest.approx(expected)
+
+
+def test_regime_ci_uses_contiguous_blocks_and_is_not_degenerate():
+    rng = np.random.default_rng(0)
+    n = 600
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+    df = toy_frame(close)
+    w = pd.Series(1.0, index=df.index)
+    reg = pd.Series(rng.integers(0, 2, n), index=df.index)
+    cfg = copy.deepcopy(CFG)
+    cfg["regimes"]["ci"]["n_resamples"] = 200
+    tab = regimes.per_regime_table(df, w, reg, split="train", cfg=cfg, cost_bps=0).set_index("regime")
+    for g in (0, 1):
+        assert tab.loc[g, "ci_low"] < tab.loc[g, "mean_return"] < tab.loc[g, "ci_high"]
+    short = toy_frame(close[:30])  # fewer than 2 blocks of 24 h
+    tab2 = regimes.per_regime_table(short, w[:30], reg[:30], split="train", cfg=cfg, cost_bps=0)
+    assert tab2["ci_low"].isna().all() and tab2["ci_high"].isna().all()
+
+
+def test_run_length_breaks_at_time_gaps():
+    labels = np.zeros(12, dtype=int)
+    times = np.r_[np.arange(6), np.arange(7, 13)] * 3_600_000  # one missing hour in the middle
+    assert regimes.median_run_length(labels, times) == 6
+    assert regimes.median_run_length(labels, np.arange(12) * 3_600_000) == 12
+
+
+def test_per_regime_table_records_cost_and_ci_level():
+    df = toy_frame(100 * np.exp(0.01 * np.arange(60)))
+    tab = regimes.per_regime_table(df, pd.Series(1.0, index=df.index), pd.Series(0, index=df.index), "train", CFG, 12)
+    assert (tab["cost_bps"] == 12).all() and (tab["ci_level"] == CFG["regimes"]["ci"]["level"]).all()
