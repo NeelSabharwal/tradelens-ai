@@ -221,8 +221,8 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
-# From the first word containing a secret-like stem onward, everything is hidden: value syntax (quotes, escapes,
-# separators) can then never leak part of a secret.
+# If any word contains a secret-like stem, the whole message is hidden: a credential may appear before,
+# inside or after its label, in any quoting or separator syntax.
 _SECRET_KEYWORD = re.compile(
     r"(?i)[\w-]*(?:key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic)[\w-]*"
 )
@@ -239,10 +239,9 @@ def redact(text: str) -> str:
     """Hide credential-like content before an error line is shown to visitors (full detail stays in logs)."""
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
-    match = _SECRET_KEYWORD.search(text)
-    if match:
-        # Cut at the start of the matched word: a secret may be glued to the keyword (Basic-xyz, token_abc).
-        text = f"{text[: match.start()]}[redacted]"
+    if _SECRET_KEYWORD.search(text):
+        # A credential can sit before, inside or after its label, so hide the whole message.
+        return "[redacted: message mentions credentials; see the Space logs]"
     return text
 
 

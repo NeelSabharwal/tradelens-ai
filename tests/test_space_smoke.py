@@ -153,10 +153,10 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
     monkeypatch.setattr(app, "generate", boom)
     answer, _ = app.answer(app.DOCS[0]["text"])
     line = answer.rstrip().splitlines()[-1]
-    assert line.startswith("LLM error: RuntimeError: 401 for https://")
+    # The message mentions credentials, so the whole message is hidden (type stays visible).
+    assert line == "LLM error: RuntimeError: [redacted: message mentions credentials; see the Space logs]"
     for secret in ["s3cret", "abc123", "hf_AbCdEfGh12345678", "user:"]:
         assert secret not in line, secret
-    assert "[redacted]" in line
 
 
 @pytest.mark.parametrize(
@@ -200,6 +200,9 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ("token_abc123 rejected", "abc123"),
         ("key-0x9f expired", "0x9f"),
         ("Bearer-eyJhbGci", "eyJhbGci"),
+        ("dXNlcjpw is not a valid token", "dXNlcjpw"),
+        ("p4ss was rejected as password", "p4ss"),
+        ("value s3cr3t for api_key", "s3cr3t"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):
