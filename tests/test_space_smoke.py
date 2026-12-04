@@ -172,6 +172,13 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ("jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc", "eyJhbGciOiJIUzI1NiJ9"),
         ("hf_short1", "hf_short1"),
         ("secret 0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef"),
+        ("password hunter2", "hunter2"),
+        ("token abc123", "abc123"),
+        ("password=p,a;s&s", "p,a;s&s"),
+        ("password: p,a;s", "a;s"),
+        ('{"password": "two words, here"}', "two words"),
+        ("PWD=x9", "x9"),
+        ("passwd: letmein", "letmein"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):

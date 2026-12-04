@@ -224,14 +224,23 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
 _REDACTIONS = [
     # Authorization schemes: "Bearer <token>", "Basic <creds>"
     (re.compile(r"(?i)\b(bearer|basic)\s+[^\s\"',;}]+"), r"\1 [redacted]"),
-    # key=value / key: value / "key": "value" for secret-looking keys
+    # "key": "value" (quoted value: redact up to the closing quote)
     (
         re.compile(
-            r"(?i)([\"']?\b[\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|auth|credential|"
-            r"signature|sig|key)[\w-]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;&}]+"
+            r"(?i)(\b[\w-]*(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|authorization|auth|credential|"
+            r"signature|sig|key)[\w-]*[\"']?\s*[=:]\s*)(\"[^\"]*\"|'[^']*')"
         ),
         r"\1[redacted]",
     ),
+    # key=value, key: value and "key value" (separator =, : or whitespace; value up to whitespace)
+    (
+        re.compile(
+            r"(?i)(\b[\w-]*(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|authorization|auth|credential|"
+            r"signature|sig)[\w-]*[\"']?(?:\s*[=:]\s*|\s+))(?!\[redacted\])[^\s\"']+"
+        ),
+        r"\1[redacted]",
+    ),
+    (re.compile(r"(?i)(\b[\w-]*key[\w-]*[\"']?\s*[=:]\s*)(?!\[redacted\])[^\s\"']+"), r"\1[redacted]"),
     # credentials inside URLs and URL query strings
     (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),
     (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),
