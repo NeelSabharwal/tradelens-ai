@@ -117,3 +117,147 @@ def test_deploy_workflow_is_manual_dispatch_only():
     assert set(triggers) == {"workflow_dispatch"}
     text = (ROOT / ".github" / "workflows" / "deploy-space.yml").read_text()
     assert "secrets.HF_TOKEN" in text and "NeelSabharwal/tradelens-ai" in text
+
+
+def test_llm_error_is_logged_and_shown_under_extractive_answer(monkeypatch, capsys):
+    """T1.11 follow-up: on the Space, generate() raised and the error was invisible."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("ZeroGPU quota exceeded\nsecond line not shown")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, mode = app.answer(app.DOCS[0]["text"])
+
+    assert mode == "extractive"
+    assert f"[{app.DOCS[0]['id']}]" in answer  # extractive fallback kept
+    assert answer.rstrip().endswith("LLM error: RuntimeError: ZeroGPU quota exceeded")
+    assert "Traceback" not in answer and "second line" not in answer
+    err = capsys.readouterr().err
+    assert "Traceback (most recent call last)" in err and "ZeroGPU quota exceeded" in err
+
+
+def test_llm_error_line_redacts_secrets(monkeypatch):
+    """The visitor-facing LLM error line never shows tokens or URL credentials (CLAUDE.md: never print tokens)."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("401 for https://user:s3cret@hub.example/x token=abc123 used hf_AbCdEfGh12345678")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, _ = app.answer(app.DOCS[0]["text"])
+    line = answer.rstrip().splitlines()[-1]
+    # The message mentions credentials, so the whole message is hidden (type stays visible).
+    assert line == "LLM error: RuntimeError: [redacted: message mentions credentials; see the Space logs]"
+    for secret in ["s3cret", "abc123", "hf_AbCdEfGh12345678", "user:"]:
+        assert secret not in line, secret
+
+
+@pytest.mark.parametrize(
+    "raw,secret",
+    [
+        ("Authorization: Bearer abc.def-ghi", "abc.def-ghi"),
+        ('{"access_token": "tok123xyz"}', "tok123xyz"),
+        ("GET https://hub.example/api?sig=QWERTY9&expires=1 failed", "QWERTY9"),
+        ("https://user:p4ss@hub.example/x", "p4ss"),
+        ("X-Api-Key=k3y-value", "k3y-value"),
+        ("password: hunter2", "hunter2"),
+        ("Basic dXNlcjpwYXNz", "dXNlcjpwYXNz"),
+        ("jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc", "eyJhbGciOiJIUzI1NiJ9"),
+        ("hf_short1", "hf_short1"),
+        ("secret 0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef"),
+        ("password hunter2", "hunter2"),
+        ("token abc123", "abc123"),
+        ("password=p,a;s&s", "p,a;s&s"),
+        ("password: p,a;s", "a;s"),
+        ('{"password": "two words, here"}', "two words"),
+        ("PWD=x9", "x9"),
+        ("passwd: letmein", "letmein"),
+        (r'{"password": "ab\\"cd\\"ef"}', "cd"),
+        (r'{"password": "ab\\"cd\\"ef"}', "ef"),
+        ("password='it''s' tail", "tail"),
+        ("Set-Cookie: session=xyz1; Path=/", "xyz1"),
+        ("api key is k-9 ok", "k-9"),
+        ("access_key=AKIA9", "AKIA9"),
+        ("privateKey: zz9", "zz9"),
+        ("x-api-key=v1", "v1"),
+        ("aws_secret_access_key abc", "abc"),
+        ("passphrase: open sesame", "sesame"),
+        ("x-amz-signature=d34d", "d34d"),
+        ("refresh_token: r1", "r1"),
+        ("clientCredentials=c1", "c1"),
+        ("sessionid=s1", "s1"),
+        ("proxy_basic=dXNlcjpw", "dXNlcjpw"),
+        ("HTTPBasic dXNlcjpw", "dXNlcjpw"),
+        ("Proxy-Authorization-Basic: u1:p1", "p1"),
+        ("https://u:pa/ss@host/x", "pa/ss"),
+        ("u1:p4@host failed", "p4"),
+        ("averyveryverylongschemename+x://u:p9@host", "p9"),
+        ("ftp://u:p 8@host", "p 8"),
+        ("Basic-dXNlcjpw", "dXNlcjpw"),
+        ("token_abc123 rejected", "abc123"),
+        ("key-0x9f expired", "0x9f"),
+        ("Bearer-eyJhbGci", "eyJhbGci"),
+        ("dXNlcjpw is not a valid token", "dXNlcjpw"),
+        ("p4ss was rejected as password", "p4ss"),
+        ("value s3cr3t for api_key", "s3cr3t"),
+    ],
+)
+def test_redact_removes_credentials(monkeypatch, raw, secret):
+    app = _import_smoke(monkeypatch)
+    assert secret not in app.redact(raw)
+
+
+def test_redact_keeps_plain_error_text(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    msg = "CUDA error: no kernel image is available for execution on the device"
+    assert app.redact(msg) == msg
+
+
+def test_llm_error_line_checks_labels_on_later_lines(monkeypatch):
+    """A credential on line 1 with its label on a later line must not be shown."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("dXNlcjpw\nis not a valid token")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, _ = app.answer(app.DOCS[0]["text"])
+    assert "dXNlcjpw" not in answer
+    expected = "LLM error: RuntimeError: [redacted: message mentions credentials; see the Space logs]"
+    assert answer.rstrip().endswith(expected)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["a" * 200_000, "x1" * 100_000, "-" * 200_000 + "!", ("word " * 40_000), "https://" + "a" * 200_000],
+    ids=["letters", "alnum", "dashes", "words", "url"],
+)
+def test_redact_is_fast_on_long_messages(monkeypatch, raw):
+    """A huge exception message must not stall the extractive fallback."""
+    import time
+
+    app = _import_smoke(monkeypatch)
+    t0 = time.perf_counter()
+    out = app.redact(raw)
+    assert time.perf_counter() - t0 < 0.5
+    assert out == "[redacted: long message; see the Space logs]"
+
+
+def test_redact_linear_patterns_fast_below_cap(monkeypatch):
+    import time
+
+    app = _import_smoke(monkeypatch)
+    raw = "x" * 1990 + "1"
+    t0 = time.perf_counter()
+    app.redact(raw)
+    assert time.perf_counter() - t0 < 0.1

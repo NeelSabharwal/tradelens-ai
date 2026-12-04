@@ -17,7 +17,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T1.8 | `.github/workflows/deploy-space.yml`, `workflow_dispatch` only | AC1.10, AC7.2 | routine | done | owner runs it |
 | T1.9 | Run `make data` for real: download 2020-12 → 2025-12, build parquet, quality report | AC1.7, AC1.8 | critical | done | |
 | T1.10 | **(owner)** Space + scoped token + `HF_TOKEN` secret | AC1.12 | — | done | done 4 Dec per owner |
-| T1.11 | **(owner)** Run deploy workflow with `space_smoke`; check logged-out answer with `gpu`; check `--share` link from a phone | AC1.10 manual | — | todo | after merging the M1 PR; see handoff 2026-12-04 |
+| T1.11 | **(owner)** Run deploy workflow with `space_smoke`; check logged-out answer with `gpu`; check `--share` link from a phone | AC1.10 manual | — | in-progress | 2026-12-04 owner deploy: Space up with `Backend: gpu`, `HAS_SPACES: True`, model loaded, but "What is look-ahead bias?" from a logged-out browser returned mode `extractive` (generate() raised; error swallowed). Fix PR `fix/smoke-llm-error` shows `LLM error: <type>: <msg>` and logs the traceback; redeploy and read the error to diagnose. |
 
 ## M2 Features, patterns, backtest engine, baselines (train/val) — target Sun 6 Dec
 

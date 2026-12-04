@@ -2,6 +2,9 @@
 
 import argparse
 import os
+import re
+import sys
+import traceback
 from collections.abc import Mapping
 
 import gradio as gr
@@ -218,6 +221,36 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
+# If the message contains a secret-like stem anywhere, the whole message is hidden: a credential may appear
+# before, inside or after its label, in any quoting or separator syntax. All patterns are linear-time.
+_SECRET_STEM = re.compile(r"(?i)key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic")
+_MAX_SHOWN_INPUT = 2000  # longer messages are hidden outright (no regex work on huge inputs)
+_REDACTIONS = [
+    (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),  # URL query strings
+    (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),  # Hugging Face tokens
+]
+_LONG_RUN = re.compile(r"[A-Za-z0-9_\-]{20,}")
+
+
+def _hide_opaque(match: re.Match) -> str:
+    """Long runs mixing letters and digits look like keys, JWT segments or hex secrets."""
+    run = match.group(0)
+    has_digit = any(c.isdigit() for c in run)
+    has_alpha = any(c.isalpha() for c in run)
+    return "[redacted]" if has_digit and has_alpha else run
+
+
+def redact(text: str) -> str:
+    """Hide credential-like content before an error line is shown to visitors (full detail stays in logs)."""
+    if len(text) > _MAX_SHOWN_INPUT:
+        return "[redacted: long message; see the Space logs]"
+    if "@" in text or _SECRET_STEM.search(text):  # "@": user:password@host in any URL or address form
+        return "[redacted: message mentions credentials; see the Space logs]"
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return _LONG_RUN.sub(_hide_opaque, text)
+
+
 def answer(question: str) -> tuple[str, str]:
     question = question.strip()
     if not question:
@@ -229,6 +262,7 @@ def answer(question: str) -> tuple[str, str]:
         return "Source retrieval is unavailable. Try again.", "extractive"
 
     sources = "\n\n".join(f'[{doc["id"]}] "{doc["text"]}"' for doc, _ in passages)
+    extractive = f"{sources}\n\n(extractive mode: no LLM used)"
     if BACKEND != "extractive":
         prompt = (
             "Answer only from the sources. Cite each source by its ID in brackets, such as [S01]. "
@@ -237,10 +271,14 @@ def answer(question: str) -> tuple[str, str]:
         )
         try:
             return generate(prompt), f"llm-{BACKEND}"
-        except Exception:
-            pass
+        except Exception as exc:
+            # Smoke app only: surface the failure for diagnosis, then keep the extractive fallback.
+            traceback.print_exc(file=sys.stderr)
+            # Visitors see one redacted line; the full traceback goes only to the Space logs (stderr).
+            message = redact(str(exc).strip()).splitlines()[0][:300] if str(exc).strip() else ""  # check all lines
+            return f"{extractive}\n\nLLM error: {type(exc).__name__}: {message}", "extractive"
 
-    return f"{sources}\n\n(extractive mode: no LLM used)", "extractive"
+    return extractive, "extractive"
 
 
 def build_demo() -> gr.Blocks:
