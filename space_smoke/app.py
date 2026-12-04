@@ -224,7 +224,7 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
 # Once a secret-like keyword appears, everything after it is hidden: value syntax (quotes, escapes,
 # separators) can then never leak part of a secret.
 _SECRET_KEYWORD = re.compile(
-    r"(?i)[\w-]*(?:key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt)[\w-]*|\bbasic\b"
+    r"(?i)[\w-]*(?:key|token|secret|pass|pwd|auth|cred|sig|cookie|session|bearer|private|jwt|basic)[\w-]*"
 )
 _REDACTIONS = [
     (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),  # URL userinfo
