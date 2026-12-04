@@ -43,3 +43,8 @@ Newest last. Format: date · decision · reason · alternatives.
 ## 2026-12-04 · Smoke deploy needs the workflow on `main`
 - **Decision:** the owner runs the smoke deploy after merging the M1 PR (GitHub only lists `workflow_dispatch` workflows that exist on the default branch, and the job is restricted to `main`).
 - **Alternatives:** dispatch from the feature branch (needs the file on `main` anyway, and deploys unreviewed code).
+
+## 2026-12-04 · Pin torch==2.13.0 for the Space (owner decision)
+- **Decision:** `space_smoke/requirements.txt` pins `torch==2.13.0`; the M7 `app/requirements.txt` (T7.1) uses the same pin. Local/CI `requirements.txt` keeps `torch==2.15.0+cpu` (CPU only, never installed on the Space).
+- **Reason:** 2.13.0 is the newest torch version the Hugging Face ZeroGPU docs list as supported; the earlier `torch>=2.8` would make the Space install 2.15, which is not on that list. Source: https://huggingface.co/docs/hub/spaces-zerogpu (owner, 4 Dec 2026). Still satisfies SPEC §5 (PyTorch ≥ 2.8).
+- **Alternatives:** `torch>=2.8` (resolves to an unsupported 2.15); a range `>=2.8,<=2.13.0` (less reproducible).

@@ -81,7 +81,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T7.1 | Self-contained `app/` (requirements, Space README front-matter, artifacts) + CI smoke with `extractive` | AC7.1 | routine | todo |
+| T7.1 | Self-contained `app/` (requirements with `torch==2.13.0` for ZeroGPU, see DECISIONS 2026-12-04; Space README front-matter, artifacts) + CI smoke with `extractive` | AC7.1 | routine | todo |
 | T7.2 | CPU Basic 2 vCPU timing check; slow-LLM button if > 60 s | AC7.1b | routine | todo |
 | T7.3 | Extend `deploy-space.yml` to push `app/` (still manual dispatch) | AC7.2 | routine | todo |
 | T7.4 | README: reproduce, run locally/`--share`, licences, demo link, hosting line | AC7.4 | routine | todo |

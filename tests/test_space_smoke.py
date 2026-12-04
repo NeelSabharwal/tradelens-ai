@@ -103,7 +103,7 @@ def test_build_demo_returns_blocks(monkeypatch):
 
 def test_requirements_pin_zerogpu_minimums():
     req = (SMOKE / "requirements.txt").read_text()
-    assert "torch>=2.8" in req.replace(" ", "")
+    assert "torch==2.13.0" in req.splitlines()  # newest ZeroGPU-supported torch (DECISIONS 2026-12-04)
     assert "gradio>=4" in req.replace(" ", "") or "gradio==" in req
     readme = (SMOKE / "README.md").read_text()
     assert "sdk: gradio" in readme and "python_version" in readme and "app_file: app.py" in readme
