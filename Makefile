@@ -1,0 +1,51 @@
+# TradeLens AI — pipeline entry points (SPEC §3). Run `make setup` first.
+SHELL := /bin/bash
+VENV := .venv
+PY := $(VENV)/bin/python
+TOOLS := .tools
+UV := $(TOOLS)/uvenv/bin/uv
+
+.PHONY: setup test test-all lint format data download dataset smoke smoke-share
+
+# Creates .venv with Python 3.12 (system python3.12 if present, else a project-local uv bootstrap; no sudo).
+setup:
+	@if command -v python3.12 >/dev/null 2>&1; then \
+		python3.12 -m venv $(VENV); \
+		$(PY) -m pip install -q --upgrade pip; \
+		$(PY) -m pip install -q -r requirements.txt; \
+	else \
+		[ -x $(UV) ] || (python3 -m venv $(TOOLS)/uvenv && $(TOOLS)/uvenv/bin/pip install -q uv); \
+		[ -x $(PY) ] || UV_PYTHON_INSTALL_DIR=$(CURDIR)/$(TOOLS)/python $(UV) venv --python 3.12 $(VENV); \
+		$(UV) pip install --python $(PY) -q -r requirements.txt; \
+	fi
+	$(PY) -m pip install -q -e . --no-deps 2>/dev/null || $(UV) pip install --python $(PY) -q -e . --no-deps
+	@$(PY) --version
+
+# CI and default: fast tests on fixtures only.
+test:
+	$(PY) -m pytest -q -m "not slow"
+
+test-all:
+	$(PY) -m pytest -q
+
+lint:
+	$(VENV)/bin/ruff check .
+
+format:
+	$(VENV)/bin/ruff format .
+
+download:
+	$(PY) scripts/download_binance.py
+
+dataset:
+	$(PY) scripts/build_dataset.py
+
+# Downloads Binance Vision zips (checksum-verified) and builds data/processed/klines_1h.parquet + reports/data_quality.md
+data: download dataset
+
+# ZeroGPU smoke app (AC1.10). Backend via TRADELENS_LLM_BACKEND=extractive|cpu|gpu|auto (default cpu).
+smoke:
+	cd space_smoke && ../$(PY) app.py
+
+smoke-share:
+	cd space_smoke && ../$(PY) app.py --share

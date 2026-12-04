@@ -1,0 +1,6 @@
+torch==2.13.0
+transformers>=4.45
+sentence-transformers>=3
+faiss-cpu>=1.8
+numpy
+gradio>=4

@@ -1,0 +1,54 @@
+# Pushes a folder to the ZeroGPU Space NeelSabharwal/tradelens-ai.
+# MANUAL DISPATCH ONLY (SPEC AC7.2): run by the owner from the Actions tab. Agents never run it.
+# Uses the repo secret HF_TOKEN (fine-grained, write access to the Space only). The token is never printed.
+name: Deploy to HF Space (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Folder to deploy as the Space root"
+        type: choice
+        options: [space_smoke]
+        default: space_smoke
+      confirm:
+        description: "Type DEPLOY to confirm"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Deploy only reviewed code: main, and only after typing DEPLOY.
+    if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' }}
+    env:
+      SPACE_ID: NeelSabharwal/tradelens-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Hugging Face CLI
+        run: pip install "huggingface_hub>=1.0"
+      - name: Check the folder
+        run: |
+          test -f "${{ inputs.source }}/app.py"
+          test -f "${{ inputs.source }}/requirements.txt"
+          test -f "${{ inputs.source }}/README.md"
+      - name: Upload to the Space (replaces old app files)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          hf upload "$SPACE_ID" "${{ inputs.source }}" . \
+            --repo-type space \
+            --exclude "__pycache__/*" --exclude "*.pyc" \
+            --delete "*.py" --delete "*.txt" --delete "*.md" \
+            --commit-message "Deploy ${{ inputs.source }} from ${GITHUB_SHA::7} (manual workflow)"

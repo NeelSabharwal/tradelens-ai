@@ -1,0 +1,119 @@
+"""AC1.10: the ZeroGPU smoke app imports and answers in extractive mode without `spaces` or model downloads."""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SMOKE = ROOT / "space_smoke"
+
+
+def _import_smoke(monkeypatch, backend="extractive"):
+    monkeypatch.setenv("TRADELENS_LLM_BACKEND", backend)
+    monkeypatch.delenv("SPACES_ZERO_GPU", raising=False)
+    monkeypatch.setitem(sys.modules, "spaces", None)  # simulate `spaces` not installed
+    monkeypatch.syspath_prepend(str(SMOKE))
+    sys.modules.pop("app", None)
+    return importlib.import_module("app")
+
+
+class FakeEmbedder:
+    """Bag-of-words embedder so retrieval runs without downloading MiniLM."""
+
+    def __init__(self, vocab):
+        self.vocab = {w: i for i, w in enumerate(vocab)}
+
+    def encode(self, texts, normalize_embeddings=True, **kwargs):
+        out = np.zeros((len(texts), len(self.vocab)), dtype="float32")
+        for i, t in enumerate(texts):
+            for w in t.lower().replace(".", " ").replace(",", " ").split():
+                if w in self.vocab:
+                    out[i, self.vocab[w]] += 1
+        norms = np.linalg.norm(out, axis=1, keepdims=True)
+        return out / np.where(norms == 0, 1, norms)
+
+
+def test_imports_without_spaces_and_loads_no_model(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    assert app.BACKEND == "extractive"
+    assert app.HAS_SPACES is False
+    assert len(app.DOCS) == 10
+    assert all({"id", "title", "text"} <= set(d) for d in app.DOCS)
+
+
+@pytest.mark.parametrize(
+    "setting,cuda,zerogpu,expected",
+    [
+        ("extractive", True, True, "extractive"),
+        ("cpu", True, False, "cpu"),
+        ("gpu", False, False, "gpu"),
+        ("auto", False, False, "cpu"),
+        ("auto", True, False, "gpu"),
+        ("auto", False, True, "gpu"),
+    ],
+)
+def test_resolve_backend(monkeypatch, setting, cuda, zerogpu, expected):
+    app = _import_smoke(monkeypatch)
+    assert app.resolve_backend(setting, cuda_available=cuda, zero_gpu=zerogpu) == expected
+
+
+def test_resolve_backend_rejects_unknown(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    with pytest.raises(ValueError):
+        app.resolve_backend("tpu", cuda_available=False, zero_gpu=False)
+
+
+def test_extractive_answer_cites_retrieved_doc(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+    doc = app.DOCS[3]
+    answer, mode = app.answer(doc["text"])
+    assert mode == "extractive"
+    assert f"[{doc['id']}]" in answer
+
+
+def test_gpu_errors_fall_back_to_extractive(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("ZeroGPU quota exceeded")
+
+    monkeypatch.setattr(app, "BACKEND", "cpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, mode = app.answer(app.DOCS[0]["text"])
+    assert mode == "extractive"
+    assert "Traceback" not in answer
+
+
+def test_build_demo_returns_blocks(monkeypatch):
+    import gradio as gr
+
+    app = _import_smoke(monkeypatch)
+    assert isinstance(app.build_demo(), gr.Blocks)
+
+
+def test_requirements_pin_zerogpu_minimums():
+    req = (SMOKE / "requirements.txt").read_text()
+    assert "torch==2.13.0" in req.splitlines()  # newest ZeroGPU-supported torch (DECISIONS 2026-12-04)
+    assert "gradio>=4" in req.replace(" ", "") or "gradio==" in req
+    readme = (SMOKE / "README.md").read_text()
+    assert "sdk: gradio" in readme and "python_version" in readme and "app_file: app.py" in readme
+
+
+def test_deploy_workflow_is_manual_dispatch_only():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "deploy-space.yml").read_text())
+    triggers = wf.get("on", wf.get(True))  # PyYAML parses the key `on` as True
+    assert set(triggers) == {"workflow_dispatch"}
+    text = (ROOT / ".github" / "workflows" / "deploy-space.yml").read_text()
+    assert "secrets.HF_TOKEN" in text and "NeelSabharwal/tradelens-ai" in text
