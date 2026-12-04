@@ -1,6 +1,6 @@
 # SPEC — TradeLens AI (v1: a cited research assistant for historical BTC/ETH hourly trading patterns)
 
-Status: approved for v1 planning · Written 23 Nov 2026, **schedule re-planned 4 Dec 2026** in the Claude app (build had not started; scope and targets unchanged, see §13) · Owner: human (see CLAUDE.md)
+Status: approved for v1 planning · Written 23 Nov 2026, **schedule re-planned 4 Dec 2026** in the Claude app (build had not started; scope and targets unchanged, see §13) · **hosting decided 4 Dec 2026: ZeroGPU Gradio Space on Atul's HF PRO account** (§5, §11.1) · Owner: human (see CLAUDE.md)
 
 Course: AIDAMS Business Data Science group project (Prof. Hassan Amraoui). Brief: `Group_Project_Brief.pdf` (summarised in `docs/research/01_scope_requirements_proposal_deltas.md` §1). Research behind every choice below: `docs/research/` (doc 01–05). Final submission **Tue 15 Dec 2026** (confirm, see §11); **submission-ready target Sun 13 Dec**.
 
@@ -16,7 +16,7 @@ v1 must prove, measured on held-out data and reported honestly (targets fixed no
 1. **RAG**: on 26 test questions (19 answerable, 7 unanswerable): retrieval Hit@4 ≥ 16/19, correct refusals ≥ 6/7, false refusals ≤ 2/19, ≥ 70 % of answers graded correct, **0 invented numbers**, 100 % valid citations.
 2. **Fine-tuning**: a fine-tuned DistilBERT 6-class intent classifier beats every baseline (majority, keywords, TF-IDF+LR, frozen base model, plain-prompt Qwen) on macro-F1 on a hand-written hard set, with `out_of_scope` recall ≥ 0.90.
 3. **Quant**: three patterns and K-Means regimes evaluated once on the 2025 test split, after costs, against buy-and-hold, flat and random-timing baselines, with no look-ahead.
-4. **Demo**: a public Gradio app (a Hugging Face Space if the hosting decision in §11 allows it) that answers the professor's own inputs, including one with no answer in the data, and keeps answering (extractive mode) when no LLM is available.
+4. **Demo**: a public Gradio app on a Hugging Face ZeroGPU Space owned by Atul's PRO account (`NeelSabharwal/tradelens-ai`) that answers the professor's own inputs, including one with no answer in the data, and keeps answering (extractive mode) when no LLM is available.
 
 A missed target is reported as missed, with the reason. That is an acceptable outcome; a hidden miss is not.
 
@@ -26,7 +26,7 @@ A missed target is reported as missed, with the reason. That is an acceptable ou
 |---|---|---|
 | Visitor | The professor (logged out or logged in to HF), classmates | Ask questions in the Ask tab, browse precomputed pattern/regime results, read sources and limits. Nothing is stored about them. |
 | Owner | Atul (GitHub NeelSabharwal) | Approves spec, answers `coord/QUESTIONS.md`, says "freeze", writes or commissions the hard classifier set, grades RAG answers by hand, approves deployment and publishing, merges PRs, writes the report. |
-| Host (pending) | Decided by the professor's reply (§11.1). No teammate has a Hugging Face account older than 30 days (confirmed 23 Nov). | Whoever owns the hosting account creates the Space once and issues a token scoped to it. No code access needed. |
+| Host | Atul's HF account `NeelSabharwal` (PRO since 4 Dec 2026; PRO can host up to 10 ZeroGPU Spaces). | Atul creates the Space once (SDK Gradio, hardware ZeroGPU, public) and a fine-grained write token scoped to that Space and the model repo, stored as a GitHub repo secret. Agents never see the token. |
 | Agents | Claude Code (planner/reviewer) and Codex (implementer) | Everything in CLAUDE.md. Never deploy, publish, merge or run test-split evaluation without the owner. |
 
 The proposal lists four members (Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa). Atul builds everything; the task split in the proposal is not followed.
@@ -61,12 +61,12 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 - Python 3.12, one `.venv`, `pyproject.toml` (or `requirements.txt`), pytest, ruff, GitHub Actions CI (tests + ruff on every PR). Layout per doc 03 §1.1: `src/tradelens/`, `scripts/`, `configs/config.yaml`, `data/`, `artifacts/`, `eval/`, `app/`, `notebooks/`, `tests/`, `notes/`.
 - All settings in `configs/config.yaml` (symbols, dates, splits, grids, costs, seeds, τ, k, model names). Seeds 42, 43, 44.
 - pandas, pyarrow, numpy, scikit-learn, statsmodels, matplotlib/plotly; sentence-transformers `all-MiniLM-L6-v2`; faiss-cpu `IndexFlatIP`; transformers + torch (CPU wheels locally); `Qwen/Qwen2.5-1.5B-Instruct` for generation on the Space, `Qwen/Qwen2.5-0.5B-Instruct` for local CPU dev; `distilbert-base-uncased` for the classifier; Gradio ≥ 4 and the `spaces` package.
-- **CPU-first, host-agnostic app.** The same `app/app.py` must run unchanged (a) locally on CPU, (b) on any HF Space type (CPU Basic or ZeroGPU), and (c) from Colab or a laptop with `share=True`. Nothing in the app may require a GPU.
-- **LLM backend is a setting** (`llm.backend` in config, overridable by the env var `TRADELENS_LLM_BACKEND`): `extractive` (no LLM; default in tests and CI), `cpu` (Qwen2.5-0.5B-Instruct on CPU; **default for the app**), `gpu` (Qwen2.5-1.5B-Instruct on `cuda`; optional). `auto` picks `gpu` only when CUDA is available, else `cpu`. The `spaces` package is an optional import: if it is installed and running on ZeroGPU, the generate call is wrapped in `@spaces.GPU(duration=30)`; otherwise it is a plain function. Every code path must work with `extractive`. Classifier, embeddings and FAISS always run on CPU.
+- **CPU-first, host-agnostic app.** The same `app/app.py` must run unchanged (a) locally on CPU, (b) on the ZeroGPU Space (and on CPU Basic as a fallback, which the PRO account also allows), and (c) from Colab or a laptop with `share=True`. Nothing in the app may require a GPU.
+- **LLM backend is a setting** (`llm.backend` in config, overridable by the env var `TRADELENS_LLM_BACKEND`): `extractive` (no LLM; default in tests and CI), `cpu` (Qwen2.5-0.5B-Instruct on CPU; **default for the app**), `gpu` (Qwen2.5-1.5B-Instruct on `cuda`; **default on the Space** via `auto`). `auto` picks `gpu` only when CUDA is available or the `spaces` package reports ZeroGPU, else `cpu`. On ZeroGPU the Qwen model is moved to `cuda` at module level (as the HF ZeroGPU docs require), only inside the `gpu` branch. The `spaces` package is an optional import: if it is installed and running on ZeroGPU, the generate call is wrapped in `@spaces.GPU(duration=30)`; otherwise it is a plain function. Every code path must work with `extractive`. Classifier, embeddings and FAISS always run on CPU.
 - **Launch modes**: `make app` (local, `127.0.0.1`), `make app-share` / `python app/app.py --share` (Gradio `share=True` public link from a laptop or Colab, fallback demo), and the Space entry point (same file). A Colab cell in `notebooks/demo_share.ipynb` clones the repo, installs `app/requirements.txt`, downloads the prepared artifacts and launches with `share=True`.
 - Heavy training (classifier fine-tune, offline LLM evaluation) runs in a notebook on free Colab or local CPU; the notebook calls the same `src/tradelens` code.
 - CI never downloads market data or models: tests use small fixtures in `tests/fixtures/`. Tests that need a model are marked `slow` and skipped in CI.
-- **Hosting assumption: local only until the owner approves deployment. Where the public demo lives is an open decision pending the professor's reply (§11.1).** Facts (doc 03 §8): new free HF accounts can't create Gradio Spaces on CPU Basic and only become ZeroGPU-eligible after 30 days (Atul's account: ~23 Dec, after the deadline); no teammate has an account older than 30 days. The build therefore assumes nothing about the host: the app is CPU-first and host-agnostic (above), and deployment is a GitHub Actions workflow that pushes `app/` + needed artifacts to whatever Space the decision yields, **manual-dispatch only until the owner approves**, with the token stored as a repo secret by the owner. Fallback demo if no Space is possible: the `share=True` link run live from Colab or the laptop.
+- **Hosting (decided 4 Dec 2026): a public Gradio Space `NeelSabharwal/tradelens-ai` on ZeroGPU, owned by Atul's HF PRO account.** Facts (HF docs, checked 4 Dec): Gradio and Docker Spaces need a paid plan to create; PRO accounts can host up to 10 ZeroGPU Spaces; ZeroGPU needs Gradio 4+, PyTorch ≥ 2.8 and Python 3.12.12 or 3.10.13, default GPU duration 60 s per `@spaces.GPU` call, no `torch.compile`. Visitor GPU quota per day: 2 min logged out, more when logged in; when it runs out the app answers in extractive mode (AC6.5). Deployment is a GitHub Actions workflow that pushes `app/` + needed artifacts to the Space with the owner's repo secret, **manual-dispatch only until the owner enables it**. Fallbacks, in order: the same Space switched to CPU Basic hardware with the `cpu` backend (if ZeroGPU misbehaves), then the `share=True` link from Colab or the laptop. A static/Gradio-Lite version was evaluated on 4 Dec and rejected (Gradio-Lite is archived and failed to start).
 - The classifier model is published to a free public HF Hub model repo on Atul's account (`<hf-user>/tradelens-intent-distilbert`) — publishing needs the owner's OK; until then the app loads it from a local path.
 
 ## 6. Data
@@ -90,7 +90,7 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 
 - Live market data, any exchange API connection, order execution, live or paper trading.
 - Price forecasts, buy/sell/hold advice, portfolio advice.
-- Anything paid: HF PRO, paid inference, paid GPUs, paid hosting, Colab compute units, any service needing a card.
+- Anything paid beyond Atul's HF PRO subscription (§8): paid inference or Inference Providers credits, paid Space hardware (anything other than ZeroGPU or CPU Basic), HF Jobs, pre-paid ZeroGPU credits, Colab compute units, any other service needing a card.
 - Order-book, aggTrades or tick data; futures/funding data; assets other than BTCUSDT and ETHUSDT.
 - LoRA or other fine-tuning of the LLM.
 - User accounts, saved history, analytics.
@@ -98,7 +98,7 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 
 ## 8. Constraints
 
-- **Budget €0.** No dependency or service that costs money or needs a card.
+- **Budget: €0 apart from Atul's HF PRO subscription** (owner decision, 4 Dec 2026), used only to host the ZeroGPU Space. No other dependency or service that costs money or needs a card; never select paid hardware, start HF Jobs, or spend credits.
 - **Licences.** Binance Vision data: CC BY-NC-SA 4.0, non-commercial, attribution, share-alike (doc 02 §A5); credit in `DATA_LICENSE.md`, README and app footer. Corpus: Apache-2.0 (QuantConnect), CC BY-SA 4.0 (Wikipedia), CC BY 4.0 / CC BY-NC-ND 4.0 (arXiv AX01–AX04; AX04 verbatim excerpts only), MIT (Binance README). Code licence: MIT by default (§11).
 - **Honesty.** No profitability claims anywhere. Results phrased as "in the 2025 test period, after X bps per side, P1 returned A % vs buy-and-hold B %". Every grid combination's test result is published, not only the chosen one.
 - **Reproducibility.** `make all` (or `notebooks/reproduce.ipynb` on free Colab) rebuilds every reported number from the raw Binance zips and pinned corpus sources.
@@ -110,7 +110,7 @@ Decided (Claude Code may change any of these that are reversible and log it in `
 
 Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engine, held-out test integrity, refusal / no invented results, licence compliance.
 
-### M1 Setup, data pipeline, hosting smoke test (target Sat 5 Dec)
+### M1 Setup, data pipeline, ZeroGPU hosting smoke test (target Sat 5 Dec)
 - **AC1.1** `make setup` creates `.venv` and installs pinned dependencies; `make test` and `ruff check .` pass; GitHub Actions runs both on every PR.
 - **AC1.2** `configs/config.yaml` holds symbols, interval, months, split dates (doc 02 §A3), costs (10 bps fee + 2 bps slippage per side; sensitivity 0/5/10/20), seeds, and model names; no magic numbers in `src/`.
 - **AC1.3** `scripts/download_binance.py` builds URLs directly (no listing scrape, no API keys), downloads each monthly zip + `.CHECKSUM`, skips files already present, retries with backoff.
@@ -120,9 +120,9 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC1.7** `data/processed/klines_1h.parquet` has the schema in §6 and a `split` column whose boundaries equal the config dates.
 - **AC1.8** `reports/data_quality.md` reports every check in doc 02 §A4 per symbol: rows, duplicates, missing hours with a list of gaps > 1 h, OHLC violations, |log-return| > 15 % bars, first/last timestamps. A failed check exits non-zero unless it is listed as a logged exception in config.
 - **AC1.9 [critical]** `data/processed/DATA_LICENSE.md` contains the Binance Vision credit, "CC BY-NC-SA 4.0", "non-commercial" and "modified by TradeLens" (test checks the strings).
-- **AC1.10** `space_smoke/app.py`: a minimal Gradio app with MiniLM + a 10-document FAISS index and Qwen2.5-0.5B, all on CPU, using the backend switch and optional `spaces` import from §5. Runs locally with `extractive` and `cpu`, and with `--share` produces a public link. CI imports it with `extractive` and without `spaces` installed (test). *(manual, owner)*: the `share=True` link answers a question from a phone or another browser; and, once the host decision allows a Space, the same file answers from a logged-out browser there.
+- **AC1.10** `space_smoke/app.py`: a minimal Gradio app with MiniLM + a 10-document FAISS index and Qwen2.5-0.5B, all on CPU, using the backend switch and optional `spaces` import from §5. Runs locally with `extractive` and `cpu`, and with `--share` produces a public link. CI imports it with `extractive` and without `spaces` installed (test). `space_smoke/requirements.txt` pins torch ≥ 2.8 and Gradio ≥ 4 for ZeroGPU. *(manual, owner)*: the `share=True` link answers a question from a phone or another browser; and the same file, pushed once to the ZeroGPU Space by the owner (deploy workflow on manual dispatch, or a temporary Space `NeelSabharwal/tradelens-smoke`), answers from a logged-out browser with the `gpu` backend. This confirms CPU/RAM on ZeroGPU early (undocumented, doc 03 §8.3).
 - **AC1.11** `notes/ai_log.md` exists with a dated template line.
-- **AC1.12** *(manual, owner, by Sat 5 Dec if not already done)*: email the professor about hosting (§11.1); create Atul's own HF account if it doesn't exist yet so it can own the model repo.
+- **AC1.12** *(manual, owner, by Sat 5 Dec)*: create the Space `NeelSabharwal/tradelens-ai` (Gradio, ZeroGPU, public), create a fine-grained token with write access to that Space and to `NeelSabharwal/tradelens-intent-distilbert` only, and store it as the GitHub repo secret `HF_TOKEN`. Done 4 Dec: HF account `NeelSabharwal` with PRO.
 
 ### M2 Features, patterns, backtest engine, baselines (train/val only) (target Sun 6 Dec)
 - **AC2.1 [critical]** Shifting test: for 50 random t, every feature and signal computed on the full series equals the one computed on the series truncated at t.
@@ -178,11 +178,11 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC6.9** *(manual)* Owner runs the proposal inputs P1–P3 and 3 unanswerable questions locally; behaviour matches doc 04 §4.
 
 ### M7 Deployment pack (target Thu 10 Dec; deploying needs owner approval)
-- **AC7.1** `app/` is self-contained and host-agnostic: `app.py`, `requirements.txt` (Gradio ≥ 4, CPU torch; `spaces` optional), Space README front-matter (`sdk: gradio`, hardware not assumed), and the artifacts it needs (≤ a few hundred MB, no raw zips). The same folder runs on CPU Basic, on ZeroGPU and via `--share` without edits (smoke test in CI with `extractive`).
+- **AC7.1** `app/` is self-contained and host-agnostic: `app.py`, `requirements.txt` (Gradio ≥ 4, torch ≥ 2.8, `spaces`; locally CPU torch and `spaces` optional), Space README front-matter (`sdk: gradio`, `python_version: 3.12`; hardware is set in the Space settings, not in code), and the artifacts it needs (≤ a few hundred MB, no raw zips). The same folder runs on CPU Basic, on ZeroGPU and via `--share` without edits (smoke test in CI with `extractive`).
 - **AC7.1b** On 2 vCPU with the `cpu` backend, a typical answer completes in ≤ 60 s; if it does not, the app defaults to `extractive` with an "Generate with LLM (slow)" button, and the decision is logged.
-- **AC7.2** `.github/workflows/deploy-space.yml` pushes `app/` to the Space using a repo secret; it runs only on manual dispatch (`workflow_dispatch`) until the owner enables it on merge. Agents never create, read or print the token.
-- **AC7.3** *(manual, owner)* After approval: the chosen host (Space, or the `share=True` fallback) answers P1–P3 from a logged-out browser and falls back to extractive mode when the LLM is unavailable. README and Space card credit the host account and Binance Vision.
-- **AC7.4** README: how to reproduce (`make all` and the Colab notebook), how to run the demo locally and with `--share`, data and corpus licences, demo link, "not investment advice", and one line on the hosting situation (new free HF accounts can't create Gradio Spaces before 30 days) with what was done about it.
+- **AC7.2** `.github/workflows/deploy-space.yml` pushes `app/` to `NeelSabharwal/tradelens-ai` using the repo secret `HF_TOKEN`; it runs only on manual dispatch (`workflow_dispatch`) until the owner enables it on merge. Agents never create, read or print the token.
+- **AC7.3** *(manual, owner)* After approval: the ZeroGPU Space (or a fallback from §5) answers P1–P3 with the `gpu` backend from a logged-out browser and falls back to extractive mode when the LLM is unavailable. README and Space card credit Binance Vision and the corpus licences.
+- **AC7.4** README: how to reproduce (`make all` and the Colab notebook), how to run the demo locally and with `--share`, data and corpus licences, demo link, "not investment advice", and one line on hosting (ZeroGPU Space on the owner's PRO account; Gradio Spaces need a paid plan since mid-2026).
 
 ### M8 Frozen evaluation, reproducibility, report inputs (after the owner says "freeze"; target Fri 11 Dec)
 - **AC8.1 [critical]** Test evaluations run only with `FREEZE=1`, once, after the owner's freeze answer in `coord/QUESTIONS.md`. Each run writes `eval/results/<name>_<timestamp>.json` with config hash and commit; a second run on the test split refuses unless the owner approves a re-run (logged in DECISIONS.md with the reason).
@@ -203,7 +203,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 
 ## 11. Open decisions (do not block the build)
 
-1. **Hosting — pending the professor's reply.** No teammate has an HF account older than 30 days (23 Nov), so the original plan A is gone. Owner emails the professor by Tue 24 Nov asking for one of: (a) a Space under a course/Team organisation or the professor's own account, with the team given push access; (b) permission to submit an alternative public link (e.g. a `share=True` Gradio link run live, a Space created later on Atul's account once it is 30 days old, or a non-HF host); (c) how other groups are handling it. The build does not wait: the app is host-agnostic (§5) and deployment needs the owner's approval whatever the answer. Also ask any friend/classmate outside the group with an older HF account — the brief does not require the Space owner to be a group member (state the owner in the README).
+1. **Hosting — decided 4 Dec 2026.** Atul subscribed to HF PRO; the demo is a ZeroGPU Gradio Space on his account (§5). Deploying still needs his approval (manual dispatch). Cancelling PRO after grading would stop the Space; owner's call.
 2. **Deadline.** Brief says "Monday 15 December", but 15 Dec 2026 is a Tuesday. Confirm on the course platform; plan stays "ready by 13 Dec".
 3. **Session 6** has passed (week of 30 Nov); nothing to prepare.
 4. **Freeze date** (default Thu 10 Dec, re-planned 4 Dec). The owner says "freeze" in `coord/QUESTIONS.md`; agents never assume it.
@@ -212,7 +212,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 7. **Publishing the classifier** to Atul's HF Hub account (public model repo) — owner approves.
 8. **Contribution statement** in the report (Atul built it; four members listed) — owner writes.
 9. **Optional extensions** (§7) — dropped by default; owner may revive on 11 Dec only if everything else is done.
-10. **Go-live prerequisites:** host decided (item 1), Space created by the host account, scoped token stored as a repo secret by the owner, owner approval of AC7.3, cold-start check shortly before submission.
+10. **Go-live prerequisites:** Space created by the owner (AC1.12), scoped token stored as the repo secret `HF_TOKEN`, classifier published (item 7), owner approval of AC7.3, cold-start check shortly before submission.
 
 ## 12. Glossary
 
@@ -225,7 +225,7 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **Results card (TL-RESULTS-…)**: a text file the pipeline writes from computed tables; the only source of numbers in LLM answers.
 - **τ (tau)**: retrieval-score threshold below which the assistant refuses.
 - **Extractive answer**: top passages shown verbatim with citations, used when the LLM is unavailable or fails the post-check.
-- **ZeroGPU**: Hugging Face's free shared-GPU Spaces; needs an account older than 30 days to host.
+- **ZeroGPU**: Hugging Face's shared-GPU Space hardware; free to use for visitors (daily quota), hostable by PRO accounts (up to 10) or free accounts older than 30 days (up to 2).
 - **Hard set**: 60 hand-written classifier questions never used for training or tuning.
 
 ## 13. Re-plan of 4 Dec 2026 (deadline mode)
@@ -234,12 +234,12 @@ The build had not started by 4 Dec (setup branch only). Scope, acceptance criter
 
 | Day | Agents | Owner (Atul) |
 |---|---|---|
-| Fri 4 – Sat 5 Dec | M1 | Kick off the run; email the professor about hosting if not done (AC1.12) |
+| Fri 4 – Sat 5 Dec | M1 | Kick off the run; create the Space + token secret (AC1.12); run the smoke deploy when asked (AC1.10) |
 | Sun 6 Dec | M2 | Write 15 intent seeds per class (or review the agents' proposed seeds) |
 | Mon 7 Dec | M3 | Write `eval/rag_dev.yaml` (~10 questions) or accept the agents' draft |
 | Tue 8 Dec | M4 | Write `data/intents/hard.csv` (60 rows) after the generator is frozen, or hand it to a teammate |
 | Wed 9 Dec | M5, M6 | Run the app locally, try P1–P3 (AC6.9) |
-| Thu 10 Dec | M7 | Answer "freeze" in `coord/QUESTIONS.md`; approve deployment once a host exists |
+| Thu 10 Dec | M7 | Answer "freeze" in `coord/QUESTIONS.md`; approve and run the deploy to the ZeroGPU Space |
 | Fri 11 Dec | M8 | Grade the RAG test answers (AC8.3) and T8 errors (AC8.4) |
 | Sat 12 – Sun 13 Dec | fixes only | Write the ≤ 5-page report from `reports/tables/`; submission-ready Sun 13 Dec |
 
