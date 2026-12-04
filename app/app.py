@@ -1,0 +1,83 @@
+"""Launch the TradeLens Gradio app locally or on a Space."""
+
+import argparse
+import os
+import sys
+from functools import cache
+from pathlib import Path
+
+src = Path(__file__).resolve().parents[1] / "src"
+if src.is_dir():
+    sys.path.insert(0, str(src))
+
+from tradelens import ask, llm  # noqa: E402
+from tradelens.config import _REPO_ROOT, load_config  # noqa: E402
+
+CFG = load_config()
+BACKEND = llm.configured_backend(CFG, os.environ)
+PIPELINE = None
+CLASSIFIER_NAME = None
+
+
+@cache
+def _fallback_pipeline():
+    import pandas as pd
+
+    chunks = pd.read_parquet(_REPO_ROOT / CFG["retrieval"]["chunks_path"])
+
+    def retrieve(question, k):
+        return llm.keyword_retrieve(chunks, question, k)
+
+    return ask.Pipeline(CFG, llm.make_keyword_classifier(CFG), retrieve, generate=None, tau=None)
+
+
+if BACKEND == "gpu":
+    try:
+        import spaces
+    except ImportError:
+        spaces = None
+
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    classify, CLASSIFIER_NAME = llm.make_classifier(CFG, device="cuda")
+    gpu_pipeline = ask.Pipeline(
+        CFG,
+        classify,
+        llm.make_retriever(CFG, device="cuda"),
+        llm.make_generate(CFG, BACKEND, "cuda", preload=True),
+    )
+
+    def gpu_stage(question):
+        return gpu_pipeline.stage(question)
+
+    if spaces is not None:
+        gpu_stage = spaces.GPU(duration=CFG["llm"]["gpu_duration_s"])(gpu_stage)
+
+    class _GpuPipeline:
+        def answer(self, question):
+            try:
+                stage = gpu_stage(question)
+            except Exception:
+                return _fallback_pipeline().answer(question)
+            return gpu_pipeline.finish(stage)
+
+    PIPELINE = _GpuPipeline()
+
+
+def main() -> None:
+    from tradelens.app_ui import build_demo
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--share", action="store_true", help="Create a public Gradio share link.")
+    args = parser.parse_args()
+    demo = build_demo(CFG, PIPELINE, BACKEND, CLASSIFIER_NAME)
+    options = {"run_history": False} if hasattr(demo, "run_history") else {}
+    demo.launch(
+        share=args.share,
+        server_name=None if os.getenv("SPACE_ID") else "127.0.0.1",
+        enable_monitoring=False,
+        **options,
+    )
+
+
+if __name__ == "__main__":
+    main()

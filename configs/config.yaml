@@ -177,3 +177,5 @@ ask:
   card_split: val             # cards attached to answers; "test" only after the owner's freeze (FREEZE=1)
   extractive_passages: 2
   extractive_sentences: 3
+  min_answer_words: 6        # an LLM answer with fewer words (citations removed) falls back to extractive
+  citation_reminder: false    # true appends ask.CITATION_REMINDER after the question (changes the AC6.3 prompt: owner Q3)

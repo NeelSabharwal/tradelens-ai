@@ -4,6 +4,22 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q4 — Let pattern questions through refusal layer 2 when their results card is attached? (blocks: none; app works either way)
+**Context:** AC6.2 refuses whenever the best retrieval score is below τ (0.5225, chosen on dev). MiniLM gives low scores to questions about our own results ("How did the P1 pattern do on BTC in 2024?" 0.51, "Does the 24/168 moving-average trend work on ETH in volatile regimes?" 0.49, "What regimes did K-Means find…?" 0.31), so these are refused even though the classifier picks the right pattern intent and the matching TL-RESULTS card would be attached. Indexing the cards (done, per doc 03 §5.4) does not lift them over τ: number-heavy cards embed poorly (≤ 0.47). Generic method questions mostly pass (the P1 and P2 proposal inputs do: 0.62 and 0.61).
+**Options:**
+- A. Keep AC6.2 as is (current). Results-only questions get "I couldn't find this in the TradeLens sources."; the Patterns & regimes tab still shows all results.
+- B. For pattern intents (momentum, mean reversion, volatility) with classifier p ≥ 0.6, an attached card counts as evidence: skip the τ refusal and answer from the card plus the top passages. Every post-check (citations, numbers, wording) still applies; out-of-scope and methodology questions keep the τ refusal. Needs a one-line change to AC6.2 and a test.
+**Recommendation:** B. It is what the doc 03 design intends ("so the numbers are always present") and the riskiest part (invented numbers) stays guarded.
+**Answer:**
+
+## Q3 — Add one citation-reminder line to the answer prompt? (blocks: none; the app works either way)
+**Context:** AC6.3 fixes the prompt to the doc 03 §5.6 text. In a local test on 4 in-scope questions, both Qwen 2.5 models ignored the "cite the ID" instruction: 0.5B and 1.5B cited 0/4, so the post-check (correctly) switched every answer to the extractive fallback. With one extra line after the question ("End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."), the 1.5B model (the one the Space uses) cited 2/4 and those answers passed every check; the 0.5B model still mostly failed. The line is already built behind `ask.citation_reminder` in `configs/config.yaml` (default `false` = the exact AC6.3 prompt).
+**Options:**
+- A. Keep the exact AC6.3 prompt (current). Answers on the Space will mostly be extractive (quoted passages + cards, with citations).
+- B. Turn the reminder on (`citation_reminder: true`) and note in the report that the prompt has one extra line. More generated, cited answers on the Space; every safety check (citations, numbers, wording) still applies.
+**Recommendation:** B. It is a one-line change that makes the LLM mode usable, and it does not loosen any check.
+**Answer:**
+
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
 **Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
 **Options:**

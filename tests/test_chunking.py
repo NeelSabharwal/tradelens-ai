@@ -173,7 +173,7 @@ def test_project_docs_are_chunked_with_metadata(tmp_path):
     cfg["corpus"]["dir"] = str(tmp_path / "empty")  # no corpus docs: project docs only
     df = chunking.build_chunks(cfg, WhitespaceTokenizer())
     assert {"TL-METHOD", "TL-DATA"} <= set(df["doc_id"])
-    tl = df[df["doc_id"].str.startswith("TL-")]
+    tl = df[df["doc_id"].isin(["TL-METHOD", "TL-DATA"])]  # TL-RESULTS cards are indexed too (CC BY-NC-SA, M6)
     assert (tl["source"] == "TradeLens").all() and (tl["licence"] == "MIT").all()
     assert tl["url"].str.contains("docs/project/TL-").all()
 

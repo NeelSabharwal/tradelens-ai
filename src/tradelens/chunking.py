@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from tradelens.config import git_commit
+from tradelens import guard
+from tradelens.config import _REPO_ROOT, git_commit
 
 CHUNK_COLUMNS = [
     "chunk_id",
@@ -36,6 +37,13 @@ _WIKI_HEADING = re.compile(r"(={2,})[ \t]*([^=].*?)[ \t]*\1")
 _MARKDOWN_HEADING = re.compile(r"(#{1,6})[ \t]+(.+?)")
 _FENCED_CODE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL)
 _SENTENCE_END = re.compile(r"""[.!?]["'”’»)}\]]*$""")
+_VS = "compared with buy-and-hold and random timing"
+_CARD_TITLES = {  # descriptive prose: MiniLM embeds the number-heavy card bodies poorly
+    "P1": f"how the P1 moving-average (SMA) crossover momentum / trend-following pattern performed historically, {_VS}",
+    "P2": f"how the P2 z-score mean-reversion pattern performed historically, {_VS}",
+    "P3": f"how the P3 Donchian channel breakout pattern performed historically, {_VS}",
+    "REGIMES": "which market regimes K-Means found (calm vs volatile) and how each pattern performed in each regime",
+}
 
 
 class _HTMLCleaner(HTMLParser):
@@ -104,7 +112,9 @@ def clean_text(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def chunk_document(text: str, meta: dict, cfg: dict, tokenizer, section: str = "") -> list[dict]:
+def chunk_document(
+    text: str, meta: dict, cfg: dict, tokenizer, section: str = "", *, preserve_lines: bool = False
+) -> list[dict]:
     """Make overlapping, title-prefixed chunks within the tokenizer budget."""
     settings = cfg["chunking"]
     size = settings["words"]
@@ -114,15 +124,20 @@ def chunk_document(text: str, meta: dict, cfg: dict, tokenizer, section: str = "
     if size <= 0 or minimum <= 0 or not 0 <= overlap < size:
         raise ValueError("Chunk sizes must be positive and overlap must be smaller than the window")
 
-    words = []
-    sections = []
-    for line in text.splitlines():
-        if line.startswith("## "):
-            section = line[3:].strip()
-            line = section
-        line_words = line.split()
-        words.extend(line_words)
-        sections.extend([section] * len(line_words))
+    if preserve_lines:
+        spans = [match.span() for match in re.finditer(r"\S+", text)]
+        words = [text[start:end] for start, end in spans]
+        sections = [section] * len(words)
+    else:
+        words = []
+        sections = []
+        for line in text.splitlines():
+            if line.startswith("## "):
+                section = line[3:].strip()
+                line = section
+            line_words = line.split()
+            words.extend(line_words)
+            sections.extend([section] * len(line_words))
 
     chunks = []
     start = 0
@@ -136,7 +151,7 @@ def chunk_document(text: str, meta: dict, cfg: dict, tokenizer, section: str = "
                     break
 
         while end - start >= minimum:
-            body = " ".join(words[start:end])
+            body = text[spans[start][0] : spans[end - 1][1]] if preserve_lines else " ".join(words[start:end])
             chunk_text = f"{meta['title']} — {body}"
             if len(tokenizer(chunk_text)["input_ids"]) <= limit:
                 position = len(chunks)
@@ -162,8 +177,38 @@ def chunk_document(text: str, meta: dict, cfg: dict, tokenizer, section: str = "
     return chunks
 
 
+def card_documents(cfg: dict) -> list[dict]:
+    """Load result cards from the configured, authorized split for retrieval."""
+    split = cfg["ask"]["card_split"]
+    guard.check_splits([split])
+    suffix = f"-{split.upper()}"
+    directory = _REPO_ROOT / cfg["cards"]["dir"]
+    index = json.loads((directory / "index.json").read_text(encoding="utf-8"))
+    card_ids = sorted(card_id for card_id in index["cards"] if card_id.endswith(suffix))
+    version = git_commit()
+    year = str(cfg["splits"][split]["start"])[:4]
+
+    documents = []
+    for card_id in card_ids:
+        pattern = card_id.removeprefix("TL-RESULTS-").removesuffix(suffix)
+        path = directory / f"{card_id}.md"
+        documents.append(
+            {
+                "doc_id": card_id,
+                "title": f"TradeLens results: {_CARD_TITLES[pattern]}, BTC and ETH, {split} {year}",
+                "source": "TradeLens",
+                "url": f"https://github.com/NeelSabharwal/tradelens-ai/blob/{version}/artifacts/cards/{path.name}",
+                "version": version,
+                "licence": "CC BY-NC-SA 4.0",
+                "topic_tags": "",
+                "text": path.read_text(encoding="utf-8"),
+            }
+        )
+    return documents
+
+
 def build_chunks(cfg: dict, tokenizer) -> pd.DataFrame:
-    """Build the embedding table from the corpus manifest and project documents."""
+    """Build the embedding table from the corpus, project documents, and result cards."""
     corpus = cfg["corpus"]
     corpus_paths = sorted(Path(corpus["dir"]).glob("*.txt"))
     chunks = []
@@ -209,4 +254,6 @@ def build_chunks(cfg: dict, tokenizer) -> pd.DataFrame:
             }
             text = clean_text(body if has_title else title + "\n" + body)
             chunks.extend(chunk_document(text, meta, cfg, tokenizer))
+    for document in card_documents(cfg):
+        chunks.extend(chunk_document(document["text"], document, cfg, tokenizer, preserve_lines=True))
     return pd.DataFrame(chunks, columns=CHUNK_COLUMNS)

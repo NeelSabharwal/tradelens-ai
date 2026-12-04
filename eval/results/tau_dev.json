@@ -155,8 +155,8 @@
   ],
   "dev_sha256": "49a68049d58455d2de16752026da2e8f7997fe2e49ac9ddd58595e16edf14752",
   "provenance": {
-    "config_hash": "bfebfa7758111a2e19a96d26adf1fe27b264d80d4b01f01db6bc96195da46081",
-    "git_commit": "b827c103d80f8198faf8eb9b1fc508d933f30a4c"
+    "config_hash": "449c04eb4a05607b78acdbda838cc9081b844a194964a7de429d38180dae26ea",
+    "git_commit": "26f0dba437d5462dc94b6bcbb5debbae283467a0"
   },
   "source": "eval/rag_dev.yaml",
   "tau": 0.5224995613098145,

@@ -16,6 +16,7 @@ NOT_FOUND = "I couldn't find this in the TradeLens sources."
 DONT_KNOW = "I don't have that information in the TradeLens sources."
 EXTRACTIVE_HEADER = "Generation is unavailable right now; here are the most relevant passages:"
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
+CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 
 _SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
 Answer ONLY from the context. Each context block starts with its ID in brackets.
@@ -32,6 +33,7 @@ _CARDS_BY_INTENT = {
     "volatility_regime": ("P3", "REGIMES"),
 }
 _CITATION = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")
+_CONTEXT_LABEL = re.compile(rf"^(?:[^\n]+? — )?{_CITATION.pattern} (\([^\n]+\))$", re.MULTILINE)
 _NUMBER = re.compile(
     r"(?:(?<![A-Za-z\d.\-])[+\-−]?|(?<=\d-))"
     r"(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][+\-]?\d+)?"
@@ -81,11 +83,18 @@ def cards_for_intent(intent: str, cfg: dict) -> list[str]:
     return [f"TL-RESULTS-{pattern}-{split.upper()}" for pattern in _CARDS_BY_INTENT.get(intent, ())]
 
 
-def build_prompt(question: str, hits: list[dict], cards: dict[str, str]) -> str:
+def _hit_label(hit: dict) -> str:
+    return f"({hit['title']}, {hit['source']})"
+
+
+def build_prompt(question: str, hits: list[dict], cards: dict[str, str], *, citation_reminder: bool = False) -> str:
     """Assemble the fixed prompt with context in retrieval order."""
-    chunks = [f"[{hit['doc_id']}] ({hit['title']}, {hit['source']})\n{hit['text']}" for hit in hits]
+    chunks = [f"[{hit['doc_id']}] {_hit_label(hit)}\n{hit['text']}" for hit in hits]
     context = "\n\n".join([*chunks, *(text.rstrip() for text in cards.values())])
-    return f"{_SYSTEM}\n\nContext:\n{context}\n\nQuestion: {question}"
+    prompt = f"{_SYSTEM}\n\nContext:\n{context}\n\nQuestion: {question}"
+    if citation_reminder:
+        prompt += f"\n{CITATION_REMINDER}"
+    return prompt
 
 
 def _numbers(text: str) -> set[str]:
@@ -133,7 +142,7 @@ class Pipeline:
         if self.generate is None:
             return Stage(question, intent, confidence, hits, cards)
 
-        prompt = build_prompt(question, hits, cards)
+        prompt = build_prompt(question, hits, cards, citation_reminder=settings.get("citation_reminder", False))
         try:
             raw_text = self.generate(prompt)
         except Exception:
@@ -204,9 +213,16 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
     answer = _CITATION.sub(lambda match: match[0] if match[1] in valid_ids else "", answer).strip()
     if not _CITATION.search(answer):
         return answer, "no_valid_citations"
+    context = [*(hit["text"] for hit in stage.hits), *stage.cards.values()]
+    labels = {_hit_label(hit) for hit in stage.hits}
+    labels.update(label for text in context for _, label in _CONTEXT_LABEL.findall(text))
+    prose = _CITATION.sub(" ", answer)
+    for label in sorted(labels, key=len, reverse=True):
+        prose = prose.replace(label, " ")
+    if sum(any(map(str.isalnum, word)) for word in prose.split()) < cfg["ask"].get("min_answer_words", 0):
+        return answer, "too_short"
     numbers = _numbers(answer)
     if numbers:
-        context = [*(hit["text"] for hit in stage.hits), *stage.cards.values()]
         evidence = _numbers("\n".join(context))
         if numbers - evidence:
             return answer, "unsupported_number"

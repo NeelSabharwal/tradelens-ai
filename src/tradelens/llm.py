@@ -40,12 +40,25 @@ def cuda_available(env: Mapping[str, str]) -> bool:
     return torch.cuda.is_available()
 
 
+def configured_backend(cfg: dict, env: Mapping[str, str]) -> str:
+    setting = backend_setting(cfg, env)
+    return resolve_backend(setting, setting == "auto" and cuda_available(env), _zero_gpu_enabled(env))
+
+
 def generation_kwargs(cfg: dict) -> dict:
     return {"do_sample": False, "max_new_tokens": cfg["llm"]["max_new_tokens"]}
 
 
-def make_generate(cfg: dict, backend: str, device: str) -> Callable[[str], str] | None:
-    """Create a greedy generator that loads its Qwen model on first use."""
+def chat_messages(prompt: str) -> list[dict[str, str]]:
+    """Split an Ask prompt into its system instructions and user context."""
+    system, separator, user = prompt.partition("\n\nContext:\n")
+    if not separator:
+        return [{"role": "user", "content": prompt}]
+    return [{"role": "system", "content": system}, {"role": "user", "content": f"Context:\n{user}"}]
+
+
+def make_generate(cfg: dict, backend: str, device: str, *, preload: bool = False) -> Callable[[str], str] | None:
+    """Create a greedy generator, optionally loading Qwen before the first call."""
     if backend == "extractive":
         return None
     if backend not in {"cpu", "gpu"}:
@@ -69,7 +82,7 @@ def make_generate(cfg: dict, backend: str, device: str) -> Callable[[str], str] 
     def generate(prompt: str) -> str:
         tokenizer, model = load_model()
         inputs = tokenizer.apply_chat_template(
-            [{"role": "user", "content": prompt}],
+            chat_messages(prompt),
             add_generation_prompt=True,
             tokenize=True,
             return_dict=True,
@@ -79,6 +92,8 @@ def make_generate(cfg: dict, backend: str, device: str) -> Callable[[str], str] 
         new_tokens = output[0, inputs["input_ids"].shape[1] :]
         return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
 
+    if preload:
+        load_model()
     return generate
 
 
@@ -112,7 +127,7 @@ def keyword_retrieve(chunks_df: "pd.DataFrame", question: str, k: int) -> list[d
     return sorted(hits, key=lambda hit: hit["score"], reverse=True)[: max(0, k)]
 
 
-def make_classifier(cfg: dict) -> tuple[Callable[[str], tuple[str, float]], str]:
+def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tuple[str, float]], str]:
     """Load the validated local classifier or use the keyword baseline."""
     from tradelens import intent_models
     from tradelens.data import sha256_file
@@ -128,12 +143,23 @@ def make_classifier(cfg: dict) -> tuple[Callable[[str], tuple[str, float]], str]
         else:
             import torch
 
-            torch.set_num_threads(settings["inference_threads"])
-            return intent_models.IntentClassifier.load(path).predict, "fine-tuned DistilBERT"
+            if device == "cpu":
+                torch.set_num_threads(settings["inference_threads"])
+            classifier = intent_models.IntentClassifier.load(path)
+            if device != "cpu":
+                classifier.model.to(device)
+                classifier.device = device
+            return classifier.predict, "fine-tuned DistilBERT"
 
-    baseline = intent_models.KeywordBaseline(cfg)
+    return make_keyword_classifier(cfg), "keyword rules"
+
+
+def make_keyword_classifier(cfg: dict) -> Callable[[str], tuple[str, float]]:
+    from tradelens.intent_models import KeywordBaseline
+
+    baseline = KeywordBaseline(cfg)
 
     def classify(text: str) -> tuple[str, float]:
         return baseline.predict([text])[0], 1.0
 
-    return classify, "keyword rules"
+    return classify

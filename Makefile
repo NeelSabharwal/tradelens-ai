@@ -76,6 +76,19 @@ smoke:
 smoke-share:
 	cd space_smoke && ../$(PY) app.py --share
 
+.PHONY: app app-extractive app-share app-data
+app:
+	$(PY) app/app.py
+
+app-extractive:
+	TRADELENS_LLM_BACKEND=extractive $(PY) app/app.py
+
+app-share:
+	$(PY) app/app.py --share
+
+app-data:
+	$(PY) scripts/build_app_data.py
+
 .PHONY: intents
 intents:
 	$(PY) scripts/build_intents.py

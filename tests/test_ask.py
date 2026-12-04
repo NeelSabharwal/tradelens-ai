@@ -61,7 +61,9 @@ class Recorder:
         return self.reply
 
 
-def pipe(intent="mean_reversion", conf=0.9, hits=HITS, reply="Use decision-time data [QC08].", tau=0.4, cfg=CFG):
+def pipe(
+    intent="mean_reversion", conf=0.9, hits=HITS, reply="Use only data known at decision time [QC08].", tau=0.4, cfg=CFG
+):
     gen = Recorder(reply) if reply is not None else None
     p = ask.Pipeline(cfg, classify=lambda q: (intent, conf), retrieve=lambda q, k: hits[:k], generate=gen, tau=tau)
     return p, gen
@@ -150,26 +152,27 @@ def test_generation_is_greedy_with_220_tokens():
 
 
 def test_invalid_citations_removed():
-    p, _ = pipe(reply="Use decision-time data [QC08]. Also this [ZZ99].")
+    p, _ = pipe(reply="Use only data known at decision time [QC08]. Also this [ZZ99].")
     r = p.answer("q")
     assert r.mode == "llm"
     assert "[QC08]" in r.answer and "ZZ99" not in r.answer
 
 
 def test_card_citation_is_valid():
-    p, _ = pipe(intent="mean_reversion", reply="See the results [TL-RESULTS-P2-VAL].")
+    p, _ = pipe(intent="mean_reversion", reply="See the validation results for this pattern [TL-RESULTS-P2-VAL].")
     assert p.answer("q").mode == "llm"
 
 
 def test_no_valid_citation_gives_extractive():
-    p, _ = pipe(reply="Use decision-time data [ZZ99].")
+    p, _ = pipe(reply="Use only data known at decision time [ZZ99].")
     r = p.answer("q")
     assert r.mode == "extractive" and r.answer.startswith(ask.EXTRACTIVE_HEADER)
 
 
 def test_invented_number_gives_extractive():
-    p, _ = pipe(reply="The strategy returned 37.4 % [QC08].")
-    assert p.answer("q").mode == "extractive"
+    p, _ = pipe(reply="The strategy returned 37.4 % over the period [QC08].")
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "unsupported_number"
 
 
 def test_number_copied_from_context_is_kept():
@@ -180,18 +183,19 @@ def test_number_copied_from_context_is_kept():
 def test_number_copied_from_card_is_kept():
     card = (REPO / CFG["cards"]["dir"] / "TL-RESULTS-P2-VAL.md").read_text(encoding="utf-8")
     sharpe = re.search(r"^Sharpe: (\S+)$", card, flags=re.M).group(1)
-    p, _ = pipe(intent="mean_reversion", reply=f"The val Sharpe was {sharpe} [TL-RESULTS-P2-VAL].")
+    p, _ = pipe(intent="mean_reversion", reply=f"The validation Sharpe ratio was {sharpe} [TL-RESULTS-P2-VAL].")
     assert p.answer("q").mode == "llm"
 
 
 def test_digits_inside_citation_ids_are_not_numbers():
-    p, _ = pipe(reply="Use decision-time data [QC08] and see [TL-RESULTS-P2-VAL].")
+    p, _ = pipe(reply="Use only data known at decision time [QC08] and see [TL-RESULTS-P2-VAL].")
     assert p.answer("q").mode == "llm"
 
 
 def test_forbidden_wording_in_llm_answer_gives_extractive():
-    p, _ = pipe(reply="This pattern is profitable [QC08].")
-    assert p.answer("q").mode == "extractive"
+    p, _ = pipe(reply="This pattern is profitable over the whole period [QC08].")
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "forbidden_wording"
 
 
 def test_dont_know_reply_is_a_refusal():
@@ -355,3 +359,60 @@ def test_classifier_falls_back_to_keyword_rules(tmp_path):
     classify, name = llm.make_classifier(cfg)
     assert name == "keyword rules"
     assert classify("Should I buy BTC now?") == ("out_of_scope", 1.0)
+
+
+# ---------- real-model run fixes (M6 review of live behaviour) ----------
+
+
+def test_answer_that_is_only_a_citation_is_rejected():
+    p, _ = pipe(reply="[QC08] (Title QC08, QuantConnect)")
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "too_short"
+
+
+def test_chat_messages_use_system_and_user_roles():
+    prompt = ask.build_prompt("How?", HITS[:1], {})
+    msgs = llm.chat_messages(prompt)
+    assert [m["role"] for m in msgs] == ["system", "user"]
+    assert msgs[0]["content"].startswith("You are TradeLens") and msgs[0]["content"].endswith("Maximum 5 sentences.")
+    assert msgs[1]["content"].startswith("Context:\n[QC08]") and msgs[1]["content"].endswith("Question: How?")
+
+
+def test_citation_reminder_is_off_by_default_and_appended_when_on():
+    assert CFG["ask"]["citation_reminder"] is False
+    p, gen = pipe()
+    p.answer("q")
+    assert gen.prompts[0].endswith("Question: q")
+    cfg = copy.deepcopy(CFG)
+    cfg["ask"]["citation_reminder"] = True
+    p, gen = pipe(cfg=cfg)
+    p.answer("q")
+    assert gen.prompts[0].endswith("Question: q\n" + ask.CITATION_REMINDER)
+
+
+# ---------- results cards are indexed (doc 03 §5.4) ----------
+
+
+def test_card_chunks_cover_the_card_split_only(monkeypatch):
+    from tradelens import chunking
+
+    monkeypatch.delenv("FREEZE", raising=False)
+    meta = chunking.card_documents(CFG)
+    ids = [m["doc_id"] for m in meta]
+    assert ids == sorted(f"TL-RESULTS-{x}-VAL" for x in ("P1", "P2", "P3", "REGIMES"))
+    for m in meta:
+        assert m["source"] == "TradeLens" and m["licence"] == "CC BY-NC-SA 4.0"
+        assert m["title"].startswith("TradeLens results")
+        assert m["text"] == (REPO / CFG["cards"]["dir"] / f"{m['doc_id']}.md").read_text(encoding="utf-8")
+    cfg = copy.deepcopy(CFG)
+    cfg["ask"]["card_split"] = "test"
+    with pytest.raises(guard.SealedSplitError):
+        chunking.card_documents(cfg)
+
+
+def test_committed_chunks_include_val_cards():
+    import pandas as pd
+
+    chunks = pd.read_parquet(REPO / CFG["retrieval"]["chunks_path"])
+    card_ids = set(chunks.loc[chunks["doc_id"].str.startswith("TL-RESULTS-"), "doc_id"])
+    assert card_ids == {f"TL-RESULTS-{x}-VAL" for x in ("P1", "P2", "P3", "REGIMES")}
