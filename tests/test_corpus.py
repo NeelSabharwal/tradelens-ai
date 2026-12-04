@@ -187,3 +187,36 @@ def test_wikipedia_fetcher_user_agent_and_delay():
 def test_config_user_agent_has_no_email():
     assert "@" not in CFG["corpus"]["wikipedia"]["user_agent"]
     assert CFG["corpus"]["wikipedia"]["delay_s"] >= 1.0
+
+
+class _HtmlSession:
+    def __init__(self, html):
+        self.html = html
+
+    def get(self, url, params=None, timeout=None, headers=None):
+        resp = _FakeResponse(None)
+        resp.text = self.html
+        return resp
+
+
+def test_arxiv_fetcher_drops_author_block_with_emails():
+    """No personal data: author names/emails/affiliations between title and Abstract are not stored."""
+    html = (
+        "<html><body><article><h1>Paper Title</h1><div>Jane Doe</div><div>Note: jane@uni.edu</div>"
+        "<h6>Abstract</h6><p>We study returns.</p><section><h2>1 Intro</h2><p>Body text.</p></section>"
+        "</article></body></html>"
+    )
+    fetch = corpus.ArxivFetcher(CFG, session=_HtmlSession(html), sleep=lambda s: None)
+    doc = {"arxiv_id": "2401.00001", "arxiv_version": "v1"}
+    text = fetch(doc).text
+    assert "Paper Title" in text and "We study returns." in text and "Body text." in text
+    assert "@" not in text and "Jane Doe" not in text
+
+
+def test_built_corpus_has_no_email_addresses(tmp_path):
+    cfg = _cfg(tmp_path)
+    fetchers = _fake_fetchers()
+    base = fetchers["Wikipedia"]
+    fetchers["Wikipedia"] = lambda doc: corpus.Fetched(base(doc).text + "\ncontact: someone@example.org", "r")
+    with pytest.raises(corpus.CorpusError, match="email"):
+        corpus.build_corpus(cfg, fetchers=fetchers)

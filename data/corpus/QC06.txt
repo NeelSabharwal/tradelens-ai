@@ -1,0 +1,17 @@
+Behavioral finance studies how cognitive biases and emotional responses cause investors to make irrational decisions. These systematic errors create persistent market inefficiencies that algorithmic trading strategies can exploit. Understanding the behavioral "why" behind a strategy helps you design better hypotheses, avoid overfitting to noise, and recognize when an edge might disappear.
+
+Traditional finance assumes that market participants act rationally and that prices reflect all available information. In practice, investors consistently deviate from rationality in predictable ways. They follow the crowd, anchor to irrelevant reference points, overreact to recent news, and avoid realizing losses. These patterns repeat across markets and time periods because they stem from deep-seated cognitive tendencies.
+
+Algorithmic trading is well suited to exploit behavioral biases because algorithms execute rules without emotion. However, the algo trader who designs the rules is still susceptible to the same biases. Knowing which biases drive your strategy and which biases threaten your decision-making process makes you a more effective quant.
+
+This section covers four strategy families and the biases behind them:
+
+Momentum - Assets that have performed well recently tend to continue performing well. Exploits herd mentality, anchoring bias, and confirmation bias.
+
+Mean Reversion - Assets that deviate from historical averages tend to revert. Exploits overreaction, the disposition effect, and availability bias.
+
+Value Factor - Undervalued assets tend to appreciate as the market corrects its pessimism. Exploits loss aversion, recency bias, and status quo bias.
+
+Quality Factor - High-quality companies tend to outperform because investors chase exciting stories instead. Exploits narrative fallacy, overconfidence, and the endowment effect.
+
+The section also includes a reference page covering the 12 most dangerous investment biases and example algorithms for each strategy type.

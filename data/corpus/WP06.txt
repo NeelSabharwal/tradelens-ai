@@ -1,0 +1,37 @@
+Average true range (ATR) is a technical analysis volatility indicator originally developed by J. Welles Wilder, Jr. for commodities. The indicator does not provide an indication of price trend, simply the degree of price volatility.
+The average true range is an N-period smoothed moving average (SMMA) of the true range values. Wilder recommended a 14-period smoothing.
+
+
+== Calculation ==
+
+The range of a day's trading is simply high−low. The true range extends it to yesterday's closing price if it was outside of today's range.
+
+TR=max⁡[(high−low),abs⁡(high−closeprev),abs⁡(low−closeprev)]
+The true range is the largest of the: 
+
+Most recent period's high minus the most recent period's low
+Absolute value of the most recent period's high minus the previous close
+Absolute value of the most recent period's low minus the previous close
+The first term represents the true range when the previous close (closeprev) is situated within the current period's high-low range. The second term yields the maximum value when closeprev is lower than the current low, while the third term applies when closeprev is higher than the current high.
+The formula can be simplified to:
+
+TR=max⁡(high,closeprev)−min⁡(low,closeprev)
+The ATR at the moment of time t is calculated using the following formula: (This is one form of an exponential moving average)
+
+ATRt=ATRt−1×(n−1)+TRtn
+The first ATR value is calculated using the arithmetic mean formula:
+
+ATR=1n∑i=1nTRi
+N.B. This first value is the first in the time series (not the most recent) and is n periods from the beginning of the chart.
+The idea of ranges is that they show the commitment or enthusiasm of traders. Large or increasing ranges suggest traders prepared to continue to bid up or sell down a stock through the course of the day. Decreasing range suggests waning interest.
+
+
+== Applicability to futures contracts vs. stocks ==
+Since true range and ATR are calculated by subtracting prices, the volatility they compute does not change when historical prices are back-adjusted by adding or subtracting a constant to every price. Back-adjustments are often employed when splicing together individual monthly futures contracts to form a continuous futures contract spanning a long period of time. However the standard procedures used to compute volatility of stock prices, such as the standard deviation of logarithmic price ratios, are not invariant (to addition of a constant). Thus futures traders and analysts typically use one method (ATR) to calculate volatility, while stock traders and analysts typically use standard deviation of log price ratios.
+
+
+== Use in position size calculation ==
+Apart from being a trend strength gauge, ATR serves as an element of position sizing in financial trading. Current ATR value (or a multiple of it) can be used as the size of the potential adverse movement (stop-loss distance) when calculating the trade volume based on trader's risk tolerance. In this case, ATR provides a self-adjusting risk limit dependent on the market volatility for strategies without a fixed stop-loss placement.
+
+
+== References ==

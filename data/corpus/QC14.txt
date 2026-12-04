@@ -1,0 +1,420 @@
+A trade fill is the quantity and price at which your brokerage executes your order in the market. Fill models model how each type of order fills to accurately simulate the behavior of a real brokerage. Fill models determine the price and quantity of your fills, can incorporate spread costs, and work with the slippage model to add slippage into the fill price. If you trade US Equities, our built-in fill models can fill your orders at the official opening and closing auction prices.
+
+The brokerage model of your algorithm automatically sets the fill model for each security, but you can override it. To manually set the fill model of a security, call the method on the Security object.
+
+You can also set the fill model in a security initializer. If your algorithm has a dynamic universe, use the security initializer technique. In order to initialize single security subscriptions with the security initializer, call before you create the subscriptions.
+
+To view all the pre-built fill models, see Supported Models.
+
+The brokerage model of your algorithm automatically sets the fill model of each security. The default brokerage model is the , which sets the EquityFillModel for Equities, the FutureFillModel for Futures, the FutureOptionFillModel for Future Options, and the ImmediateFillModel for all other asset classes.
+
+Fill Models should extend the class. To implement your own fill model, override the methods in the class you wish to change.
+The class has a dedicated method for each order type. Most of the methods receive a and object and return an object that contains information about the order status, fill quantity, and errors.
+
+The class has the following properties:
+
+In live trading, your orders can partially fill. For example, if you have a buy limit order at the bid price for 100 shares and someone sells 10 shares with a market order, your order is partially filled. In backtests, the pre-built fill models assume orders completely fill. To simulate partial fills in backtests, create a custom fill model.
+
+
+
+The following examples demonstrate common practices for implementing a custom fill model.
+
+##
+Example 1: Default Model Wrapper
+
+The following algorithm defines a subclass of the default and overrides its built-in members so you can easily customize the parts you need.
+
+##
+Example 2: Volume Share Fill
+
+The following algorithm longs the top 10 liquid constituents and short the bottom 10 liquid constituents of QQQ. To realistically fill the less liquid stocks, we implement a fill model that only fills with at most 30% of the previous second bar.
+
+##
+Other Examples
+
+For more examples, see the following algorithms:
+
+Demonstration Algorithms
+
+CustomModelsAlgorithm.py
+
+Python
+
+CustomPartialFillModelAlgorithm.py
+
+Python
+
+ComboOrdersFillModelAlgorithm.py
+
+Python
+
+ForwardDataOnlyFillModelAlgorithm.py
+
+Python
+
+CustomModelsAlgorithm.cs
+
+C#
+
+CustomPartialFillModelAlgorithm.cs
+
+C#
+
+ComboOrdersFillModelAlgorithm.cs
+
+C#
+
+ForwardDataOnlyFillModelAlgorithm.cs
+
+C#
+
+The is the default fill model if you trade Equity assets with the DefaultBrokerageModel. This fill model fills trades completely and immediately.
+
+The fill logic of each order depends on the order type, the data format of the security subscription, and the order direction. The following sections explain the fill logic of each order given these factors.
+
+For more information about this model, see the class reference and implementation.
+
+For more information about this model, see the class reference and implementation.
+
+The model fills buy market orders at the best effort ask price plus slippage and fills sell market orders at the best effort bid price minus slippage.
+
+The model only fills market orders during regular trading hours.
+
+Once the model has a valid best effort , it can fill the order. The following table shows the fill condition and fill price of limit orders. The model only fills the order once the fill condition is met.
+
+Order Direction
+
+Fill Condition
+
+Fill Price
+
+Buy
+
+low price < limit price
+
+min(open price, limit price)
+
+Sell
+
+high price > limit price
+
+max(open price, limit price)
+
+The model only fills limit orders when the exchange is open.
+
+After the model has a valid best effort , it can check if the trigger price has been touched. The following table describes the trigger condition of limit if touched orders for each order direction:
+
+Order Direction
+
+Trigger Condition
+
+Buy
+
+low price <= trigger price
+
+Sell
+
+high price >= trigger price
+
+Once the limit if touched order triggers, the model starts to check if it should fill the order. The following table shows the fill condition and fill price of limit if touched orders. The model only fills the order once the fill condition is met
+
+Order Direction
+
+Fill Condition
+
+Fill Price
+
+Buy
+
+Best effort ask price <= limit price
+
+min(best effort ask price, limit price)
+
+Sell
+
+Best effort bid price >= limit price
+
+max(best effort bid price, limit price)
+
+The model only fills limit orders when the exchange is open.
+
+The model won't trigger or fill limit if touched orders with stale data.
+
+Once the stop condition is met, the model fills the orders and sets the fill price.
+
+Once the model has a valid best effort , it can fill the order. The following table shows the stop condition and fill price of stop market orders. The model only fills the order once the stop condition is met.
+
+Order Direction
+
+Fill Condition
+
+Fill Price
+
+Buy
+
+high price >= stop price
+
+max(open price, stop price) + slippage
+
+Sell
+
+low price <= stop price
+
+min(open price, stop price) - slippage
+
+The model only fills stop market orders during regular trading hours.
+
+The following table describes how the fill model processes the order given the data format and order direction. Once the stop condition is met, the model starts to check the fill condition. Once the fill condition is met, the model fills the orders and sets the fill price.
+
+The model only fills stop limit orders when the exchange is open.
+
+Once the stop condition is met, the model fills the orders and sets the fill price.
+
+Once the model has a valid best effort , it can fill the order. The following table shows the stop condition and fill price of trailing stop orders. The model only fills the order once the stop condition is met.
+
+Order Direction
+
+Fill Condition
+
+Fill Price
+
+Buy
+
+high price >= stop price
+
+max(open price, stop price) + slippage
+
+Sell
+
+low price <= stop price
+
+min(open price, stop price) - slippage
+
+While the stop condition is not met, the model updates the stop price under certain conditions. The following table shows the update condition and stop price value for currency-based trailing amounts:
+
+Order Direction
+
+Update Condition
+
+Stop Price
+
+Buy
+
+stop price - low price <= trailing amount
+
+low price + trailing amount
+
+Sell
+
+high price - stop price <= trailing amount
+
+high price - trailing amount
+
+The following table shows the update condition and stop price value for percentage-based trailing amounts:
+
+Order Direction
+
+Update Condition
+
+Stop Price
+
+Buy
+
+stop price - low price <= low price * trailing amount
+
+low price * (1 + trailing amount)
+
+Sell
+
+high price - stop price <= high price * trailing amount
+
+high price * (1 - trailing amount)
+
+The model only fills trailing stop orders during regular trading hours.
+
+The following table describes the fill price of market on open orders for each data format and order direction:
+
+Data Format
+
+Order Direction
+
+Fill Price
+
+Buy
+
+If the model receives the official opening auction price within one minute, the order fills at official open price + slippage. After one minute, the order fills at the most recent trade price + slippage. If the security doesn't trade within the first two minutes, the order fills at the best effort ask price + slippage.
+
+Sell
+
+If the model receives the official opening auction price within one minute, the order fills at the official open price - slippage. After one minute, the order fills at the most recent trade price - slippage. If the security doesn't trade within the first two minutes, the order fills at the best effort bid price - slippage.
+
+Buy
+
+Open price + slippage
+
+Sell
+
+Open price - slippage
+
+Buy
+
+Best effort ask price + slippage
+
+Sell
+
+Best effort bid price - slippage
+
+The model checks the data format in the following order:
+
+The following table describes the fill price of market on close orders for each data format and order direction:
+
+Data Format
+
+Order Direction
+
+Fill Price
+
+Buy
+
+If the model receives the official closing auction price within one minute after the close, the order fills at official close price + slippage. After one minute, the order fills at the most recent trade price + slippage. If the security doesn't trade within the first two minutes, the order fills at the best effort ask price + slippage.
+
+Sell
+
+If the model receives the official closing auction price within one minute after the close, the order fills at the official close price - slippage. After one minute, the order fills at the most recent trade price - slippage. If the security doesn't trade within the first two minutes after the close, the order fills at the best effort bid price - slippage.
+
+Buy
+
+Open price + slippage
+
+Sell
+
+Open price - slippage
+
+Buy
+
+Best effort ask price + slippage
+
+Sell
+
+Best effort bid price - slippage
+
+The model checks the data format in the following order:
+
+
+
+
+
+The order direction in the table represents the order direction of the order leg, not the order direction of the combo order.
+
+The is the default fill model if you trade Futures contracts with the DefaultBrokerageModel. This fill model fills trades completely and immediately.
+
+For more information about this model, see the class reference and implementation.
+
+For more information about this model, see the class reference and implementation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+The is the default fill model if you trade Future Option contracts with the DefaultBrokerageModel. This fill model fills trades completely and immediately.
+
+For more information about this model, see the class reference and implementation.
+
+For more information about this model, see the class reference and implementation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+The is the default fill model if you trade non-Equity assets with the DefaultBrokerageModel. This fill model fills trades completely and immediately.
+
+For more information about this model, see the class reference and implementation.
+
+For more information about this model, see the class reference and implementation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+The fills trades completely and immediately.
+
+The fill logic of each order depends on the order type, the data format of the security subscription, and the order direction. The following tables show the fill price of each order given these factors. To determine the fill price of an order, the fill model first checks the most recent tick for the security. If your security subscription doesn't provide tick data, the fill model checks the most recent . If there is no available, it uses the OHLC prices from the object. If there is a available, the fill model gets the most recent . If the is more recent, it uses the data. Otherwise, it uses the data.
+
+For more information about this model, see the class reference and implementation.
+
+For more information about this model, see the class reference and implementation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

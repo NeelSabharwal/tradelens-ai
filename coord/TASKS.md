@@ -37,7 +37,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T3.1 | Corpus builder from doc 02 §B2 register (pinned versions), licence allow-list, manifest + sha256, LX* never shipped, Wikipedia UA + 1 s delay | AC3.1, AC3.2, AC3.8 | critical | todo | tests + brief ready; register `configs/corpus_register.yaml` |
+| T3.1 | Corpus builder from doc 02 §B2 register (pinned versions), licence allow-list, manifest + sha256, LX* never shipped, Wikipedia UA + 1 s delay | AC3.1, AC3.2, AC3.8 | critical | done | `corpus.py` (Codex) + blob-less clones, arXiv front matter dropped, email guard (Claude); real build 40/40 docs |
 | T3.2 | Cleaning + chunking (~160 w, 30 overlap, ≤ 256 word-pieces) + metadata | AC3.3, AC3.4 | routine | done | `chunking.py` (Codex); 11 tests incl. real MiniLM tokenizer |
 | T3.3 | TL-METHOD and TL-DATA documents | AC3.5 | routine | in-progress | written in `docs/project/`; indexing test lands with T3.2/T3.4 |
 | T3.4 | MiniLM + FAISS index; retrieval eval (Hit@4, MRR) on dev / 3-question fixture; BM25+RRF if < 80 % | AC3.6 | routine | todo | tests + brief ready |

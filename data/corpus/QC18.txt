@@ -1,0 +1,15 @@
+## Hidden Markov Models
+
+One of the most important aspects of trading is risk management. Knowing when the market is going to move against you and acting before this happens is the best way to avoid large drawdowns and maximize your Sharpe ratio. The ultimate strategy is buy-low, sell-high. The trouble with this, however, is knowing when low is low and high is high. Hindsight is 20/20, but can we find a way to understand when markets are about to shift from bull to bear?
+
+One possibility is to use a Hidden Markov Model (HMM). These are Markov models where the system is being modeled as a Markov process but whose states are unobserved, or hidden. (Briefly, a Markov process is a stochastic process where the possibility of switching to another state depends only on the current state of the model -- it is history-independent, or memoryless). In a regular Markov model, the state is observable by the user and so the only parameters are the state transition probabilities. For example, in a two-state Markov model, the user is able to know which state the system being modeled is in, and so the only model parameters to be characterized are the probabilities of attaining each state.
+
+As with Kalman filters, there are three main aspects of interest to us:
+
+* Prediction - forecasting future values of the process
+* Filtering - estimating the current state of the model
+* Smoothing - estimating past states of the model
+
+The salient feature here is prediction as our ultimate goal is to predict the market state. To experiment with this, we used the research notebook to get historical data for SPY and fit a Gaussian, two-state Hidden Markov Model to the data. We built a few functions to build, fit, and predict from our Gaussian HMM.
+
+## (The specific application of an HMM to SPY returns and as use in risk management is thanks in part to articles on HMM and trading found [here](https://www.quantstart.com/articles/market-regime-detection-using-hidden-markov-models-in-qstrader/) and [here](https://www.quantstart.com/articles/hidden-markov-models-for-regime-detection-using-r/).)

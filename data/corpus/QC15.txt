@@ -1,0 +1,55 @@
+Slippage is the difference between the fill price you expect to get for an order and the actual fill price. Since the price can move in the direction of your trade or against the
+direction of your trade while you wait for the order to fill, slippage can be positive or negative. Slippage models model slippage to make backtest results more realistic.
+
+There are many factors that can impact slippage, including the trading engine, brokerage connection, and market dynamics.
+
+## Trading Engine
+
+How long does it take from when you place an order to when it's sent to the brokerage? Longer delays lead to more slippage.
+
+## Brokerage Connection
+
+How long does it take for your brokerage to receive an order that you send? Slow internet connections, long travel distances, and poor infrastructure lead to more slippage
+
+## Market Dynamics
+
+How volatile is the current market environment? More volatility leads to more slippage.
+
+Does the market consist of sophisticated microsecond arbitrageurs? If your order creates an arbitrage opportunity, it can cause more slippage.
+
+The brokerage model of your algorithm automatically sets the slippage model for each security, but you can override it. To manually set the slippage model of a security, call the method on the object.
+
+You can also set the slippage model in a security initializer. If your algorithm has a dynamic universe, use the security initializer technique. In order to initialize single security subscriptions with the security initializer, call before you create the subscriptions.
+
+To view all the pre-built slippage models, see Supported Models.
+
+The brokerage model of your algorithm automatically sets the slippage model of each security. The default brokerage model is the , which uses the NullSlippageModel to model zero slippage for all securities.
+
+If one of the supported models fits your needs, use it instead of a custom model. Custom slippage models implement the interface and its methodTo define a custom slippage model, write a plain class with a method and no base class. The method returns the slippage in units of the asset price.
+
+The following examples demonstrate some common practices for implementing a custom slippage model.
+
+##
+Example 1: Logarithmic Scaling
+
+The following algorithm defines a custom slippage model where the slippage increases logarithmically with order size, scaled by 0.01% of the asset price, modeling realistic market impact where larger orders have diminishing marginal price impact.
+
+##
+Example 2: Volume Ratio Capped Slippage Model
+
+The following algorithm trades the microeconomic demand popularity gap between the top 10 and bottom 10 liquid constituents of QQQ. A custom slippage model simulates the slippage on less liquid stock fills. The slippage percent is set to be 2% multiplied by the ratio of the order quantity to the previous minute bar's volume, maximized at 2%.
+
+##
+Other Examples
+
+For more examples, see the following algorithms:
+
+Demonstration Algorithms
+
+CustomModelsAlgorithm.py
+
+Python
+
+CustomModelsAlgorithm.cs
+
+C#

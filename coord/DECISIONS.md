@@ -98,3 +98,13 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** Words are whitespace tokens. A window ends at the last sentence end in its final third, if there is one; otherwise it ends at 160 words. The next window starts 30 words before the previous end. If title + body is over 256 MiniLM word-pieces, the window drops one word at a time until it fits. A chunk's `section` is the heading in force at its first word. Heading lines stay in the text as words. Project docs (TL-*) are `source=TradeLens`, `licence=MIT` (SPEC §11 code-licence default), and `version` = git commit.
 - **Known limit:** when fewer than 10 words remain after the last full window (30 overlap + tail < 40 `min_words`), those last few words are not indexed. Accepted: they are usually a closing sentence that is covered by the overlap context.
 - **Alternatives:** token-based windows (tie chunking to one tokenizer); merging a short tail into the previous chunk (could break the 160-word cap the tests check).
+
+## 2026-12-04 — T3.1 corpus build
+- **Decision:** Git sources use a blob-less clone (`--filter=blob:none`, no worktree checkout). Files are read from the pinned commit with `ls-tree`/`cat-file`. Cache: `data/raw/corpus_git` (git-ignored).
+  **Reason:** a full clone of QuantConnect/Documentation passed 12 GB and was stopped by the 30-minute limit. Blob-less: 43 MB, full build ~4 min cold and 26 s warm.
+  **Alternatives:** shallow fetch of the pinned sha (needs the full sha; the register has 7-character pins); sparse checkout.
+- **Decision:** No personal data in the corpus. arXiv text keeps the title and everything from "Abstract" on. The author/affiliation/email block is dropped; authors are credited in `manifest.csv` `author`. `build_corpus` refuses any text that contains an email address (test). Notebook markdown images and inline HTML tags are stripped.
+  **AX04 (CC BY-NC-ND 4.0):** the prose is stored verbatim. Only the front matter and bibliography are omitted. Omitting whole parts is sharing "in part", which ND allows; ND forbids adaptations.
+- **Decision:** `data/corpus/` (40 `.txt` + `manifest.csv`, 600 KB) is committed, like `data/processed/`. The app and CI read prepared files; the build is reproducible from the pinned register.
+  Wikipedia `revid`s and Binance `master` are resolved at build time and recorded in the manifest.
+- **Note:** an aborted 12 GB partial clone is left in `data/raw/corpus/QuantConnect/Documentation` (git-ignored). My `rm -rf` was denied by the permission mode, so the owner can delete it.

@@ -151,3 +151,15 @@ def test_real_minilm_tokenizer_limit():
     long = " ".join(["Bollinger-Bands' %b (percent-b) indicator's characteristics"] * 60)
     chunks = chunking.chunk_document(long, META, CFG, tokenizer=tok)
     assert all(len(tok(c["text"])["input_ids"]) <= CFG["chunking"]["max_wordpieces"] for c in chunks)
+
+
+def test_clean_notebook_drops_images_and_html():
+    nb = {
+        "cells": [
+            {"cell_type": "markdown", "source": "![Logo](https://x/icon.png)\n<hr>\n\n## Title\nKept <b>prose</b>."}
+        ]
+    }
+    out = chunking.clean_notebook(json.dumps(nb))
+    assert "Kept prose." in out and "## Title" in out
+    for junk in ("![", "icon.png", "<hr>", "<b>"):
+        assert junk not in out

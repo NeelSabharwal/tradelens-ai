@@ -1,0 +1,48 @@
+Your orders incur a transaction fee when a brokerage fills them in the market. LEAN uses transaction fee models in backtesting to model the live trading fees you would incur with the strategy. Transaction fee models make backtest results more realistic. To give your backtests the most accurate fees, LEAN contains transaction fee models that model the fee structure of many popular brokerages.
+
+The brokerage model of your algorithm automatically sets the fee model for each security, but you can override it. To manually set the fee model of a security, call the method on the object.
+
+You can also set the fee model in a security initializer. If your algorithm has a dynamic universe, use the security initializer technique. In order to initialize single security subscriptions with the security initializer, call before you create the subscriptions.
+
+In live trading, the method isn't ignored. If we use order helper methods like , the fee model helps to calculate the order quantity. However, the algorithm doesn't update the cash book with the fee from the fee model. The algorithm uses the actual fee from the brokerage to update the cash book.
+
+To view all the pre-built fee models, see Supported Models.
+
+The brokerage model of your algorithm automatically sets the fill model for each security. The default brokerage model is the , which set the ConstantFeeModel with no fees for Forex, CFD, and Crypto assets and sets the InteractiveBrokersFeeModel for the remaining asset classes.
+
+Fee models should extend the class. Extensions of the class must implement the method, which receives and returns an that represents a cash amount in a currency.
+
+The object has the following members:
+
+
+
+To model zero transaction fees, use the ConstantFeeModel with zero as and specify the .
+
+If you short a security and receive interest payments, they are negative transaction fees.
+
+The following examples demonstrate common practices for implementing custom fee models and estimating fees.
+
+##
+Example 1: Fixed Fees
+
+The following algorithm incurs a $0.50 fee for each order.
+
+##
+Example 2: Buy When Fees Are Low
+
+The following algorithm saves $100 each week to buy SPY. Interactive Brokers charges at least $1 for each order, so small orders are expensive. Each week, the algorithm estimates the fee of an order with its savings. It places the order only when the fee is 0.1% of the order value or less.
+
+##
+Other Examples
+
+For more examples, see the following algorithms:
+
+Demonstration Algorithms
+
+CustomModelsAlgorithm.py Python
+
+RawPricesCoarseUniverseAlgorithm.py Python
+
+CustomModelsAlgorithm.cs C#
+
+RawPricesCoarseUniverseAlgorithm.cs C#

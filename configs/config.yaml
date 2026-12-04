@@ -89,7 +89,7 @@ corpus:
   min_core_docs: 30
   project_docs: [TL-METHOD, TL-DATA]          # written in the repo (docs/project/), indexed, not counted
   project_docs_dir: docs/project
-  cache_dir: data/raw/corpus                  # git clones and API responses (git-ignored)
+  cache_dir: data/raw/corpus_git              # blob-less git clones (git-ignored)
   wikipedia:
     api: https://en.wikipedia.org/w/api.php
     user_agent: "TradeLens-AI/0.1 (academic research; non-commercial; https://github.com/NeelSabharwal/tradelens-ai)"

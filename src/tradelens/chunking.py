@@ -77,7 +77,9 @@ def clean_html(html: str) -> str:
 def clean_notebook(json_text: str) -> str:
     """Join the markdown cells of a notebook."""
     cells = json.loads(json_text)["cells"]
-    return clean_text("\n\n".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown"))
+    text = "\n\n".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown")
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)  # markdown images
+    return clean_text(re.sub(r"<[^>\n]+>", "", text))  # inline HTML tags
 
 
 def clean_text(text: str) -> str:
