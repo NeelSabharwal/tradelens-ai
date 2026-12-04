@@ -55,6 +55,6 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Alternatives:** no UI line, logs only (owner asked for the line); unredacted line (could leak a token or URL credentials).
 
 ## 2026-12-04 · Deploy job runs in the protected `hf-space` environment (Q1 → B, owner)
-- **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (required reviewer: owner; deployment branches: `main` only) and moves `HF_TOKEN` into it.
-- **Reason:** owner chose Q1 option B; every deploy now needs the owner's approval click, even if collaborators are added.
+- **Decision:** `deploy-space.yml` job has `environment: hf-space`. The owner creates the environment (deployment branches: `main` only) and moves `HF_TOKEN` into it. Required reviewers are unavailable for private repos on the free GitHub plan, so there is no approval click.
+- **Reason:** owner chose Q1 option B; the token can only be used by deploys from `main`. Owner-approved deploys are dispatched by the owner or, since 4 Dec, by Claude on the owner's standing instruction.
 - **Alternatives:** A (repo secret, no approval gate).

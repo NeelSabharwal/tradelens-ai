@@ -29,8 +29,9 @@ jobs:
     timeout-minutes: 15
     # Deploy only reviewed code: main, and only after typing DEPLOY.
     if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' }}
-    # Q1 option B (owner, 4 Dec 2026): the `hf-space` environment has the owner as required reviewer and
-    # deployment branch `main`, and holds HF_TOKEN, so every deploy waits for the owner's approval click.
+    # Q1 option B (owner, 4 Dec 2026): the `hf-space` environment allows deployment branch `main` only and
+    # holds HF_TOKEN. Required reviewers are not available for private repos on the free GitHub plan, so there
+    # is no approval click; the token is still unreachable from any other branch.
     environment: hf-space
     env:
       SPACE_ID: NeelSabharwal/tradelens-ai
