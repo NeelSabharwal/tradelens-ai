@@ -184,6 +184,15 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
         ("password='it''s' tail", "tail"),
         ("Set-Cookie: session=xyz1; Path=/", "xyz1"),
         ("api key is k-9 ok", "k-9"),
+        ("access_key=AKIA9", "AKIA9"),
+        ("privateKey: zz9", "zz9"),
+        ("x-api-key=v1", "v1"),
+        ("aws_secret_access_key abc", "abc"),
+        ("passphrase: open sesame", "sesame"),
+        ("x-amz-signature=d34d", "d34d"),
+        ("refresh_token: r1", "r1"),
+        ("clientCredentials=c1", "c1"),
+        ("sessionid=s1", "s1"),
     ],
 )
 def test_redact_removes_credentials(monkeypatch, raw, secret):
