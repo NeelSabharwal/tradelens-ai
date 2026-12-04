@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import sys
 import traceback
 from collections.abc import Mapping
@@ -220,6 +221,20 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
+_SECRET_PATTERNS = [
+    re.compile(r"hf_[A-Za-z0-9]{8,}"),  # Hugging Face tokens
+    re.compile(r"(?i)(token|authorization|bearer|api[_-]?key|password)([=:\s]+)\S+"),
+    re.compile(r"(https?://)[^/\s:@]+:[^/\s@]+@"),  # credentials in URLs
+]
+
+
+def redact(text: str) -> str:
+    """Remove token-like values before an error line is shown to visitors."""
+    text = _SECRET_PATTERNS[0].sub("[redacted]", text)
+    text = _SECRET_PATTERNS[1].sub(r"\1\2[redacted]", text)
+    return _SECRET_PATTERNS[2].sub(r"\1[redacted]@", text)
+
+
 def answer(question: str) -> tuple[str, str]:
     question = question.strip()
     if not question:
@@ -243,7 +258,8 @@ def answer(question: str) -> tuple[str, str]:
         except Exception as exc:
             # Smoke app only: surface the failure for diagnosis, then keep the extractive fallback.
             traceback.print_exc(file=sys.stderr)
-            message = str(exc).strip().splitlines()[0][:300] if str(exc).strip() else ""
+            # Visitors see one redacted line; the full traceback goes only to the Space logs (stderr).
+            message = redact(str(exc).strip().splitlines()[0])[:300] if str(exc).strip() else ""
             return f"{extractive}\n\nLLM error: {type(exc).__name__}: {message}", "extractive"
 
     return extractive, "extractive"

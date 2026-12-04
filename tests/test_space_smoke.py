@@ -138,3 +138,22 @@ def test_llm_error_is_logged_and_shown_under_extractive_answer(monkeypatch, caps
     assert "Traceback" not in answer and "second line" not in answer
     err = capsys.readouterr().err
     assert "Traceback (most recent call last)" in err and "ZeroGPU quota exceeded" in err
+
+
+def test_llm_error_line_redacts_secrets(monkeypatch):
+    """The visitor-facing LLM error line never shows tokens or URL credentials (CLAUDE.md: never print tokens)."""
+    app = _import_smoke(monkeypatch)
+    vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
+    app.set_embedder(FakeEmbedder(vocab))
+
+    def boom(prompt):
+        raise RuntimeError("401 for https://user:s3cret@hub.example/x token=abc123 used hf_AbCdEfGh12345678")
+
+    monkeypatch.setattr(app, "BACKEND", "gpu")
+    monkeypatch.setattr(app, "generate", boom)
+    answer, _ = app.answer(app.DOCS[0]["text"])
+    line = answer.rstrip().splitlines()[-1]
+    assert line.startswith("LLM error: RuntimeError: 401 for https://")
+    for secret in ["s3cret", "abc123", "hf_AbCdEfGh12345678", "user:"]:
+        assert secret not in line, secret
+    assert "[redacted]" in line

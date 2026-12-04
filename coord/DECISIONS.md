@@ -48,3 +48,8 @@ Newest last. Format: date · decision · reason · alternatives.
 - **Decision:** `space_smoke/requirements.txt` pins `torch==2.13.0`; the M7 `app/requirements.txt` (T7.1) uses the same pin. Local/CI `requirements.txt` keeps `torch==2.15.0+cpu` (CPU only, never installed on the Space).
 - **Reason:** 2.13.0 is the newest torch version the Hugging Face ZeroGPU docs list as supported; the earlier `torch>=2.8` would make the Space install 2.15, which is not on that list. Source: https://huggingface.co/docs/hub/spaces-zerogpu (owner, 4 Dec 2026). Still satisfies SPEC §5 (PyTorch ≥ 2.8).
 - **Alternatives:** `torch>=2.8` (resolves to an unsupported 2.15); a range `>=2.8,<=2.13.0` (less reproducible).
+
+## 2026-12-04 · Smoke app shows a redacted LLM error line to visitors
+- **Decision:** on an LLM failure the smoke app shows `LLM error: <type>: <message>` (owner request, first line, ≤ 300 chars) with token-like values and URL credentials redacted; the full traceback goes only to stderr (Space logs, owner-only). Smoke app only; the M6 app shows no exception text.
+- **Reason:** the owner needs the cause to diagnose the ZeroGPU failure (T1.11); the Codex stop-time review flagged raw exception text to logged-out visitors; CLAUDE.md forbids printing tokens.
+- **Alternatives:** no UI line, logs only (owner asked for the line); unredacted line (could leak a token or URL credentials).
