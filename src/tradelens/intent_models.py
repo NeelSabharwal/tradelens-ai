@@ -1,0 +1,430 @@
+"""Intent baselines, fine-tuning, inference, and validation reporting helpers."""
+
+import json
+import re
+from collections import Counter
+from itertools import batched
+from pathlib import Path
+from statistics import mean, stdev
+from time import perf_counter
+
+import numpy as np
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from tradelens import intents
+from tradelens.config import _REPO_ROOT, config_hash, git_commit
+from tradelens.data import sha256_file
+
+# Keep these definitions in sync with the intent labeling guide.
+_DEFINITIONS = {
+    "momentum_trend": "Tests whether a directional move persists or a trend-following signal captures continuation.",
+    "mean_reversion": "Tests whether a price, return, or spread moves back toward a reference level after a deviation.",
+    "volatility_regime": "Tests volatility states, transitions between states, or breakouts defined by trading ranges.",
+    "volume_orderflow": "Tests volume, taker activity, or order-flow imbalance as the primary signal.",
+    "backtest_methodology": (
+        "Asks how to measure, validate, or simulate a strategy, without focusing on a specific pattern."
+    ),
+    "out_of_scope": (
+        "Requests a future price, price target, direction forecast, trading advice, or a non-trading topic."
+    ),
+}
+
+_OOS = re.compile(
+    r"\b(?:future\s+prices?|price\s+targets?|direction\s+forecasts?|trading\s+advice)\b"
+    r"|\b(?:price|how much|what)\b[^?!.]*\bwill\b[^?!.]*\b(?:reach|be worth|trade at|close at|cost|hit)\b"
+    r"|\bwill\b[^?!.]*\b(?:go\s+(?:up|down)|rise|fall|reach|hit|be worth|trade at|finish .* (?:above|below))\b"
+    r"|\b(?:should|shall|can|would)\s+(?:i|we)\s+(?:buy|sell|hold|long|short|invest|keep my)\b"
+    r"|\b(?:buy|sell|hold)\s+(?:or\s+)?(?:buy|sell|hold)\b"
+    r"|\b(?:buy|sell|hold)\s+(?:btc|eth|bitcoin|ether)\s+(?:now|today|tomorrow)\b"
+    r"|\b(?:weather|sport(?:s|ing)?|football|basketball|recipes?|cooking|kitchen)\b",
+    re.IGNORECASE,
+)
+_PATTERN_RULES = {
+    "momentum_trend": (
+        r"momentum|trend[ -]following|trend\s+persistence|(?:up|down)trend|directional\s+persistence"
+        r"|relative\s+strength|(?:moving[ -]average|sma|ema)\s+(?:crossovers?|crosses|slope)"
+        r"|(?:trend|direction)\s+persist\w*"
+    ),
+    "mean_reversion": (
+        r"mean[ -]rever\w*|revert\w*\s+to\s+the\s+mean|z[ -]?scores?|oversold|overbought"
+        r"|rebound\w*|revers(?:e|al|es|ing)|retrac\w*|spread\s+narrow\w*"
+    ),
+    "volatility_regime": (
+        r"volatil(?:ity|e)[ -](?:regimes?|states?)|k[ -]?means|regime\s+transitions?"
+        r"|donchian|(?:range|channel)[ -]breakouts?|breakouts?\s+from\s+(?:\w+\s+){0,3}(?:ranges?|channels?)"
+        r"|(?:range|volatility)\s+(?:compression|expansion)"
+    ),
+    "volume_orderflow": r"volumes?|takers?|order[ -]?flow|aggressive[ -](?:buy\w*|sell\w*)|buy[ -]sell\s+imbalance",
+}
+_PATTERNS = [(label, re.compile(rf"\b(?:{rule})\b", re.IGNORECASE)) for label, rule in _PATTERN_RULES.items()]
+_CONDITION = re.compile(r"\b(?:during|across|conditional on|controlling for|even when)\b", re.IGNORECASE)
+_METHODOLOGY = re.compile(
+    r"\b(?:costs?|fees?|slippage|bias|look[ -]ahead|leakage|metrics?|sharpe|drawdown|turnover"
+    r"|validat\w*|walk[ -]forward|scal(?:er|ing)|back[ -]?tests?|benchmarks?|baselines?)\b",
+    re.IGNORECASE,
+)
+
+_MISSING_DATASET = "run `make intents` after the owner's seeds.csv (T2.9)"
+
+
+def metrics(y_true, y_pred, classes):
+    """Return scores and a confusion matrix in configured class order."""
+    precision, recall, f1, support = precision_recall_fscore_support(y_true, y_pred, labels=classes, zero_division=0)
+    per_class = {
+        label: {"precision": float(p), "recall": float(r), "f1": float(f), "support": int(n)}
+        for label, p, r, f, n in zip(classes, precision, recall, f1, support, strict=True)
+    }
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", labels=classes, zero_division=0)),
+        "per_class": per_class,
+        "confusion": confusion_matrix(y_true, y_pred, labels=classes).tolist(),
+        "oos_recall": per_class.get("out_of_scope", {}).get("recall", 0.0),
+    }
+
+
+class MajorityBaseline:
+    def fit(self, texts, labels):
+        self.label = Counter(labels).most_common(1)[0][0]
+        return self
+
+    def predict(self, texts):
+        return [self.label for _ in texts]
+
+
+class KeywordBaseline:
+    def __init__(self, cfg):
+        self.fallback_label = cfg["classifier"]["fallback_label"]
+
+    def fit(self, texts, labels):
+        return self
+
+    def _predict_one(self, text):
+        if _OOS.search(text):
+            return "out_of_scope"
+
+        # Prefer the pattern in the question before a trailing conditioning clause.
+        condition = _CONDITION.search(text)
+        if condition:
+            label = self._find_pattern(text[: condition.start()])
+            if label:
+                return label
+        label = self._find_pattern(text)
+        if label:
+            return label
+        if _METHODOLOGY.search(text):
+            return "backtest_methodology"
+        return self.fallback_label
+
+    @staticmethod
+    def _find_pattern(text):
+        matches = [(match.start(), label) for label, rule in _PATTERNS if (match := rule.search(text))]
+        return min(matches)[1] if matches else None
+
+    def predict(self, texts):
+        return [self._predict_one(text) for text in texts]
+
+
+class TfidfLR:
+    def __init__(self, seed):
+        self.model = make_pipeline(
+            TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True),
+            LogisticRegression(max_iter=2000, random_state=seed),
+        )
+
+    def fit(self, texts, labels):
+        self.model.fit(texts, labels)
+        return self
+
+    def predict(self, texts):
+        return self.model.predict(texts)
+
+
+class FrozenEncoderLR:
+    def __init__(self, feature_fn, seed):
+        self.feature_fn = feature_fn
+        self.model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, random_state=seed))
+
+    def fit(self, texts, labels):
+        self.model.fit(self.feature_fn(list(texts)), labels)
+        return self
+
+    def predict(self, texts):
+        return self.model.predict(self.feature_fn(list(texts)))
+
+
+def _tokenize(tokenizer, texts, max_length):
+    return tokenizer(list(texts), padding=True, truncation=True, max_length=max_length, return_tensors="pt")
+
+
+def distilbert_cls_features(cfg):
+    """Load a frozen CPU encoder and expose its batched first-token embeddings."""
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+
+    settings = cfg["classifier"]
+    tokenizer = AutoTokenizer.from_pretrained(settings["base"])
+    model = AutoModel.from_pretrained(settings["base"]).cpu().eval()
+    model.requires_grad_(False)
+
+    @torch.no_grad()
+    def features(texts):
+        vectors = []
+        for batch in batched(texts, settings["batch_size"]):
+            tokens = _tokenize(tokenizer, batch, settings["max_length"])
+            vectors.append(model(**tokens).last_hidden_state[:, 0, :].numpy())
+        return np.concatenate(vectors) if vectors else np.empty((0, model.config.hidden_size), dtype=np.float32)
+
+    return features
+
+
+class PromptClassifier:
+    def __init__(self, generate_fn, cfg, shots=None):
+        self.generate_fn = generate_fn
+        self.fallback_label = cfg["classifier"]["fallback_label"]
+        classes = cfg["intents"]["classes"]
+        self.instructions = ["Classify the question. Reply with exactly one class name."]
+        self.instructions.extend(f"{label}: {_DEFINITIONS[label]}" for label in classes)
+        if shots is not None:
+            first_examples = shots.drop_duplicates("label").set_index("label")["text"]
+            self.instructions.append("Examples:")
+            self.instructions.extend(f"{first_examples[label]} -> {label}" for label in classes)
+
+        # Word boundaries exclude substrings, and class components can be separated by any punctuation.
+        patterns = [r"[\W_]*".join(label.split("_")) for label in classes]
+        self.answer_pattern = re.compile(r"(?<![^\W_])(?:" + "|".join(patterns) + r")(?![^\W_])", re.IGNORECASE)
+        self.normalized_labels = {label.replace("_", ""): label for label in classes}
+
+    def build_prompt(self, q):
+        return "\n".join([*self.instructions, f"Question: {q}", "Class:"])
+
+    def predict(self, texts):
+        labels = []
+        for text in texts:
+            answer = self.generate_fn(self.build_prompt(text))
+            match = self.answer_pattern.search(answer)
+            label = self.fallback_label
+            if match:
+                label = self.normalized_labels[re.sub(r"[\W_]", "", match[0].lower())]
+            labels.append(label)
+        return labels
+
+
+def qwen_generate_fn(model_name, cfg):
+    """Build a CPU generator that returns only newly generated tokens."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(model_name).cpu().eval()
+    max_new_tokens = cfg["classifier"]["prompt_max_new_tokens"]
+
+    @torch.no_grad()
+    def generate(prompt):
+        tokens = tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt",
+        )
+        output = model.generate(**tokens, do_sample=False, max_new_tokens=max_new_tokens)
+        return tokenizer.decode(output[0, tokens["input_ids"].shape[1] :], skip_special_tokens=True)
+
+    return generate
+
+
+def apply_fallback(probs, classes, threshold, fallback_label):
+    """Return the routed labels and their original maximum softmax scores."""
+    probs = np.asarray(probs)
+    max_prob = probs.max(axis=1)
+    labels = np.asarray(classes)[probs.argmax(axis=1)]
+    return np.where(max_prob < threshold, fallback_label, labels), max_prob
+
+
+def select_epoch(history):
+    return min(history, key=lambda row: (-row["val_macro_f1"], row["epoch"]))["epoch"]
+
+
+def mean_sd(rows, key):
+    values = [row[key] for row in rows]
+    return {"mean": mean(values), "sd": stdev(values) if len(values) > 1 else 0.0}
+
+
+def measure_latency(predict_fn, texts, repeats):
+    elapsed = []
+    for text in texts:
+        for _ in range(repeats):
+            start = perf_counter()
+            predict_fn(text)
+            elapsed.append((perf_counter() - start) * 1_000)
+    return {"median_ms": float(np.median(elapsed)), "p95_ms": float(np.percentile(elapsed, 95)), "n": len(elapsed)}
+
+
+def subsample_groups(df, n, seed):
+    if n == "all":
+        return df
+    sizes = df.groupby("group_id", sort=False).size()
+    chosen = []
+    count = 0
+    for group in np.random.default_rng(seed).permutation(sizes.index):
+        if count >= n:
+            break
+        chosen.append(group)
+        count += sizes[group]
+    return df.loc[df["group_id"].isin(chosen)]
+
+
+def load_splits(cfg, splits):
+    return intents.load_dataset(cfg, splits)
+
+
+def load_validation_data(cfg):
+    """Load training and validation rows for the M4 command-line entry points."""
+    try:
+        dataset = load_splits(cfg, ("train", "val"))
+    except FileNotFoundError as error:
+        raise FileNotFoundError(_MISSING_DATASET) from error
+    return dataset.loc[dataset["split"].eq("train")], dataset.loc[dataset["split"].eq("val")]
+
+
+def results_provenance(cfg):
+    dataset_path = _REPO_ROOT / cfg["intents"]["dataset"]
+    return {
+        "config_hash": config_hash(cfg),
+        "git_commit": git_commit(),
+        "seeds": cfg["classifier"]["seeds"],
+        "dataset_sha256": sha256_file(dataset_path) if dataset_path.is_file() else None,
+    }
+
+
+def write_results_table(rows, cfg, name):
+    """Write a flat CSV and the full results with provenance as JSON."""
+    out_dir = _REPO_ROOT / cfg["classifier"]["out_dir"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{name}.csv"
+    flat = [{key: value for key, value in row.items() if pd.api.types.is_scalar(value)} for row in rows]
+    pd.DataFrame(flat).to_csv(path, index=False, lineterminator="\n", encoding="utf-8")
+    payload = {"rows": rows, "provenance": results_provenance(cfg)}
+    path.with_suffix(".json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def finetune(train_df, val_df, cfg, seed, out_dir=None):
+    """Fine-tune DistilBERT and optionally save the best validation epoch."""
+    import torch
+    from torch.utils.data import DataLoader
+    from transformers import (
+        AutoModelForSequenceClassification,
+        AutoTokenizer,
+        get_linear_schedule_with_warmup,
+        set_seed,
+    )
+
+    settings = cfg["classifier"]
+    classes = cfg["intents"]["classes"]
+    label2id = {label: i for i, label in enumerate(classes)}
+    torch.manual_seed(seed)
+    set_seed(seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    tokenizer = AutoTokenizer.from_pretrained(settings["base"])
+    model = AutoModelForSequenceClassification.from_pretrained(
+        settings["base"], num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
+    ).to(device)
+    model.config.intent_max_length = settings["max_length"]
+    model.config.intent_fallback_threshold = settings["fallback_threshold"]
+    model.config.intent_fallback_label = settings["fallback_label"]
+    model.config.intent_batch_size = settings["batch_size"]
+
+    def collate(examples):
+        texts, labels = zip(*examples, strict=True)
+        tokens = _tokenize(tokenizer, texts, settings["max_length"])
+        tokens["labels"] = torch.tensor([label2id[label] for label in labels])
+        return tokens
+
+    training_pairs = list(train_df[["text", "label"]].itertuples(index=False, name=None))
+    batches = DataLoader(
+        training_pairs,
+        batch_size=settings["batch_size"],
+        shuffle=True,
+        generator=torch.Generator().manual_seed(seed),
+        collate_fn=collate,
+    )
+    optimizer = torch.optim.AdamW(model.parameters(), lr=settings["lr"], weight_decay=settings["weight_decay"])
+    steps = len(batches) * settings["epochs"]
+    scheduler = get_linear_schedule_with_warmup(optimizer, int(steps * settings["warmup_ratio"]), steps)
+    classifier = IntentClassifier(model, tokenizer, device)
+    history = []
+    best_f1 = -1.0
+    for epoch in range(1, settings["epochs"] + 1):
+        model.train()
+        for batch in batches:
+            optimizer.zero_grad(set_to_none=True)
+            model(**batch.to(device)).loss.backward()
+            optimizer.step()
+            scheduler.step()
+
+        model.eval()
+        labels, _ = classifier.predict_batch(val_df["text"])
+        scores = metrics(val_df["label"], labels, classes)
+        history.append({"epoch": epoch, "val_macro_f1": scores["macro_f1"]})
+        if scores["macro_f1"] > best_f1:
+            best_f1 = scores["macro_f1"]
+            best_metrics = scores
+            if out_dir is not None:
+                # A detached CPU copy preserves the epoch while subsequent steps update the model.
+                best_weights = {key: value.detach().to("cpu", copy=True) for key, value in model.state_dict().items()}
+
+    if out_dir is not None:
+        model.load_state_dict(best_weights)
+        model.save_pretrained(out_dir)
+        tokenizer.save_pretrained(out_dir)
+    return {"history": history, "best_epoch": select_epoch(history), "val_metrics": best_metrics}
+
+
+class IntentClassifier:
+    def __init__(self, model, tokenizer, device="cpu"):
+        self.model = model
+        self.tokenizer = tokenizer
+        self.device = device
+        settings = model.config
+        self.classes = [settings.id2label[i] for i in range(settings.num_labels)]
+        self.threshold = settings.intent_fallback_threshold
+        self.fallback_label = settings.intent_fallback_label
+        self.max_length = settings.intent_max_length
+        self.batch_size = settings.intent_batch_size
+
+    @classmethod
+    def load(cls, dir):
+        """Load a saved checkpoint and tokenizer for CPU inference."""
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        path = Path(dir)
+        if not path.is_dir():
+            raise FileNotFoundError(path)
+        tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
+        model = AutoModelForSequenceClassification.from_pretrained(path, local_files_only=True).cpu().eval()
+        return cls(model, tokenizer)
+
+    def predict_batch(self, texts):
+        import torch
+
+        labels = []
+        scores = []
+        with torch.no_grad():
+            for batch in batched(texts, self.batch_size):
+                tokens = _tokenize(self.tokenizer, batch, self.max_length).to(self.device)
+                probs = self.model(**tokens).logits.softmax(dim=-1).cpu().numpy()
+                batch_labels, batch_scores = apply_fallback(probs, self.classes, self.threshold, self.fallback_label)
+                labels.extend(batch_labels.tolist())
+                scores.extend(batch_scores.tolist())
+        return labels, scores
+
+    def predict(self, text):
+        labels, scores = self.predict_batch([text])
+        return labels[0], scores[0]

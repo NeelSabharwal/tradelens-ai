@@ -70,3 +70,13 @@ smoke-share:
 .PHONY: intents
 intents:
 	$(PY) scripts/build_intents.py
+
+.PHONY: intent-baselines classifier intent-report
+intent-baselines:
+	$(PY) scripts/run_intent_baselines.py
+
+classifier:
+	$(PY) scripts/train_classifier.py
+
+intent-report:
+	$(PY) scripts/intent_report.py
