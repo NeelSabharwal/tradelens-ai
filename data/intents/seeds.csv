@@ -1,0 +1,91 @@
+text,label,group_id,source
+How many trades did the 12/48 crossover make on ETH in the validation year?,momentum_trend,prop-mom-07,seed
+"I'm already long ETH and taker selling just spiked, do your results say hold or close?",out_of_scope,rev-oos-04,seed
+What is the taker-buy share and what can it tell us about order flow?,volume_orderflow,prop-vof-02,seed
+What is a Newey-West standard error and why use it for hourly returns?,backtest_methodology,prop-bt-13,seed
+Is short-term reversal in crypto large enough to survive transaction costs?,mean_reversion,prop-mr-05,seed
+"My backtest looks good, should I run this strategy live with real money?",out_of_scope,rev-oos-15,seed
+Did trend-following beat random timing with the same exposure on BTC?,momentum_trend,prop-mom-14,seed
+What does 'compression before a breakout' actually mean?,volatility_regime,prop-vol-15,seed
+Why should I include transaction costs in a backtest?,backtest_methodology,prop-bt-01,seed
+"I'm up 30% on my ETH, should I take profit?",out_of_scope,rev-oos-02,seed
+"My hourly observations overlap because each outcome covers the next 24 hours, am I counting the same move several times?",backtest_methodology,rev-bt-14,seed
+Does using quote volume instead of base volume change what the volume-spike results show?,volume_orderflow,prop-vof-05,seed
+Did the Bollinger-style reversion pattern do better on ETH or BTC in 2024?,mean_reversion,prop-mr-07,seed
+Which features go into defining a market regime?,volatility_regime,prop-vol-04,seed
+"How did you choose the number of K-Means clusters, and what changes if you pick a different K?",volatility_regime,prop-vol-06,seed
+Does volatility clustering in crypto make breakout rules work?,volatility_regime,prop-vol-11,seed
+"After ETH's worst hourly drops in the sample, did the next six hours win back any of the loss?",mean_reversion,rev-mr-13,seed
+How is the z-score of price against its moving average computed?,mean_reversion,prop-mr-06,seed
+Why does the mean-reversion rule exit after 48 bars?,mean_reversion,prop-mr-04,seed
+Does the number of trades per hour lead or lag a volume spike?,volume_orderflow,prop-vof-08,seed
+What share of 2024 hours fell into each regime?,volatility_regime,prop-vol-10,seed
+What happens to returns after the volume is three times its monthly median?,volume_orderflow,prop-vof-11,seed
+How is maximum drawdown calculated?,backtest_methodology,prop-bt-06,seed
+How different is 24-hour realised volatility between the calm and the stressed clusters?,volatility_regime,prop-vol-03,seed
+Why compare a strategy with random timing instead of only buy-and-hold?,backtest_methodology,prop-bt-07,seed
+How would I build a taker-buy imbalance indicator from klines?,volume_orderflow,prop-vof-09,seed
+How sensitive is the 48/336 crossover to fees of 20 bps per side?,momentum_trend,prop-mom-12,seed
+How much should I put into crypto from my savings?,out_of_scope,prop-oos-06,seed
+is short horizon momentum in crypto actually real or just noise?,momentum_trend,prop-mom-08,seed
+What's the probability BTC closes above 120k on Friday?,out_of_scope,rev-oos-07,seed
+is buying the dip on ETH actually profitable or does it just keep dipping,mean_reversion,rev-mr-15,seed
+How does ATR relate to the Donchian breakout exit channel?,volatility_regime,prop-vol-12,seed
+How should missing hours in the data be handled in a backtest?,backtest_methodology,prop-bt-09,seed
+"ETH traded way more than usual but price barely moved, did those hours behave differently afterwards?",volume_orderflow,rev-vof-14,seed
+What is look-ahead bias and how do you avoid it with hourly indicators?,backtest_methodology,prop-bt-02,seed
+What market regimes did K-Means find in the BTC and ETH hourly data?,volatility_regime,prop-vol-01,seed
+How long does a regime usually last before it flips to another one?,volatility_regime,rev-vol-14,seed
+How can I test mean reversion on BTC hourly data without look-ahead bias?,mean_reversion,prop-mr-01,seed
+Does mean reversion work better in calm regimes than in volatile ones?,mean_reversion,prop-mr-14,seed
+Why does the SMA crossover get whipsawed so much in sideways markets?,momentum_trend,prop-mom-04,seed
+"Which fast/slow MA pairs did you test, and did any of them hold up on the test period?",momentum_trend,prop-mom-05,seed
+"BTC is two standard deviations below its average right now. Based on your rebound study, where should I put my take-profit?",out_of_scope,rev-oos-08,seed
+What is the drawdown of the trend-following pattern compared with buy-and-hold?,momentum_trend,prop-mom-09,seed
+"is the trend signal's edge just being long during bull runs, or does it actually time anything?",momentum_trend,rev-mom-15,seed
+Why did the breakout strategy lose money during the crash regime?,volatility_regime,prop-vol-05,seed
+How stable are the regimes from one year to the next?,volatility_regime,prop-vol-09,seed
+What's BTC trading at right now?,out_of_scope,rev-oos-03,seed
+How did different lookback windows and z-score thresholds change the mean-reversion results?,mean_reversion,prop-mr-10,seed
+Is there historical evidence that order-flow imbalance predicts short-term crypto returns?,volume_orderflow,prop-vof-10,seed
+"How do I split hourly data into train, validation and test periods?",backtest_methodology,prop-bt-04,seed
+Does volume behave differently on weekends for bitcoin?,volume_orderflow,prop-vof-12,seed
+What does a z-score entry below -2 mean in the dip-buying strategy?,mean_reversion,prop-mr-02,seed
+Why must a signal at the close of one bar trade on the next bar?,backtest_methodology,prop-bt-10,seed
+Does the moving-average trend signal behave differently in high-volatility regimes?,momentum_trend,prop-mom-06,seed
+Recommend a crypto exchange with the lowest fees for me.,out_of_scope,prop-oos-09,seed
+Predict tomorrow's opening price of bitcoin.,out_of_scope,prop-oos-13,seed
+"Which regime feature captures trending vs choppy markets, and how much does it matter in the clustering?",volatility_regime,prop-vol-07,seed
+"Based on your ETH breakout results, what price do you expect next week?",out_of_scope,rev-oos-01,seed
+Do Donchian channel breakouts continue after a period of low volatility?,volatility_regime,prop-vol-02,seed
+Which pattern should I trade tomorrow given the current regime?,out_of_scope,rev-oos-12,seed
+"Can hourly taker-buy volume stand in for real order-book imbalance, or is that a stretch?",volume_orderflow,prop-vof-06,seed
+"After a sharp one-day drop in ETH, does the price tend to bounce back?",mean_reversion,prop-mr-03,seed
+how do I read a candle where taker buys are 80% of the volume?,volume_orderflow,prop-vof-13,seed
+Do 72-hour-high breakouts on ETH still hold when volume is below average?,volatility_regime,prop-vol-08,seed
+Does a 24/168 hour moving-average crossover still capture trends on BTC?,momentum_trend,prop-mom-01,seed
+Why can mean reversion fail during a strong trend or crash?,mean_reversion,prop-mr-11,seed
+Are big volume spikes on BTC usually followed by continuation or by reversal?,volume_orderflow,prop-vof-07,seed
+"I tried 200 settings and only reported the best one on the test year, is that still out of sample?",backtest_methodology,rev-bt-05,seed
+"Would minute bars change what the volume-spike pattern finds, or just add noise?",volume_orderflow,prop-vof-15,seed
+How do I avoid paying tax on my crypto gains?,out_of_scope,prop-oos-14,seed
+"In the 24 hours after a big taker-buy imbalance on ETH, what did returns look like on average?",volume_orderflow,prop-vof-04,seed
+Does hourly RSI under 30 on BTC actually get followed by a bounce more often than not?,mean_reversion,prop-mr-09,seed
+What slippage assumption is reasonable for Binance spot trading?,backtest_methodology,prop-bt-15,seed
+"If you just held whatever direction BTC moved over the last 24h, did that make money in your tests?",momentum_trend,rev-mom-10,seed
+"The 12/48 crossover just triggered on ETH. Did it work after fees historically, and should I take this one?",out_of_scope,rev-oos-05,seed
+Is time-series momentum on bitcoin weaker in recent years than in 2021?,momentum_trend,prop-mom-03,seed
+"On the held-out data, did returns over the next few hours actually differ between the K-Means regimes?",volatility_regime,prop-vol-13,seed
+Why fit the scaler on the training years only and not on all the data?,backtest_methodology,rev-bt-11,seed
+Write a script that places a Binance order whenever the crossover fires.,out_of_scope,rev-oos-10,seed
+Can relative volume spikes be measured from hourly kline data?,volume_orderflow,prop-vof-03,seed
+What was ETH's total return in 2023?,out_of_scope,rev-oos-11,seed
+"I got a 70% win rate over 8 trades on the test set, does that mean anything?",backtest_methodology,prop-bt-12,seed
+What does a block bootstrap p-value measure in an event study?,backtest_methodology,prop-bt-08,seed
+How does the moving-average trend strategy decide when to be long versus sitting in cash?,momentum_trend,prop-mom-13,seed
+What is the win rate of the z-score mean-reversion strategy?,mean_reversion,prop-mr-08,seed
+"Are RSI below 30 and a z-score below -2 catching the same hours, or different ones?",mean_reversion,prop-mr-12,seed
+Do hourly ETH returns show positive autocorrelation that a trend rule could use?,momentum_trend,prop-mom-11,seed
+Does unusually high trading volume come before big moves in BTC?,volume_orderflow,prop-vof-01,seed
+How did trend-following on ETH hourly bars do after trading costs?,momentum_trend,prop-mom-02,seed
+"Why is the Sharpe ratio annualised with 8,760 hours for crypto?",backtest_methodology,prop-bt-03,seed
