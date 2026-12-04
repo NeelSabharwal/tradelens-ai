@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Mapping
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tradelens.ask import chunk_is_authorized
@@ -146,12 +147,20 @@ def keyword_retrieve(chunks_df: "pd.DataFrame", question: str, k: int) -> list[d
 
 
 def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tuple[str, float]], str]:
-    """Load the validated local classifier or use the keyword baseline."""
+    """Load the validated local or Hub classifier, with a keyword fallback."""
     from tradelens import intent_models
     from tradelens.data import sha256_file
 
     settings = cfg["classifier"]
     path = _REPO_ROOT / settings["model_dir"]
+    if not path.exists() and (hub_id := settings.get("hub_id")):
+        from huggingface_hub import snapshot_download
+
+        try:
+            path = Path(snapshot_download(repo_id=hub_id, token=False))
+        except OSError:
+            return make_keyword_classifier(cfg), "keyword rules"
+
     dataset_path = _REPO_ROOT / cfg["intents"]["dataset"]
     if path.is_dir():
         try:

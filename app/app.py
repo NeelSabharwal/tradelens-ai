@@ -7,8 +7,9 @@ import traceback
 from functools import cache
 from pathlib import Path
 
-src = Path(__file__).resolve().parents[1] / "src"
-if src.is_dir():
+app_dir = Path(__file__).resolve().parent
+src = app_dir.parent / "src"
+if not (app_dir / "tradelens").is_dir() and src.is_dir():  # repo layout; the staged Space vendors tradelens/
     sys.path.insert(0, str(src))
 
 from tradelens import ask, llm  # noqa: E402

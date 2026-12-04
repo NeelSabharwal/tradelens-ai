@@ -9,7 +9,13 @@ from pathlib import Path
 
 import yaml
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_PACKAGE_PARENTS = Path(__file__).resolve().parents
+if "TRADELENS_ROOT" in os.environ:
+    _REPO_ROOT = Path(os.environ["TRADELENS_ROOT"]).resolve()
+elif (_PACKAGE_PARENTS[2] / "configs" / "config.yaml").is_file():
+    _REPO_ROOT = _PACKAGE_PARENTS[2]
+else:
+    _REPO_ROOT = _PACKAGE_PARENTS[1]
 DEFAULT_CONFIG_PATH = _REPO_ROOT / "configs" / "config.yaml"
 
 

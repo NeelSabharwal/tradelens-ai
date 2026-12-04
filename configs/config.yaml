@@ -149,6 +149,7 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
+  hub_id: null                               # e.g. NeelSabharwal/tradelens-intent-distilbert once the owner approves publishing
 
 # M5 regimes (doc 03 §3.5) and TL-RESULTS cards
 regimes:

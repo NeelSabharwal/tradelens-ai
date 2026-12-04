@@ -326,6 +326,7 @@ def subsample_groups(df, n, seed):
 
 
 _RUNTIME_ONLY_KEYS = {
+    "hub_id",
     "inference_threads",
     "latency_target_ms",
     "curve_sizes",

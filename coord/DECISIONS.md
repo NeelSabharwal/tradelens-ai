@@ -250,3 +250,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 ## 2026-12-04 — Q3/Q4 built behind flags, kept with the owner
 - **Decision:** Q4 is implemented and tested behind `ask.card_evidence_passes_tau` (pattern intents with p ≥ `refuse_p` and an attached card skip the τ refusal; methodology, volume and low-confidence or out-of-scope intents still refused; all post-checks apply). Q3 is behind the existing `ask.citation_reminder`. Both defaults stay `false`, i.e. the current AC6.2/AC6.3.
 - **Reason:** the coordinator session supported both and asked Claude to log them as its own reversible decisions. But each one changes an acceptance criterion (AC6.2 refusal rule, AC6.3 prompt text), which CLAUDE.md reserves for the owner. A coordinator note is not the owner's answer. Flipping each flag is one config line once Atul agrees.
+
+## 2026-12-04 — AC7.1b CPU timing (T7.2)
+- **Measured:** the full `cpu` pipeline (DistilBERT + MiniLM + FAISS + Qwen2.5-0.5B, greedy, ≤ 220 new tokens), pinned to 2 cores (`taskset -c 0,1`, torch/OMP/MKL threads = 2) to emulate CPU Basic's 2 vCPU, after a warm-up: 5 typical questions, median 6.9 s, max 14.2 s.
+- **Decision:** below the 60 s limit, so the app keeps `cpu` as the default on CPU Basic. No "Generate with LLM (slow)" button. The local cores are faster than a shared Space vCPU, which leaves a ~4× margin.

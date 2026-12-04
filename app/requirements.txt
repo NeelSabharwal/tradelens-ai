@@ -1,0 +1,14 @@
+torch==2.13.0
+gradio==6.33.0
+spaces
+transformers==5.26.0
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+pyyaml==6.0.4
+scikit-learn==1.9.1
+huggingface_hub==2.5.0
+requests==2.34.2
+statsmodels==0.15.0
