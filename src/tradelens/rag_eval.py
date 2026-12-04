@@ -1,6 +1,7 @@
 """Evaluate document retrieval and control access to evaluation questions."""
 
 import hashlib
+import re
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
@@ -84,11 +85,11 @@ def load_dev_questions(cfg: dict) -> tuple[list[dict], str]:
         path = _dev_path(source, sealed_path)
 
     checksum_path = _REPO_ROOT / settings["rag_test_sha256"]
-    expected = checksum_path.read_bytes().split(maxsplit=1)
-    if not expected:
-        raise ValueError(f"Missing held-out sha256 in {checksum_path}")
+    expected = checksum_path.read_text(encoding="ascii").split(maxsplit=1)
+    if not expected or not re.fullmatch(r"[0-9a-f]{64}", expected[0].lower()):
+        raise ValueError(f"Missing or malformed held-out sha256 in {checksum_path}")
     content = path.read_bytes()
-    if hashlib.sha256(content).hexdigest().encode("ascii") == expected[0]:
+    if hashlib.sha256(content).hexdigest() == expected[0].lower():
         raise ValueError("Development questions cannot use content matching the held-out test sha256")
     return yaml.safe_load(content.decode("utf-8"))["questions"], str(source)
 

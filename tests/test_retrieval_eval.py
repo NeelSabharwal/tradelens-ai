@@ -100,3 +100,31 @@ def test_index_is_bound_to_its_chunk_table(tmp_path):
     assert idx.load(path, idx.chunks_digest(a)).ntotal == 2
     with pytest.raises(ValueError, match="chunk"):
         idx.load(path, idx.chunks_digest(b))
+
+
+def test_malformed_test_lock_is_refused(tmp_path):
+    """Review M3 round 2: the dev guard fails closed on a malformed or truncated lock."""
+    import copy
+
+    cfg = copy.deepcopy(CFG)
+    lock = tmp_path / "lock.sha256"
+    lock.write_text("ABC123  eval/rag_test.yaml\n")
+    cfg["eval"]["rag_test_sha256"] = str(lock)
+    with pytest.raises(ValueError, match="sha256"):
+        rag_eval.load_dev_questions(cfg)
+
+
+def test_index_binding_covers_doc_ids_and_index_bytes(tmp_path):
+    import pandas as pd
+
+    from tradelens import index as idx
+
+    a = pd.DataFrame({"chunk_id": ["D-000", "D-001"], "doc_id": ["D", "D"], "text": ["alpha", "beta"]})
+    assert idx.chunks_digest(a) != idx.chunks_digest(a.assign(doc_id=["D", "E"]))
+    path = tmp_path / "faiss.index"
+    idx.save(idx.build_index(a, _FakeEmbedder()), path, idx.chunks_digest(a))
+    other = tmp_path / "other.index"
+    idx.save(idx.build_index(a.assign(text=["x", "yy"]), _FakeEmbedder()), other, idx.chunks_digest(a))
+    path.write_bytes(other.read_bytes())  # stale/foreign binary next to the current sidecar
+    with pytest.raises(ValueError):
+        idx.load(path, idx.chunks_digest(a))

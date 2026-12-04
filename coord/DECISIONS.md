@@ -130,3 +130,15 @@ Kept or recorded, with reasons:
 - **Wikipedia / Binance resolved at build time (reported medium): recorded.** The register pins QC commits and arXiv versions. Wikipedia revid and Binance `master` are resolved at build and recorded in `manifest.csv`. That is what AC3.1 asks for ("Wikipedia revid" recorded). A rebuild can change them, so the committed `data/corpus/` + manifest is the reproducible snapshot. A partial failure (≥ 30 docs) can drop a document on rebuild; the build prints the failures and `git diff` shows it before any commit.
 - **Manifest lacks doc 02's word-count and access columns (reported medium): recorded.** `manifest.csv` has every column of the machine-readable register plus `resolved_version, sha256, n_words`, which meets AC3.1. Licence evidence per source is in doc 02 §B2.
 - **MRR over de-duplicated documents within the top-4 chunks (reported medium): kept, defined.** Hit@4 and MRR are document-level over the k = 4 chunks the app delivers (doc 04 §1.4 uses document gold labels). A gold document outside the top 4 counts 0. That is a "MRR@4", and the report names it that.
+
+## 2026-12-04 — M3 adversarial review (round 2, last)
+Codex review of the round-1 fixes found 6 issues. 5 were fixed by Claude, each a small change with a test written first:
+- arXiv stored title = the **register title**, so an author line can never become the title;
+- `## Abstract:` / `## Abstract.` headings are accepted;
+- the dev guard fails closed on a malformed or truncated test-set lock (64-hex required);
+- the index digest covers `doc_id`;
+- the sidecar also records the FAISS binary's sha256, so a stale `faiss.index` next to a current sidecar is refused.
+
+Recorded, not fixed:
+- **Concurrent `make corpus` while `make chunks` runs can make chunking fail on a sha256 mismatch (medium).** It fails closed: nothing wrong is published. Builds are single-user and sequential (`make corpus chunks index`).
+- **A front-matter paragraph that starts with `Abstract:` followed by an author block (high-ish, synthetic).** Not present in any of the 4 registered papers: all four start with the registered title, then "Abstract", and the email scan of `data/corpus` and chunks finds 0 matches. Any new arXiv entry needs the same spot-check (noted in the corpus brief for future additions).

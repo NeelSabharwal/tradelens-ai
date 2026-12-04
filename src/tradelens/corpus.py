@@ -387,7 +387,7 @@ class ArxivFetcher:
             parser = _ArxivText()
             parser.feed(response.text)
             parser.close()
-            article_text = _drop_front_matter(parser.text())
+            article_text = _drop_front_matter(parser.text(), doc.get("title"))
             if not article_text.strip():
                 raise ValueError("No text extracted")
         except (requests.RequestException, ValueError) as exc:
@@ -395,14 +395,15 @@ class ArxivFetcher:
         return Fetched(article_text, version)
 
 
-def _drop_front_matter(text: str) -> str:
+def _drop_front_matter(text: str, title: str | None = None) -> str:
     """Keep the title and everything from the Abstract on; author names, emails and affiliations are dropped
-    (authors are credited in the manifest)."""
+    (authors are credited in the manifest). The registered title is used when given, so an author line can never
+    be stored as the title."""
     lines = text.split("\n")
-    title = next((i for i, line in enumerate(lines) if line.strip()), None)
-    if title is not None:
-        for i in range(title + 1, len(lines)):
-            label = lines[i].strip().casefold()
-            if label in {"abstract", "## abstract"} or label.startswith(("abstract:", "abstract.")):
-                return lines[title].strip() + "\n\n" + "\n".join(lines[i:])
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is not None:
+        for i in range(first + 1, len(lines)):
+            label = lines[i].strip().casefold().removeprefix("## ")
+            if label == "abstract" or label.startswith(("abstract:", "abstract.")):
+                return (title or lines[first].strip()) + "\n\n" + "\n".join(lines[i:])
     raise FetchError("arXiv HTML is missing an Abstract marker")

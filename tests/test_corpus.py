@@ -244,3 +244,11 @@ def test_arxiv_inline_abstract_label_and_fail_closed():
     fetch = corpus.ArxivFetcher(CFG, session=_HtmlSession(none), sleep=lambda s: None)
     with pytest.raises(corpus.FetchError):
         fetch({"arxiv_id": "1", "arxiv_version": "v1"})
+
+
+def test_arxiv_title_from_register_and_punctuated_abstract_heading():
+    """Review M3 round 2: an author line can never become the stored title; `Abstract:` headings are accepted."""
+    html = "<html><body><article><div>Jane Doe</div><h2>Abstract:</h2><p>We study.</p></article></body></html>"
+    fetch = corpus.ArxivFetcher(CFG, session=_HtmlSession(html), sleep=lambda s: None)
+    text = fetch({"arxiv_id": "1", "arxiv_version": "v1", "title": "Registered Title"}).text
+    assert text.startswith("Registered Title\n") and "We study." in text and "Jane Doe" not in text
