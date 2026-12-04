@@ -246,3 +246,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - the keyword stop-word list was extended.
 
 **Open (owner Q5):** keyword overlap cannot satisfy both halves of `test_keyword_fallback_on_real_chunks` (0.57 vs 0.625). That test and `test_gpu_retrieval_error_uses_keyword_fallback` fail at `keyword_min_fraction: 0.7`. Changing the test or the threshold was blocked as needing the owner, so PR #12 stays draft until Q5 is answered. The review loop is closed after 2 rounds.
+
+## 2026-12-04 — Q3/Q4 built behind flags, kept with the owner
+- **Decision:** Q4 is implemented and tested behind `ask.card_evidence_passes_tau` (pattern intents with p ≥ `refuse_p` and an attached card skip the τ refusal; methodology, volume and low-confidence or out-of-scope intents still refused; all post-checks apply). Q3 is behind the existing `ask.citation_reminder`. Both defaults stay `false`, i.e. the current AC6.2/AC6.3.
+- **Reason:** the coordinator session supported both and asked Claude to log them as its own reversible decisions. But each one changes an acceptance criterion (AC6.2 refusal rule, AC6.3 prompt text), which CLAUDE.md reserves for the owner. A coordinator note is not the owner's answer. Flipping each flag is one config line once Atul agrees.

@@ -567,3 +567,56 @@ def test_keyword_fallback_on_real_chunks():
     assert ok[0]["score"] >= thr
     bad = llm.keyword_retrieve(chunks, "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?", 4)
     assert bad[0]["score"] < thr
+
+
+# ---------- Q4: attached card as evidence below tau (flag, default off = AC6.2) ----------
+
+
+def _low_hits():
+    return [dict(h, score=0.30) for h in HITS]
+
+
+def _q4_cfg(on):
+    cfg = copy.deepcopy(CFG)
+    cfg["ask"]["card_evidence_passes_tau"] = on
+    return cfg
+
+
+def test_q4_flag_is_off_by_default():
+    assert CFG["ask"]["card_evidence_passes_tau"] is False
+    p, _ = pipe(intent="momentum_trend", conf=0.9, hits=_low_hits(), reply=None)
+    assert p.answer("q").reason == "no_match"
+
+
+def test_q4_pattern_intent_with_card_passes_tau_when_on():
+    p, gen = pipe(
+        intent="momentum_trend",
+        conf=0.9,
+        hits=_low_hits(),
+        cfg=_q4_cfg(True),
+        reply="The validation results are in the card [TL-RESULTS-P1-VAL].",
+    )
+    r = p.answer("How did P1 do on BTC in 2024?")
+    assert r.mode == "llm" and "TL-RESULTS-P1-VAL" in r.cards
+    assert gen.prompts  # the LLM ran, with the card attached
+
+
+@pytest.mark.parametrize(
+    "intent, conf",
+    [("backtest_methodology", 0.9), ("volume_orderflow", 0.9), ("momentum_trend", 0.55), ("out_of_scope", 0.55)],
+)
+def test_q4_other_cases_still_refused_below_tau(intent, conf):
+    p, _ = pipe(intent=intent, conf=conf, hits=_low_hits(), cfg=_q4_cfg(True), reply=None)
+    assert p.answer("q").reason == "no_match"
+
+
+def test_q4_checks_still_apply_when_on():
+    p, _ = pipe(
+        intent="mean_reversion",
+        conf=0.9,
+        hits=_low_hits(),
+        cfg=_q4_cfg(True),
+        reply="The val Sharpe ratio was 9.87 for this pattern [TL-RESULTS-P2-VAL].",
+    )
+    r = p.answer("q")
+    assert r.mode == "extractive" and r.reason == "unsupported_number"

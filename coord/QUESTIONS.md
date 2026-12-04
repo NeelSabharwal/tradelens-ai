@@ -19,6 +19,7 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 - A. Keep AC6.2 as is (current). Results-only questions get "I couldn't find this in the TradeLens sources."; the Patterns & regimes tab still shows all results.
 - B. For pattern intents (momentum, mean reversion, volatility) with classifier p ≥ 0.6, an attached card counts as evidence: skip the τ refusal and answer from the card plus the top passages. Every post-check (citations, numbers, wording) still applies; out-of-scope and methodology questions keep the τ refusal. Needs a one-line change to AC6.2 and a test.
 **Recommendation:** B. It is what the doc 03 design intends ("so the numbers are always present") and the riskiest part (invented numbers) stays guarded.
+**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes AC6.2. It is built and tested behind `ask.card_evidence_passes_tau` (default `false` = current AC6.2). To apply B, flip it to `true` and add the AC6.2 sentence.
 **Answer:**
 
 ## Q3 — Add one citation-reminder line to the answer prompt? (blocks: none; the app works either way)
@@ -27,6 +28,7 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 - A. Keep the exact AC6.3 prompt (current). Answers on the Space will mostly be extractive (quoted passages + cards, with citations).
 - B. Turn the reminder on (`citation_reminder: true`) and note in the report that the prompt has one extra line. More generated, cited answers on the Space; every safety check (citations, numbers, wording) still applies.
 **Recommendation:** B. It is a one-line change that makes the LLM mode usable, and it does not loosen any check.
+**Status (4 Dec):** the coordinator session supports B. Claude kept it as an owner question because it changes the AC6.3 prompt (acceptance criteria need the owner). To apply B, flip `ask.citation_reminder: true`.
 **Answer:**
 
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)

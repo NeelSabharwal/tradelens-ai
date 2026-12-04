@@ -226,7 +226,12 @@ class Pipeline:
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
         if not hits:
             return Stage(question, intent, confidence, refusal="no_match")
-        if hits[0]["score"] < self._retrieval_threshold:
+        card_evidence = (
+            settings.get("card_evidence_passes_tau", False)
+            and intent in _CARDS_BY_INTENT
+            and confidence >= settings["refuse_p"]
+        )
+        if hits[0]["score"] < self._retrieval_threshold and not card_evidence:
             return Stage(question, intent, confidence, hits, refusal="no_match")
 
         card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
