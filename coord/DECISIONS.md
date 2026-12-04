@@ -171,3 +171,8 @@ Codex found 9 issues. Fixed (brief `coord/briefs/M4-review-fixes.md`, tests firs
 Kept, with reason:
 - **The synthetic intent test split sits in the committed `dataset.csv` (reported critical).** It is generated deterministically from the owner's seeds. The sealing rule is about *evaluating* on it: loading goes through `guard.check_splits`, so `test` needs FREEZE=1, and no script reaches it. This is the same pattern as the 2025 rows in the committed klines parquet.
   Splitting it into a separate uncommitted file would make the dataset non-reproducible from the repo. `dataset_sha256` hashes the whole file as provenance only.
+
+## 2026-12-04 — DistilBERT hub id
+- **Decision:** use the canonical id `distilbert/distilbert-base-uncased` in config. It is the same weights as `distilbert-base-uncased` named in SPEC AC4.6.
+- **Reason:** the current hub client resolves the legacy un-namespaced alias through the Xet read-token endpoint, which returns 404, so `from_pretrained("distilbert-base-uncased")` fails.
+- **Note:** large downloads on this machine need `HF_HUB_DISABLE_XET=1`, because the Xet transfer stalls ("connection struggling").

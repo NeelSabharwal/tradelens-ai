@@ -48,7 +48,7 @@ llm:
 
 models:
   embedding: sentence-transformers/all-MiniLM-L6-v2
-  classifier_base: distilbert-base-uncased
+  classifier_base: distilbert/distilbert-base-uncased
 
 # M2 quant engine (doc 03 §3). Positions are long/flat (w in {0,1}); decided at the close of t, held in bar t+1.
 patterns:
@@ -131,7 +131,7 @@ intents:
   paraphraser: rule-based templates + noise (no LLM)   # recorded in dataset.json (AC4.2)
 
 classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6.6)
-  base: distilbert-base-uncased
+  base: distilbert/distilbert-base-uncased       # canonical id of distilbert-base-uncased (the legacy alias 404s via Xet)
   max_length: 64
   lr: 5.0e-5
   batch_size: 16
