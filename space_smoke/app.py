@@ -221,18 +221,31 @@ if use_gpu_decorator(BACKEND, HAS_SPACES):
     generate = spaces.GPU(duration=int(os.getenv("TRADELENS_GPU_DURATION") or 30))(generate)
 
 
-_SECRET_PATTERNS = [
-    re.compile(r"hf_[A-Za-z0-9]{8,}"),  # Hugging Face tokens
-    re.compile(r"(?i)(token|authorization|bearer|api[_-]?key|password)([=:\s]+)\S+"),
-    re.compile(r"(https?://)[^/\s:@]+:[^/\s@]+@"),  # credentials in URLs
+_REDACTIONS = [
+    # Authorization schemes: "Bearer <token>", "Basic <creds>"
+    (re.compile(r"(?i)\b(bearer|basic)\s+[^\s\"',;}]+"), r"\1 [redacted]"),
+    # key=value / key: value / "key": "value" for secret-looking keys
+    (
+        re.compile(
+            r"(?i)([\"']?\b[\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|auth|credential|"
+            r"signature|sig|key)[\w-]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;&}]+"
+        ),
+        r"\1[redacted]",
+    ),
+    # credentials inside URLs and URL query strings
+    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@"), r"\1[redacted]@"),
+    (re.compile(r"(https?://[^\s?#]+)\?[^\s#]*"), r"\1?[redacted]"),
+    # Hugging Face tokens and any long opaque token-like string (JWT segments, API keys, hex secrets)
+    (re.compile(r"hf_[A-Za-z0-9]+"), "[redacted]"),
+    (re.compile(r"(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{20,}"), "[redacted]"),
 ]
 
 
 def redact(text: str) -> str:
-    """Remove token-like values before an error line is shown to visitors."""
-    text = _SECRET_PATTERNS[0].sub("[redacted]", text)
-    text = _SECRET_PATTERNS[1].sub(r"\1\2[redacted]", text)
-    return _SECRET_PATTERNS[2].sub(r"\1[redacted]@", text)
+    """Remove credential-like values before an error line is shown to visitors (full detail stays in logs)."""
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def answer(question: str) -> tuple[str, str]:

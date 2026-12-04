@@ -157,3 +157,29 @@ def test_llm_error_line_redacts_secrets(monkeypatch):
     for secret in ["s3cret", "abc123", "hf_AbCdEfGh12345678", "user:"]:
         assert secret not in line, secret
     assert "[redacted]" in line
+
+
+@pytest.mark.parametrize(
+    "raw,secret",
+    [
+        ("Authorization: Bearer abc.def-ghi", "abc.def-ghi"),
+        ('{"access_token": "tok123xyz"}', "tok123xyz"),
+        ("GET https://hub.example/api?sig=QWERTY9&expires=1 failed", "QWERTY9"),
+        ("https://user:p4ss@hub.example/x", "p4ss"),
+        ("X-Api-Key=k3y-value", "k3y-value"),
+        ("password: hunter2", "hunter2"),
+        ("Basic dXNlcjpwYXNz", "dXNlcjpwYXNz"),
+        ("jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc", "eyJhbGciOiJIUzI1NiJ9"),
+        ("hf_short1", "hf_short1"),
+        ("secret 0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef"),
+    ],
+)
+def test_redact_removes_credentials(monkeypatch, raw, secret):
+    app = _import_smoke(monkeypatch)
+    assert secret not in app.redact(raw)
+
+
+def test_redact_keeps_plain_error_text(monkeypatch):
+    app = _import_smoke(monkeypatch)
+    msg = "CUDA error: no kernel image is available for execution on the device"
+    assert app.redact(msg) == msg
