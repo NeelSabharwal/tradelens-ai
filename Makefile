@@ -107,7 +107,7 @@ classifier-latency:
 intent-report:
 	$(PY) scripts/intent_report.py
 
-.PHONY: all eval space
+.PHONY: all eval space report-tables
 all:
 	$(MAKE) data
 	$(MAKE) results
@@ -124,3 +124,6 @@ eval:
 
 space:
 	$(PY) scripts/build_space.py --out build/space
+
+report-tables:
+	$(PY) scripts/build_report_tables.py

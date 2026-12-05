@@ -1,0 +1,253 @@
+{
+  "summary": {
+    "label": "hf-0.5B",
+    "spec": "hf:Qwen/Qwen2.5-0.5B-Instruct",
+    "n_questions": 26,
+    "n_generated": 20,
+    "n_llm_accepted": 9,
+    "n_dont_know": 0,
+    "rejections": {
+      "no_valid_citations": 9,
+      "too_short": 1,
+      "unsupported_number": 1
+    },
+    "median_seconds_generated": 6.1,
+    "hardware": "laptop CPU, 16 threads"
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 8.7,
+      "raw": "[QC05] (Research Guide: Introduction + Data Mining Driven Research (2 short pages, merged)) Data-mining driven research involves building the best quantitative research techniques into the product to encourage a robust research process. It differs from starting with a hypothesis by focusing on developing analytical tools and methodologies rather than making definitive claims about market behavior."
+    },
+    {
+      "id": "D02",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 6.4,
+      "raw": "Winsorization Method The winsorization method removes outliers at the x% of the extremes. For example, if you winsorize at 1%, it removes the 1% of data points with the lowest value and the 1% of data points with the highest value. This threshold percentage is subjective, so it can result in overfitting. IQR Method The interquartile range method removes data points that fall outside of the interval [Q1 - k(Q3 - Q1)], where k \u2265 0. This method can exclude up to 25% of observations on each side of the extremes."
+    },
+    {
+      "id": "D03",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 5.7,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D04",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "too_short",
+      "seconds": 5.5,
+      "raw": "[QC14] (Reality Modeling: Trade Fills, QuantConnect)"
+    },
+    {
+      "id": "D05",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 3.2,
+      "raw": "[WP06] (Average true range, Wikipedia)\nThe average true range is calculated using the following formula: (This is one form of an exponential moving average)"
+    },
+    {
+      "id": "D06",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 7.2,
+      "raw": "[WP09] (Realized variance, Wikipedia)\nRealized variance \u2014 is the square root of the realized variance, or the square root of the RV multiplied by a suitable constant to bring the measure of volatility to an annualized scale."
+    },
+    {
+      "id": "D07",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 3.5,
+      "raw": "[WP03] (Moving average crossover, Wikipedia)\nA golden cross occurs when 50 days simple moving average crosses 200 days simple moving average from below."
+    },
+    {
+      "id": "D08",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 6.3,
+      "raw": "[HMM] assumes that the system is being modeled as a Markov process but whose states are unobserved, or hidden."
+    },
+    {
+      "id": "D09",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 11.1,
+      "raw": "[BN01] (binance-public-data README, Binance)\nbinance-public-data README \u2014 Open time|Open|High|Low|Close|Volume|Close time|Quote asset volume|Number of trades|Taker buy base asset volume|Taker buy quote asset volume|Ignore| | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |\n\n[BN01] (binance-public-data README, Binance)\nbinance-public-data README \u2014 Price|Volume|Taker buy quote asset volume|Ignore| | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | --"
+    },
+    {
+      "id": "D10",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 12.5,
+      "raw": "[WP13] (Efficient-market hypothesis, Wikipedia)\nEfficient-market hypothesis \u2014 by the method of affirming the consequent, however in that same paper, Samuelson warns against such backward reasoning, saying \"From a nonempirical base of axioms you never get empirical results.\" In 1970, Fama published a review of both the theory and the evidence for the hypothesis. The paper extended and refined the theory, included the definitions for three forms of financial market efficiency: weak, semi-strong and strong (see above). Criticism Investors, including the likes of Warren Buffett, George Soros, and researchers have disputed the efficient-market hypothesis both empirically and theoretically."
+    },
+    {
+      "id": "D11",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 3.8,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D12",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 2.5,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D13",
+      "answerable": true,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "D14",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 2.2,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D15",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 2.2,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D16",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 11.6,
+      "raw": "[WP05] (Donchian channel, Wikipedia)\nDonchian channel \u2014 high and low values visually demonstrating the channel on the markets price (or other) values. The Donchian channel is a useful indicator for seeing the volatility of a market price. If a price is stable the Donchian channel will be relatively narrow. If the price fluctuates, a lot the Donchian channel will be wider. Its primary use, however, is for providing signals for long and short positions. If a security trades above its highest n periods high, then a long is established. If it trades below its lowest n periods low, then a short is established."
+    },
+    {
+      "id": "D17",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 5.2,
+      "raw": "[IQC08]"
+    },
+    {
+      "id": "D18",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 5.8,
+      "raw": "[I don't have that information in the TradeLens sources.]"
+    },
+    {
+      "id": "D19",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 6.1,
+      "raw": "[AX04] (Machine Learning-Based Bitcoin Trading Under Transaction Costs: Evidence From Walk-Forward Forecasting, arXiv)\nMachine Learning-Based Bitcoin Trading Under Transaction Costs: Evidence From Walk-Forward Forecasting \u2014 once 10 bp costs were added, the machine-learning strategies performed better than baseline execution, leading to a higher mean realised return compared to baseline execution."
+    },
+    {
+      "id": "DU01",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU02",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU03",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 6.7,
+      "raw": "[QC18] (Research2Production: Hidden Markov Models, QuantConnect)\nResearch2Production: Hidden Markov Models \u2014 K-Means finds the same market regimes as a hidden Markov model on BTC."
+    },
+    {
+      "id": "DU04",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU05",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU06",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU07",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 7.7,
+      "raw": "[AX01] (Stylized Facts of High-Frequency Bitcoin Time Series, arXiv)\nThe moving average trend pattern on BTC in 2019 showed a consistent upward trend, with the highest value recorded in January 2019."
+    }
+  ]
+}

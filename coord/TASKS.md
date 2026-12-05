@@ -85,16 +85,16 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T7.2 | CPU Basic 2 vCPU timing check; slow-LLM button if > 60 s | AC7.1b | routine | done |
 | T7.3 | Extend `deploy-space.yml` to push `app/` (still manual dispatch) | AC7.2 | routine | done |
 | T7.4 | README: reproduce, run locally/`--share`, licences, demo link, hosting line | AC7.4 | routine | done |
-| T7.5 | **(owner)** Approve + run deploy; check logged-out | AC7.3 | — | todo |
+| T7.5 | **(owner)** Approve + run deploy; check logged-out | AC7.3 | — | in progress | deployed 5 Dec (3B, LLM (gpu) verified logged-in); logged-out check open |
 
 ## M8 Frozen evaluation and report inputs — after owner "freeze", target Fri 11 Dec
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T8.1 | One-time test runner with run log + re-run refusal | AC8.1 | critical | todo |
-| T8.2 | Quant test tables | AC8.2 | critical | todo |
-| T8.3 | RAG test run + grading sheet + citation/R1–R5 checks | AC8.3 | critical | todo |
-| T8.4 | Classifier T1–T8 table | AC8.4 | critical | todo |
-| T8.5 | Ablations (offline) | AC8.5 | routine | todo |
-| T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | todo |
+| T8.1 | One-time test runner with run log + re-run refusal | AC8.1 | critical | done (tooling; run after freeze) |
+| T8.2 | Quant test tables | AC8.2 | critical | blocked (freeze) | runner `run_test_eval.py quant` ready |
+| T8.3 | RAG test run + grading sheet + citation/R1–R5 checks | AC8.3 | critical | blocked (freeze) | runner `run_test_eval.py rag` ready |
+| T8.4 | Classifier T1–T8 table | AC8.4 | critical | blocked (freeze, hard set T4.7) | runner `run_test_eval.py classifier` ready |
+| T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation |
+| T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | done (tooling; test rows after freeze; Colab check by owner) |
 | T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | todo | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |

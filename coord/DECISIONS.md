@@ -300,6 +300,22 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Reason:** 3B nearly doubles the share of written answers that pass the checks. It's €0 on ZeroGPU and a 6 GB download. On the GPU it should take a few seconds per answer, inside the 15 s slot; this is not yet measured live.
 - **Unchanged:** the AC4.5 baselines (`classifier.prompt_models`) and the AC8.5 ablation naming are classifier and offline-ablation items, not the Space generator. `space_smoke/` keeps its 1.5B default.
 
+## 2026-12-05 — M8 evaluation tooling (built before the freeze)
+- **Decision:**
+  - `scripts/run_test_eval.py {quant,rag,classifier}` is the only way to run the held-out evaluations. It needs FREEZE=1.
+  - `testrun.start` logs each run at its **start** in `eval/results/test_runs.jsonl`, so a run that crashes after touching test data still counts. A second run of the same name needs `TRADELENS_RERUN=<name>` plus one `Re-run approved: <name>` line in this file per extra run (AC8.1).
+  - Results go to `eval/results/<name>_<timestamp>.json` with the config hash, commit and seeds.
+  - Quant test tables are archived under `eval/results/quant_<ts>/` and pinned to the published val selection.
+  - The classifier run refuses to start while the hard set has no rows, so the one-time run isn't spent on an empty T2.
+- **Grading choices:**
+  - "≥ 70 % of answers graded correct" is computed over the 19 answerable questions; refusals are scored separately.
+  - "beats every baseline" compares the fine-tuned seed mean T2 macro-F1 with each baseline's.
+  - The met/missed table (`reports/tables/met_missed.md`) shows "pending (freeze)" or "pending (grading)" until the inputs exist.
+- **Dev ablations (AC8.5, run now; dev only), 26 questions:**
+  - Retrieval is the same at k = 4 and 6 (Hit@4 19/19, MRR 0.965); k = 2 gives 18/19.
+  - With τ on: 1 false refusal, 5/7 correct refusals. With τ off: 0 and 0/7. None of the dev unanswerables is an out-of-scope type, so only τ refuses them.
+  - Generation acceptance: 0.5B 9/20, 1.5B 9/20, 3B 16/20 (extra row; the Space model).
+
 ## 2026-12-05 — Event-study bootstrap in 24-hour blocks (owner, Q2 option B)
 - **Owner:** Atul, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
 - **Decision:** `events.hourly_block_bootstrap_pvalue`. For each horizon h and split, the null holds the real event positions fixed (same n, same spacing) and resamples the split's valid hourly h-hour forward returns in circular 24-hour blocks. That gives 2,000 resamples with seed 42. The statistic is the event mean minus the series mean, two-sided, p = (1 + #extreme)/(R + 1). Config: `event_study.bootstrap.unit: hours`; any other unit raises. The 24-event function stays in `events.py` for comparison, unused by `event_study`.

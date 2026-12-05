@@ -1,0 +1,14 @@
+# R1–R5 results questions, verbatim from docs/research/04 §1.3. Pass = every number in the answer appears
+# verbatim in a cited TL-RESULTS card; no uncited numbers. They refer to the 2025 test split, so they are
+# only asked after the freeze (FREEZE=1), as part of the one-time RAG test run.
+questions:
+  - id: R1
+    question: "How did the 24/168 moving-average trend do on BTC in the 2025 test period after costs, compared with buy-and-hold?"
+  - id: R2
+    question: "Did z-score mean reversion beat random timing on ETH in 2025?"
+  - id: R3
+    question: "Which regimes did K-Means find and what share of 2025 hours fell in each?"
+  - id: R4
+    question: "Do Donchian breakouts behave differently in the volatile regime?"
+  - id: R5
+    question: "How sensitive is the trend strategy to a 20 bps fee?"
