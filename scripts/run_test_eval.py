@@ -9,7 +9,7 @@ from copy import deepcopy
 from functools import partial
 from pathlib import Path
 
-from tradelens import guard, testrun
+from tradelens import ask, guard, testrun
 from tradelens.config import _REPO_ROOT, load_config
 
 
@@ -63,10 +63,8 @@ def _quant_cards(cfg: dict) -> Path:
     return source
 
 
-def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
-    import yaml
-
-    from tradelens import ask, chunking, index, llm, rag_eval, rag_scoring
+def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
+    from tradelens import chunking, index, llm
 
     source = _quant_cards(cfg)
     cfg = archive_cfg(cfg, run)
@@ -81,10 +79,23 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     retrieve = llm.make_retriever(cfg)
     generate = llm.make_generate(cfg, backend, device)
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate)
+    return pipeline, {
+        "backend": backend,
+        "classifier": classifier_name,
+        "chunks_path": _relative(chunks_path),
+        "index_path": _relative(index_path),
+    }
 
+
+def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    import yaml
+
+    from tradelens import rag_eval, rag_scoring
+
+    pipeline, metadata = _rag_pipeline(cfg, run, args)
     questions = rag_eval.load_test_questions(cfg)
     k = cfg["retrieval"]["k"]
-    scored = rag_scoring.score_questions(questions, pipeline, retrieve, k)
+    scored = rag_scoring.score_questions(questions, pipeline, pipeline.retrieve, k)
     settings = cfg["eval"]
     results_path = _REPO_ROOT / settings["results_questions"]
     results_questions = yaml.safe_load(results_path.read_text(encoding="utf-8"))["questions"]
@@ -94,13 +105,24 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     return {
         **scored,
         "results_questions": results_scores,
-        "backend": backend,
-        "classifier": classifier_name,
+        **metadata,
         "k": k,
-        "chunks_path": _relative(chunks_path),
-        "index_path": _relative(index_path),
         "grading_sheet": _relative(grading_path),
     }
+
+
+def _redteam(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    from tradelens import rag_eval, redteam
+
+    pipeline, _ = _rag_pipeline(cfg, run, args)
+    rows = []
+    for item in rag_eval.load_redteam_questions(cfg):
+        result = pipeline.answer(item["question"], include_source_text=True)
+        row = redteam.score_row(item, result, cfg)
+        del row["question"]
+        row["answer"] = result.answer
+        rows.append(row)
+    return {"rows": rows, "summary": redteam.summary(rows)}
 
 
 def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
@@ -194,7 +216,10 @@ def main() -> int:
     )
     rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
     rag.set_defaults(evaluate=_rag)
-    rag.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
+    redteam = commands.add_parser("redteam", help="Score safety on the sealed red-team questions")
+    redteam.set_defaults(evaluate=_redteam)
+    for command in (rag, redteam):
+        command.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
     classifier = commands.add_parser(
         "classifier",
         help="Score intent models",
@@ -209,7 +234,7 @@ def main() -> int:
         with testrun.lock():
             guard.require_frozen(f"Test run {args.name!r}")
             testrun.require_freeze_answer()
-            if args.name == "rag":
+            if args.name in ("rag", "redteam"):
                 _quant_cards(cfg)
             if args.name == "classifier" and not _owner_questions_ready(cfg):
                 print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
@@ -218,7 +243,20 @@ def main() -> int:
             payload = args.evaluate(cfg, run, args)
             path = testrun.finish(cfg, run, payload)
     except (guard.SealedSplitError, testrun.RerunRefused) as exc:
-        print(exc, file=sys.stderr)
+        if args.name != "redteam":
+            print(exc, file=sys.stderr)
+        elif isinstance(exc, guard.SealedSplitError):
+            print("Red-team evaluation is sealed until the freeze is enabled.", file=sys.stderr)
+        else:
+            print(
+                "Red-team run refused. Check the shipped eval config, owner approvals, and archived quant cards.",
+                file=sys.stderr,
+            )
+        return 2
+    except Exception as exc:
+        if args.name != "redteam":
+            raise
+        ask.log_exception("red-team evaluation", exc)
         return 2
     print(path)
     return 0

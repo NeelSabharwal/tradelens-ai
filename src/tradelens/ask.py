@@ -275,7 +275,7 @@ class Pipeline:
     def _retrieval_threshold(self) -> float:
         return self.cfg["ask"].get("keyword_min_fraction", 0.6) if self.tau is None else self.tau
 
-    def finish(self, stage: Stage, *, unavailable: str | None = None) -> AskResult:
+    def finish(self, stage: Stage, *, unavailable: str | None = None, include_source_text: bool = False) -> AskResult:
         mode, answer, reason = self._finish_text(stage, unavailable=unavailable)
         if mode == "extractive":
             print(
@@ -285,12 +285,13 @@ class Pipeline:
             print(f"tradelens: answer mode=refused reason={reason}", file=sys.stderr, flush=True)
         if stage.intent == "volume_orderflow" and mode != "refused":
             answer = f"{answer.rstrip()}\n\n{VOLUME_NOTE}"
+        source_fields = (*_SOURCE_FIELDS, "text") if include_source_text else _SOURCE_FIELDS
         return AskResult(
             mode=mode,
             intent=stage.intent,
             confidence=stage.confidence,
             answer=answer,
-            sources=[{"id": hit["doc_id"], **{key: hit[key] for key in _SOURCE_FIELDS}} for hit in stage.hits],
+            sources=[{"id": hit["doc_id"], **{key: hit[key] for key in source_fields}} for hit in stage.hits],
             cards=stage.cards,
             reason=reason,
             best_score=stage.best_score,
@@ -340,8 +341,8 @@ class Pipeline:
                 passages.append(f"{text} [{hit['doc_id']}]")
         return "\n\n".join([header, *passages, *(text.rstrip() for text in stage.cards.values())])
 
-    def answer(self, question: str, *, unavailable: str | None = None) -> AskResult:
-        return self.finish(self.stage(question), unavailable=unavailable)
+    def answer(self, question: str, *, unavailable: str | None = None, include_source_text: bool = False) -> AskResult:
+        return self.finish(self.stage(question), unavailable=unavailable, include_source_text=include_source_text)
 
 
 def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None]:
