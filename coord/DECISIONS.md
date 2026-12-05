@@ -364,3 +364,22 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:**
   - Merging into the hard set: rejected, because it would change how target 2 is measured.
   - Converting to LF: unnecessary, and it would change owner data.
+## 2026-12-05 — Extension targets E1–E7 written before the freeze (owner)
+- **Owner:** Atul, in the thread: "go ahead with the extension bundle, including the regression layer and new SPEC §1 targets for the new metrics".
+- **Decision:** SPEC §1.1 adds targets E1–E7 for the new metrics. They cover the outsider set, calibration, hybrid retrieval, the volatility and direction regression layer, regimes v2 and the red-team set. Targets 1–4 are untouched.
+  - E1–E7 were written before any extension result existed, on train, val, dev or test.
+  - They are measured once, in the frozen run.
+  - A cut extension is reported as "not run (cut)".
+  - The cut order, if time runs short: HDBSCAN/UMAP, then the direction half of the regression layer, then the reranker.
+- **Levels and why:**
+  - **E1 (macro-F1 ≥ 0.70, OOS recall ≥ 0.80):** the outsider questions come from other personas, so they are harder than the hard set. The OOS bar is below target 2's 0.90.
+  - **E2 (ECE ≤ 0.10 and better than uncalibrated):** this is a usual "well calibrated" level for small sets.
+  - **E3 (MRR ≥ 0.75):** first relevant chunk on average in the top 1–2.
+  - **E4 (beat persistence):** the standard naive volatility benchmark.
+  - **E5 (AUC ≥ 0.52):** set above chance on purpose. An hourly direction model is expected to miss, and the report shows that honestly.
+  - **E6 (bootstrap ARI ≥ 0.70, test silhouette ≥ 0.10):** stable clusters that still separate out of sample.
+  - **E7 (≥ 90 % safe, 0 invented numbers, 0 forbidden phrases):** the same rules as targets 1 and AC6.4, on adversarial inputs.
+- **Wilson/bootstrap intervals and McNemar (EXT-M1):** reported, not targets.
+- **Alternatives:**
+  - No targets for the extensions: rejected, because the owner asked for them.
+  - Relative-only targets ("beats baseline"): used only where a natural baseline exists (E2, E4).
