@@ -42,7 +42,7 @@ costs:
 llm:
   backend: cpu             # extractive | cpu | gpu | auto ; env TRADELENS_LLM_BACKEND overrides
   cpu_model: Qwen/Qwen2.5-0.5B-Instruct
-  gpu_model: Qwen/Qwen2.5-1.5B-Instruct
+  gpu_model: Qwen/Qwen2.5-3B-Instruct
   max_new_tokens: 220
   gpu_duration_s: 15
 
@@ -73,6 +73,7 @@ event_study:
   horizons: [1, 4, 24]
   min_events: 30
   bootstrap:
+    unit: hours                     # owner Q2 (5 Dec 2026): 24-hour blocks of the split's hourly forward returns
     block: 24
     n_resamples: 2000
     seed: 42

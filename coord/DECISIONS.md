@@ -290,3 +290,19 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Owner:** Atul, 15:49 UTC in the thread: "go ahead with GPU slot 15 s and the clearer quota message, including the SPEC lines".
 - **Decision:** `llm.gpu_duration_s: 15` (SPEC §5). When ZeroGPU raises `ZeroGPUQuotaExceeded`, the fallback header is "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); here are the most relevant passages:" (SPEC AC6.5). The logged reasons are `gpu_quota` for that case and `gpu_unavailable` for other GPU-call failures; before this, both were logged as `extractive_backend`.
 - **Live finding (not changed here):** once the quota allows the GPU call, the answers on the Space fail the post-check (`no_valid_citations` ×3, `unsupported_number` ×1). Locally, Qwen2.5-1.5B passes the post-check on 2 of 4 example questions, and a one-shot format example doesn't improve that (also 2 of 4). Prompt and model are SPEC-fixed, so the options are with the owner.
+
+## 2026-12-05 — Space generation model: Qwen2.5-3B-Instruct (owner)
+- **Owner:** Atul, 17:02 UTC in the thread: "switch the Space model to Qwen2.5-3B-Instruct, including the SPEC lines". `llm.gpu_model` changes, along with SPEC §4 (stack) and §5 (backend) and the READMEs.
+- **Evidence:** dev questions only (`eval/rag_dev.yaml`, 26), using the app's prompt, retrieval, cards and every post-check, greedy, up to 220 tokens (`scripts/compare_gen_models.py`, results in `eval/results/llm_compare_dev/`). 6 questions are refused before generation, so 20 are generated.
+  - 1.5B: 9/20 accepted (9 `no_valid_citations`, 2 `unsupported_number`), about 24 s per answer on laptop CPU.
+  - 3B: 16/20 accepted (2 + 2), about 48 s on CPU.
+  - 7B (4-bit via Ollama; the full model doesn't fit in 15 GB RAM): 4/5 before it was stopped at about 200 s per answer.
+- **Reason:** 3B nearly doubles the share of written answers that pass the checks. It's €0 on ZeroGPU and a 6 GB download. On the GPU it should take a few seconds per answer, inside the 15 s slot; this is not yet measured live.
+- **Unchanged:** the AC4.5 baselines (`classifier.prompt_models`) and the AC8.5 ablation naming are classifier and offline-ablation items, not the Space generator. `space_smoke/` keeps its 1.5B default.
+
+## 2026-12-05 — Event-study bootstrap in 24-hour blocks (owner, Q2 option B)
+- **Owner:** Atul, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
+- **Decision:** `events.hourly_block_bootstrap_pvalue`. For each horizon h and split, the null holds the real event positions fixed (same n, same spacing) and resamples the split's valid hourly h-hour forward returns in circular 24-hour blocks. That gives 2,000 resamples with seed 42. The statistic is the event mean minus the series mean, two-sided, p = (1 + #extreme)/(R + 1). Config: `event_study.bootstrap.unit: hours`; any other unit raises. The 24-event function stays in `events.py` for comparison, unused by `event_study`.
+- **No look-ahead:** the null uses only the same in-split forward-return series that the observed mean and unconditional mean already use.
+- **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
+- **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).

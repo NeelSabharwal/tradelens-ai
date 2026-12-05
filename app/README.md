@@ -18,7 +18,7 @@ Validation (val) figures are in-sample for parameter selection.
 
 ## Backends
 
-Set `TRADELENS_LLM_BACKEND` to `extractive` for source excerpts, `cpu` for Qwen2.5-0.5B-Instruct, `gpu` for Qwen2.5-1.5B-Instruct, or `auto` to select GPU when CUDA or ZeroGPU is available and CPU otherwise. ZeroGPU uses `auto` by default.
+Set `TRADELENS_LLM_BACKEND` to `extractive` for source excerpts, `cpu` for Qwen2.5-0.5B-Instruct, `gpu` for Qwen2.5-3B-Instruct, or `auto` to select GPU when CUDA or ZeroGPU is available and CPU otherwise. ZeroGPU uses `auto` by default.
 
 ## Data and corpus credits
 
