@@ -15,6 +15,10 @@ def _summary_value(key: str, payload: dict):
     return payload.get("summary", {}).get(key)
 
 
+def _regimes_v2_value(key: str, payload: dict) -> float | None:
+    return (_summary_value("regimes_v2", payload) or {}).get(key)
+
+
 def _citations(payload: dict) -> dict | None:
     valid = _summary_value("answers_with_valid_citations", payload)
     cited = _summary_value("answers_with_citations", payload)
@@ -109,6 +113,20 @@ _DEFINITIONS = [
         "quant",
         partial(_summary_value, "n_runs"),
         lambda v: v == 1,
+    ),
+    (
+        "regimes_v2_stability",
+        "Mean bootstrap adjusted Rand index ≥ 0.70",
+        "quant",
+        partial(_regimes_v2_value, "ari_bootstrap"),
+        lambda v: v >= 0.70,
+    ),
+    (
+        "regimes_v2_test_silhouette",
+        "Silhouette ≥ 0.10 on the 2025 test split",
+        "quant",
+        partial(_regimes_v2_value, "silhouette"),
+        lambda v: v >= 0.10,
     ),
     (
         "reg_vol_vs_persistence",

@@ -196,6 +196,17 @@ regimes:
   ci: {n_resamples: 2000, block: 24, seed: 42, level: 0.95}
   dir: artifacts/regimes
 
+# EXT-Q2 regimes v2 (SPEC §1.1 E6): compare clustering methods at the K chosen in `regimes`, fitted on train only
+regimes_v2:
+  methods: [kmeans, gmm, ward, hdbscan]
+  fit_sample: 5000                           # seeded train subsample for Ward and HDBSCAN (memory); K-Means and GMM use every train row
+  hdbscan_min_cluster_size: 100
+  bootstrap: {n: 20, seed: 42}               # refit on train resamples; ARI against the full-train labels
+  min_ari: 0.70                              # SPEC §1.1 E6
+  silhouette_sample: 10000
+  umap: {enabled: true, n_neighbors: 30, min_dist: 0.1, sample: 5000, seed: 42}   # plot only, never used for labels
+  dir: artifacts/regimes_v2
+
 cards:
   dir: artifacts/cards
   cost_bps: 12
