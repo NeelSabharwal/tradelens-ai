@@ -5,7 +5,7 @@ PY := $(VENV)/bin/python
 TOOLS := .tools
 UV := $(TOOLS)/uvenv/bin/uv
 
-.PHONY: setup test test-all lint format data download dataset results regimes cards smoke smoke-share
+.PHONY: setup test test-all lint format data download dataset results regimes regression cards smoke smoke-share
 
 # Creates .venv with Python 3.12 (system python3.12 if present, else a project-local uv bootstrap; no sudo).
 setup:
@@ -65,6 +65,9 @@ results:
 
 regimes:
 	$(PY) scripts/run_regimes.py
+
+regression:
+	$(PY) scripts/run_regression.py
 
 cards:
 	$(PY) scripts/build_cards.py

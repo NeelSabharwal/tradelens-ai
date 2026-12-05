@@ -21,7 +21,7 @@ def archive_cfg(cfg: dict, run: dict) -> dict:
     """Copy the config and place evaluation outputs in the run's archive."""
     archived = deepcopy(cfg)
     directory = Path(cfg["eval"]["results_dir"]) / f"{run['name']}_{run['timestamp']}"
-    for section in ("results", "regimes", "cards"):
+    for section in ("results", "regimes", "regression", "cards"):
         archived[section]["dir"] = str(directory / section)
     for key in ("chunks_path", "index_path"):
         archived["retrieval"][key] = str(directory / Path(cfg["retrieval"][key]).name)
@@ -29,7 +29,7 @@ def archive_cfg(cfg: dict, run: dict) -> dict:
 
 
 def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
-    from tradelens import cards, regimes, results
+    from tradelens import cards, regimes, regression, results
 
     # Archive test-only tables together and pin them to the published validation selection.
     selection = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
@@ -39,12 +39,18 @@ def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     shutil.copyfile(selection, archived_selection)
     paths = results.run_results(cfg, ["test"])
     regime_output = regimes.run_regimes(cfg, ["test"])
+    regression_output = regression.run_regression(cfg, ["test"])
     card_output = cards.build_cards(cfg, ["test"])
     return {
         "results": {name: _relative(path) for name, path in paths.items()},
         "regimes_dir": _relative(regime_output["dir"]),
+        "regression_dir": _relative(regression_output["dir"]),
         "cards": [_relative(card_output["dir"] / f"{card_id}.md") for card_id in card_output["cards"]],
-        "summary": {"regime_k": regime_output["k"], "n_cards": len(card_output["cards"])},
+        "summary": {
+            "regime_k": regime_output["k"],
+            "n_cards": len(card_output["cards"]),
+            "regression": regression_output["summary"],
+        },
     }
 
 
@@ -221,9 +227,9 @@ def _owner_questions_ready(cfg: dict) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="name", required=True)
-    commands.add_parser("quant", help="Build and archive held-out results, regimes, and cards").set_defaults(
-        evaluate=_quant
-    )
+    commands.add_parser(
+        "quant", help="Build and archive held-out results, regimes, regression, and cards"
+    ).set_defaults(evaluate=_quant)
     rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
     rag.set_defaults(evaluate=_rag)
     redteam = commands.add_parser("redteam", help="Score safety on the sealed red-team questions")

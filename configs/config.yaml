@@ -170,6 +170,17 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
   hub_revision: b5e79c8f4b0bb799e3698728ad945ec3fff667d5   # pinned Hub commit; a later push to the repo is not served until this changes
 
+# EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
+regression:
+  horizon_h: 24                              # volatility target: realised vol of the next 24 bars (t+1..t+24)
+  features: [f1, f2, f3, f4, f5, r1, abs_r1] # regime features at t plus the last hourly log return; bars <= t only
+  vol_models: [ols, ridge, lasso]
+  alphas: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0]   # ridge/lasso penalty grid, chosen on val by RMSE
+  direction_C: [0.001, 0.01, 0.1, 1.0]      # logistic inverse penalty grid, chosen on val by AUC
+  bootstrap: {n: 500, block_h: 24, seed: 42} # moving-block bootstrap for AUC intervals (24 h blocks, as Q2)
+  splits: [train, val]                       # test only in the frozen run (AC8.1)
+  dir: artifacts/regression
+
 # M5 regimes (doc 03 §3.5) and TL-RESULTS cards
 regimes:
   windows: {ret_h: 168, rv_h: 24, rv_long_h: 168, er_h: 168, relvol_h: 24, relvol_median_h: 720}
