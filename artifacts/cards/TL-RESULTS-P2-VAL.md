@@ -15,6 +15,7 @@ Exposure: 19.2 %
 Buy-and-hold: cumulative return 121.0 %, Sharpe 1.77
 Random timing Sharpe percentile: 66.00
 Event study (24 h): mean gross forward log return 0.3 % (n = 96)
+Cost sensitivity (selected params): 0 bps: Sharpe 0.94, cumulative return 24.7 %; 5 bps: Sharpe 0.55, cumulative return 12.0 %; 10 bps: Sharpe 0.16, cumulative return 0.6 %; 12 bps: Sharpe 0.01, cumulative return -3.6 %; 20 bps: Sharpe -0.61, cumulative return -18.8 %
 
 ETHUSDT
 Params (selected on val): n=24,k=2.0
@@ -26,5 +27,6 @@ Exposure: 26.7 %
 Buy-and-hold: cumulative return 46.1 %, Sharpe 0.91
 Random timing Sharpe percentile: 72.20
 Event study (24 h): mean gross forward log return 0.4 % (n = 135)
+Cost sensitivity (selected params): 0 bps: Sharpe 0.80, cumulative return 26.8 %; 5 bps: Sharpe 0.40, cumulative return 8.3 %; 10 bps: Sharpe -0.00, cumulative return -7.5 %; 12 bps: Sharpe -0.16, cumulative return -13.2 %; 20 bps: Sharpe -0.81, cumulative return -32.6 %
 
 Descriptive results for this period after costs; past behaviour does not indicate future results.

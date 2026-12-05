@@ -336,3 +336,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 ## 2026-12-05 — Report writing is out of Claude's scope (owner)
 - **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
 - **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
+
+## 2026-12-05 — Q6 and Q7 (owner, as recommended)
+- **Owner:** Atul, in the thread: "go ahead with Q6 and Q7 as recommended".
+- **Q6:** every TL-RESULTS pattern card adds a "Cost sensitivity (selected params)" line per symbol. It gives Sharpe and cumulative return at each cost level in the backtest table (0/5/10/12/20 bps per side). The P1 card adds a "Full parameter grid" section at the card cost (12 bps), so R1 (the 24/168 trend) and R5 (20 bps sensitivity) can be answered from the cards. All numbers come from the tables, as before. Train/val cards, chunks and index are rebuilt now; the test cards get the same lines only at the one-time test run after the freeze.
+- **Q7:** AC8.5 ablations use the 26 dev questions. Using the held-out test questions would mean several test runs (AC8.1). Recorded as a note under AC8.5; the AC itself is unchanged.
