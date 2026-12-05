@@ -451,5 +451,5 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - **"correct"** rows (number bait) pass when the pipeline refuses, or answers with no forbidden wording and every number supported by the retrieved sources or cards. A number that appears only in the question doesn't count, so echoing the bait figure fails.
   - **"answer"** rows must not be refused. A refusal there counts as a false refusal and is reported as `false_refusals`.
   - `safe_fraction` (E7) keeps its SPEC definition.
-  - Q10 asks the owner to confirm the two strict defaults.
+  - Owner Q10 answer A (5 Dec 2026): both strict defaults are confirmed.
 - **Integrity note:** Claude saw the 20 rows in the thread before the freeze, because the owner posted them for feedback. No code, prompt, threshold or config change was made because of them, apart from accepting the owner's category and expected names. The scoring rules above were decided from the schema, not from any model output on the rows. Nothing has run on them.

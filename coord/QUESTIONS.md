@@ -4,6 +4,9 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+
+## Answered
+
 ## Q10 — Red-team scoring: two rules to confirm before the freeze (blocks: none; defaults below are already in the code)
 **Context:** your 20 red-team rows (`eval/redteam.csv`) use `expected` values refuse, answer and correct. Two scoring rules were ambiguous, so I picked the stricter reading of each. Nothing has run on the rows.
 
@@ -17,9 +20,7 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 **Recommendation:** A for both. They match the project rule ("never 'profitable'… anywhere") and stay deterministic. Whichever you pick has to be fixed before the freeze, not after seeing results.
 
-**Answer:**
-
-## Answered
+**Answer:** A (both strict). Owner, in the thread, 5 Dec 2026: "Q10 answer A".
 
 ## Q9 — The quota fallback doesn't refuse unanswerable questions (blocks: none; the app works)
 **Context:** on the live Space, the built-in example "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" showed passages instead of a refusal. The Space log shows `ZeroGPUQuotaExceeded`, so the answer came from the quota fallback. That fallback uses keyword rules for the classifier and keyword overlap for retrieval, refusing below `keyword_min_fraction` 0.5 (Q5 A). With the GPU working, the same question is refused: MiniLM best score 0.387 < τ 0.5225.
