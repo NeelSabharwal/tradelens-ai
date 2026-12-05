@@ -58,6 +58,11 @@ def _calibration(payload: dict) -> dict | None:
     return value
 
 
+def _outsider(payload: dict) -> dict | None:
+    scores = {metric: _finetuned_score(metric, payload) for metric in ("o_macro_f1", "o_oos_recall")}
+    return None if None in scores.values() else scores
+
+
 def _check(measure: Callable, compare: Callable, payload: dict) -> bool | None:
     value = measure(payload)
     return None if value is None else compare(value)
@@ -102,6 +107,13 @@ _DEFINITIONS = [
         "classifier",
         partial(_finetuned_score, "t3_oos_recall"),
         lambda v: v >= 0.90,
+    ),
+    (
+        "clf_outsider",
+        "macro-F1 ≥ 0.70 and `out_of_scope` recall ≥ 0.80",
+        "classifier",
+        _outsider,
+        lambda v: v["o_macro_f1"] >= 0.70 and v["o_oos_recall"] >= 0.80,
     ),
     (
         "clf_ece",

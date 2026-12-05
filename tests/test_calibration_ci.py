@@ -163,3 +163,23 @@ def test_target_e2():
     worse = {"summary": {"calibration": {"ece_raw": 0.05, "ece_temperature": 0.07, "temperature": 0.9}}}
     assert by_id["clf_ece"]["check"](worse) is False
     assert by_id["clf_ece"]["check"]({"summary": {}}) is None
+
+
+def test_target_e1_outsider():
+    """SPEC §1.1 E1: FT seed mean on the outsider set, macro-F1 ≥ 0.70 and OOS recall ≥ 0.80."""
+    from tradelens import targets
+
+    by_id = {t["id"]: t for t in targets.TARGETS}
+    assert by_id["clf_outsider"]["source"] == "classifier"
+
+    def payload(f1s, recalls):
+        rows = [
+            {"model": f"FT seed {s}", "o_macro_f1": f, "o_oos_recall": r}
+            for s, f, r in zip((42, 43, 44), f1s, recalls, strict=True)
+        ]
+        return {"table": [{"model": "B0", "o_macro_f1": 0.99, "o_oos_recall": 1.0}, *rows]}
+
+    assert by_id["clf_outsider"]["check"](payload([0.72, 0.70, 0.71], [0.80, 0.85, 0.80])) is True
+    assert by_id["clf_outsider"]["check"](payload([0.72, 0.60, 0.71], [0.90, 0.90, 0.90])) is False  # mean F1 0.677
+    assert by_id["clf_outsider"]["check"](payload([0.90, 0.90, 0.90], [0.70, 0.80, 0.80])) is False  # mean recall 0.767
+    assert by_id["clf_outsider"]["check"]({"table": []}) is None
