@@ -28,7 +28,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T2.3 | Patterns P1/P2/P3 + missing-bar flat rule, toy-series tests | AC2.4, AC2.5 | critical | done |
 | T2.4 | Backtest engine: next-bar positions, costs, metrics (8,760 h) | AC2.3, AC2.6 | critical | done |
 | T2.5 | Baselines: buy-and-hold, flat, 1,000 random-timing, Sharpe percentile | AC2.7 | critical | done |
-| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done |
+| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done | Q2 B (owner, 5 Dec): bootstrap in 24-hour blocks of the hourly forward returns |
 | T2.7 | Parameter selection on val Sharpe only (cannot read test) | AC2.9 | critical | done |
 | T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | done |
 | T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | done | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |

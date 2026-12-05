@@ -45,7 +45,7 @@ def non_overlapping(positions: list[int], h: int) -> list[int]:
 
 
 def block_bootstrap_pvalue(x: np.ndarray, block: int, n_resamples: int, seed: int) -> float:
-    """Test for a zero mean using centered circular block-bootstrap samples."""
+    """Test for a zero mean with the earlier 24-event block bootstrap, kept for comparison."""
     x = np.asarray(x, dtype=float)
     n = len(x)
     if not n:
@@ -66,13 +66,54 @@ def block_bootstrap_pvalue(x: np.ndarray, block: int, n_resamples: int, seed: in
     return (1 + extreme) / (n_resamples + 1)
 
 
+def _hourly_block_resample(series: np.ndarray, block: int, rng: np.random.Generator) -> np.ndarray:
+    """Resample an hourly series in contiguous circular blocks."""
+    length = len(series)
+    if not length:
+        return series.copy()
+
+    block = min(block, length)
+    starts = rng.integers(length, size=(length + block - 1) // block)
+    indices = ((starts[:, None] + np.arange(block)) % length).ravel()[:length]
+    return series[indices]
+
+
+def hourly_block_bootstrap_pvalue(
+    series: np.ndarray, positions: list[int] | np.ndarray, block: int, n_resamples: int, seed: int
+) -> float:
+    """Test event excess returns at fixed positions in resampled hourly returns."""
+    if not len(series) or not len(positions):
+        return float("nan")
+    # Means over different numbers of identical floats can round differently.
+    if np.all(series == series[0]):
+        return 1.0
+
+    uncond = series.mean()
+    observed = series[positions].mean() - uncond
+    rng = np.random.default_rng(seed)
+    extreme = 0
+    for _ in range(n_resamples):
+        pseudo = _hourly_block_resample(series, block, rng)
+        stat = pseudo[positions].mean() - pseudo.mean()
+        if abs(stat) >= abs(observed):
+            extreme += 1
+    return (1 + extreme) / (n_resamples + 1)
+
+
 def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> list[dict]:
-    """Summarize in-split forward returns and test excess returns at each horizon."""
+    """Summarize in-split forward returns and test excess returns at each horizon.
+
+    The bootstrap null holds event positions fixed and resamples the split's valid
+    hourly forward returns in circular blocks.
+    """
     guard.check_split(split)
     validate_bars(df)
     if not signal.index.equals(df.index):
         raise ValueError("signal index must match df.index")
     settings = cfg["event_study"]
+    bootstrap = settings["bootstrap"]
+    if bootstrap.get("unit", "hours") != "hours":
+        raise ValueError("event_study.bootstrap.unit must be 'hours'")
     in_split = df["split"].eq(split)
     candidates = onsets(signal).to_numpy() & in_split.to_numpy()
     rows = []
@@ -82,11 +123,12 @@ def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> l
         in_split_window = in_split.rolling(window_size).sum().shift(-h).eq(window_size)
         forward = forward_log_returns(df["close"], h).where(in_split_window).to_numpy()
         valid = ~np.isnan(forward)
+        series = forward[valid]
         event_positions = non_overlapping(np.flatnonzero(candidates & valid).tolist(), h)
         event_returns = forward[event_positions]
         n = len(event_positions)
         nan = float("nan")
-        uncond_mean = float(forward[valid].mean()) if valid.any() else nan
+        uncond_mean = float(series.mean()) if series.size else nan
         excess = event_returns - uncond_mean
         too_few = bool(n < settings["min_events"])
 
@@ -94,7 +136,14 @@ def event_study(df: pd.DataFrame, signal: pd.Series, split: str, cfg: dict) -> l
         if n and not too_few:
             fit = sm.OLS(excess, np.ones(n)).fit(cov_type="HAC", cov_kwds={"maxlags": h}, use_t=True)
             nw_pvalue = float(fit.pvalues[0])
-            boot_pvalue = block_bootstrap_pvalue(excess, **settings["bootstrap"])
+            compact_positions = np.cumsum(valid)[event_positions] - 1
+            boot_pvalue = hourly_block_bootstrap_pvalue(
+                series,
+                compact_positions,
+                block=bootstrap["block"],
+                n_resamples=bootstrap["n_resamples"],
+                seed=bootstrap["seed"],
+            )
 
         rows.append(
             {

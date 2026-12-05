@@ -315,3 +315,10 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Retrieval is the same at k = 4 and 6 (Hit@4 19/19, MRR 0.965); k = 2 gives 18/19.
   - With τ on: 1 false refusal, 5/7 correct refusals. With τ off: 0 and 0/7. None of the dev unanswerables is an out-of-scope type, so only τ refuses them.
   - Generation acceptance: 0.5B 9/20, 1.5B 9/20, 3B 16/20 (extra row; the Space model).
+
+## 2026-12-05 — Event-study bootstrap in 24-hour blocks (owner, Q2 option B)
+- **Owner:** Atul, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
+- **Decision:** `events.hourly_block_bootstrap_pvalue`. For each horizon h and split, the null holds the real event positions fixed (same n, same spacing) and resamples the split's valid hourly h-hour forward returns in circular 24-hour blocks. That gives 2,000 resamples with seed 42. The statistic is the event mean minus the series mean, two-sided, p = (1 + #extreme)/(R + 1). Config: `event_study.bootstrap.unit: hours`; any other unit raises. The 24-event function stays in `events.py` for comparison, unused by `event_study`.
+- **No look-ahead:** the null uses only the same in-split forward-return series that the observed mean and unconditional mean already use.
+- **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
+- **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).
