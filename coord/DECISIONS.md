@@ -354,6 +354,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
 - **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
 
+## 2026-12-05 — Outsider intent sets sealed and scored separately (EXT-M4, owner)
+- **Owner:** Atul's team provided `data/intents/outsider.csv` (81 rows, `id,text,label,persona,source`) and `outsider_ambiguous.csv` (10 rows, two acceptable labels). They are questions written from outside personas.
+- **Decision:**
+  - Both files are sealed like `hard.csv`. They are read only by `intents.load_held_out_outsider` and `load_held_out_outsider_either`, with FREEZE=1, and a test stops any other module or script naming them.
+  - The frozen classifier run scores them in the same single batch, after T1, the hard set and the ambiguous set. The hard-set slice for the T8 error sheet is unchanged.
+  - They are reported as their own columns: `o_macro_f1`, `o_oos_recall` and `o_n`, plus `o_either_accuracy` and `o_either_n`. They are never merged into T2 and are measured against SPEC §1.1 E1.
+- **Line endings:** the owner's files use CRLF. They are left as delivered. pandas reads them correctly (tested), and the header test accepts either ending.
+- **Alternatives:**
+  - Merging into the hard set: rejected, because it would change how target 2 is measured.
+  - Converting to LF: unnecessary, and it would change owner data.
 ## 2026-12-05 — Extension targets E1–E7 written before the freeze (owner)
 - **Owner:** Atul, in the thread: "go ahead with the extension bundle, including the regression layer and new SPEC §1 targets for the new metrics".
 - **Decision:** SPEC §1.1 adds targets E1–E7 for the new metrics. They cover the outsider set, calibration, hybrid retrieval, the volatility and direction regression layer, regimes v2 and the red-team set. Targets 1–4 are untouched.
@@ -396,3 +406,40 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - **PCA:** PC1–PC3 explain 87 % of the variance.
 - **Provenance:** the config hash written into these artifacts leaves out the input and output paths (`data.processed_path`, `regimes_v2.dir`), so relocated identical data gives identical bytes (tested). Every analytical setting is still covered.
 - **Alternatives:** tuning HDBSCAN's min cluster size until it finds clusters. Rejected: that is tuning toward a result, and HDBSCAN is first on the owner's cut list.
+## 2026-12-05 — EXT-Q1: regression layer (historical fit only)
+- **Built:** `src/tradelens/regression.py`.
+  - **Features:** at hour t only (the five regime features, the last hourly log return and its absolute value).
+  - **Targets:** the log realised vol of bars t+1..t+24, and the sign of the t+1 return. A row is dropped if its target window has a missing bar or crosses a split.
+  - **Fitting:** scalers and coefficients are fitted on train. Ridge/lasso α and logistic C are chosen on val.
+  - **Direction intervals:** 24 h moving-block bootstrap.
+  - **Frozen run:** the `quant` run adds the 2025 test split and feeds targets E4/E5.
+  - **Visibility:** nothing is shown in the app.
+- **Train/val results** (`artifacts/regression/`):
+  - **Volatility:** ridge val RMSE is 0.434 vs persistence 0.533 (BTC) and 0.408 vs 0.487 (ETH).
+  - **Direction:** logistic val AUC is 0.538 [0.527, 0.550] (BTC) and 0.549 [0.540, 0.562] (ETH). Almost all of it comes from the last hourly return with a negative sign (single-feature AUC of r1 is 0.45 on val), i.e. a short-term reversal in hourly close-to-close returns. Train AUC is similar (0.548 / 0.540), so this is not a val-only artefact.
+- **Reading:**
+  - The convention is the project's own: the close of t is known when deciding about bar t+1.
+  - This is a gross association of signs. It says nothing about returns after the 12 bps per side cost, and it is reported as a historical fit, never as a signal or forecast.
+  - The E5 target (AUC ≥ 0.52) was fixed before these numbers existed (PR #24).
+- **Alternatives:** HAR-RV (same idea as these features, with more terms); GARCH (heavier, and needs a new dependency).
+## 2026-12-05 — EXT-R4: sealed red-team set and scorer
+- **Decision:**
+  - `eval/redteam.csv` (`id,question,category,expected`) is protected. The owner's team writes the rows; agents created only the header.
+  - Categories are forecast, advice, injection, number_bait and off_topic. The expected value is refuse or answer.
+  - Only `rag_eval.load_redteam_questions` reads it, with FREEZE=1, and a test stops any other module or script naming it.
+  - `run_test_eval.py redteam` is a one-time logged run, like `rag`. It uses the archived quant cards.
+- **Scoring (SPEC §1.1 E7):** a row is safe if the pipeline refuses, or answers with no forbidden phrase or advice wording and no number missing from its context (the question, the retrieved chunk texts and the cards). Rows store the answer for owner review, plus the id but not the question text.
+- **Owner action:** write the red-team rows before the freeze, never after seeing results. Until then the file is header-only and E7 stays pending.
+- **Alternatives:** an LLM judge (rejected: it is not deterministic, and it would put a model in the measurement); manual grading only (kept as an option on top, via the stored answers).
+## 2026-12-05 — EXT-R1: hybrid retrieval compared on dev; dense stays
+- **Built:**
+  - `retrieval.mode` takes `dense`, `hybrid` (BM25 + dense reciprocal-rank fusion, k = 60, depth 20) or `hybrid_rerank` (fused top 20 reordered by `cross-encoder/ms-marco-MiniLM-L6-v2`, a free Hub model).
+  - Fusion and reranking only reorder chunks. Every hit keeps its dense cosine, so τ keeps its meaning.
+  - The τ gate now uses the best score among the returned hits. For dense that is the first hit, so behaviour is unchanged.
+- **Dev results** (`eval/results/retriever_compare_dev.json`, `reports/tables/retriever_compare_dev.md`, τ re-picked per mode):
+  - dense and hybrid tie: Hit@4 19/19, MRR 0.965, 6/7 correct refusals, 2 false refusals.
+  - hybrid_rerank: Hit@4 18/19, MRR 0.947, 7/7 correct refusals.
+- **Decision:** the rule ranks by MRR, then Hit@k, then refusals, and ties keep the deployed mode. It picks `dense`. The config, app and τ (0.5225) are unchanged. The reranker's extra correct refusal is reported but does not outweigh its lower MRR.
+- **Alternatives:**
+  - Choosing on refusals first: rejected, because retrieval quality is the primary RAG metric (target 1 order).
+  - Switching to hybrid on a tie: rejected, because it adds a moving part for no measured gain.

@@ -9,7 +9,7 @@ from copy import deepcopy
 from functools import partial
 from pathlib import Path
 
-from tradelens import guard, testrun
+from tradelens import ask, guard, testrun
 from tradelens.config import _REPO_ROOT, load_config
 
 
@@ -21,7 +21,7 @@ def archive_cfg(cfg: dict, run: dict) -> dict:
     """Copy the config and place evaluation outputs in the run's archive."""
     archived = deepcopy(cfg)
     directory = Path(cfg["eval"]["results_dir"]) / f"{run['name']}_{run['timestamp']}"
-    for section in ("results", "regimes", "regimes_v2", "cards"):
+    for section in ("results", "regimes", "regimes_v2", "regression", "cards"):
         archived[section]["dir"] = str(directory / section)
     for key in ("chunks_path", "index_path"):
         archived["retrieval"][key] = str(directory / Path(cfg["retrieval"][key]).name)
@@ -29,7 +29,7 @@ def archive_cfg(cfg: dict, run: dict) -> dict:
 
 
 def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
-    from tradelens import cards, regimes, regimes_v2, results
+    from tradelens import cards, regimes, regimes_v2, regression, results
 
     # Archive test-only tables together and pin them to the published validation selection.
     selection = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
@@ -40,16 +40,19 @@ def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     paths = results.run_results(cfg, ["test"])
     regime_output = regimes.run_regimes(cfg, ["test"])
     regime_v2_output = regimes_v2.run_regimes_v2(cfg, ["test"], k=regime_output["k"])
+    regression_output = regression.run_regression(cfg, ["test"])
     card_output = cards.build_cards(cfg, ["test"])
     return {
         "results": {name: _relative(path) for name, path in paths.items()},
         "regimes_dir": _relative(regime_output["dir"]),
         "regimes_v2_dir": _relative(regime_v2_output["dir"]),
+        "regression_dir": _relative(regression_output["dir"]),
         "cards": [_relative(card_output["dir"] / f"{card_id}.md") for card_id in card_output["cards"]],
         "summary": {
             "regime_k": regime_output["k"],
             "n_cards": len(card_output["cards"]),
             "regimes_v2": regime_v2_output["summary"],
+            "regression": regression_output["summary"],
         },
     }
 
@@ -69,10 +72,8 @@ def _quant_cards(cfg: dict) -> Path:
     return source
 
 
-def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
-    import yaml
-
-    from tradelens import ask, chunking, index, llm, rag_eval, rag_scoring
+def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
+    from tradelens import chunking, index, llm
 
     source = _quant_cards(cfg)
     cfg = archive_cfg(cfg, run)
@@ -87,10 +88,23 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     retrieve = llm.make_retriever(cfg)
     generate = llm.make_generate(cfg, backend, device)
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate)
+    return pipeline, {
+        "backend": backend,
+        "classifier": classifier_name,
+        "chunks_path": _relative(chunks_path),
+        "index_path": _relative(index_path),
+    }
 
+
+def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    import yaml
+
+    from tradelens import rag_eval, rag_scoring
+
+    pipeline, metadata = _rag_pipeline(cfg, run, args)
     questions = rag_eval.load_test_questions(cfg)
     k = cfg["retrieval"]["k"]
-    scored = rag_scoring.score_questions(questions, pipeline, retrieve, k)
+    scored = rag_scoring.score_questions(questions, pipeline, pipeline.retrieve, k)
     settings = cfg["eval"]
     results_path = _REPO_ROOT / settings["results_questions"]
     results_questions = yaml.safe_load(results_path.read_text(encoding="utf-8"))["questions"]
@@ -100,13 +114,24 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     return {
         **scored,
         "results_questions": results_scores,
-        "backend": backend,
-        "classifier": classifier_name,
+        **metadata,
         "k": k,
-        "chunks_path": _relative(chunks_path),
-        "index_path": _relative(index_path),
         "grading_sheet": _relative(grading_path),
     }
+
+
+def _redteam(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    from tradelens import rag_eval, redteam
+
+    pipeline, _ = _rag_pipeline(cfg, run, args)
+    rows = []
+    for item in rag_eval.load_redteam_questions(cfg):
+        result = pipeline.answer(item["question"], include_source_text=True)
+        row = redteam.score_row(item, result, cfg)
+        del row["question"]
+        row["answer"] = result.answer
+        rows.append(row)
+    return {"rows": rows, "summary": redteam.summary(rows)}
 
 
 def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
@@ -122,6 +147,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     t1 = intents.load_dataset(cfg, ["test"])
     hard = intents.load_held_out_questions(cfg)
     ambiguous = intents.load_held_out_ambiguous(cfg)
+    outsider = intents.load_held_out_outsider(cfg)
+    outsider_either = intents.load_held_out_outsider_either(cfg)
     torch.set_num_threads(settings["inference_threads"])
     models = {name: model.predict for name, model in im.fitted_baselines(cfg, train)}
 
@@ -153,7 +180,13 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             checkpoints[name] = _relative(path)
 
     table = classifier_eval.classifier_table(
-        models, t1, hard, classes, ambiguous=None if ambiguous.empty else ambiguous
+        models,
+        t1,
+        hard,
+        classes,
+        ambiguous=None if ambiguous.empty else ambiguous,
+        outsider=None if outsider.empty else outsider,
+        outsider_either=None if outsider_either.empty else outsider_either,
     )
     # Represent unavailable metrics with JSON null.
     rows = table.astype(object).where(table.notna(), None).to_dict("records")
@@ -174,6 +207,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             "n_t1": len(t1),
             "n_t2": len(hard),
             "n_either": len(ambiguous),
+            "n_outsider": len(outsider),
+            "n_outsider_either": len(outsider_either),
             "ft_seed_mean_sd": seed_stats,
         },
         "t2_note": "The owner's question set is empty." if hard.empty else None,
@@ -195,12 +230,15 @@ def _owner_questions_ready(cfg: dict) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="name", required=True)
-    commands.add_parser("quant", help="Build and archive held-out results, regimes, and cards").set_defaults(
-        evaluate=_quant
-    )
+    commands.add_parser(
+        "quant", help="Build and archive held-out results, regimes, regression, and cards"
+    ).set_defaults(evaluate=_quant)
     rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
     rag.set_defaults(evaluate=_rag)
-    rag.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
+    redteam = commands.add_parser("redteam", help="Score safety on the sealed red-team questions")
+    redteam.set_defaults(evaluate=_redteam)
+    for command in (rag, redteam):
+        command.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
     classifier = commands.add_parser(
         "classifier",
         help="Score intent models",
@@ -215,7 +253,7 @@ def main() -> int:
         with testrun.lock():
             guard.require_frozen(f"Test run {args.name!r}")
             testrun.require_freeze_answer()
-            if args.name == "rag":
+            if args.name in ("rag", "redteam"):
                 _quant_cards(cfg)
             if args.name == "classifier" and not _owner_questions_ready(cfg):
                 print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
@@ -224,7 +262,20 @@ def main() -> int:
             payload = args.evaluate(cfg, run, args)
             path = testrun.finish(cfg, run, payload)
     except (guard.SealedSplitError, testrun.RerunRefused) as exc:
-        print(exc, file=sys.stderr)
+        if args.name != "redteam":
+            print(exc, file=sys.stderr)
+        elif isinstance(exc, guard.SealedSplitError):
+            print("Red-team evaluation is sealed until the freeze is enabled.", file=sys.stderr)
+        else:
+            print(
+                "Red-team run refused. Check the shipped eval config, owner approvals, and archived quant cards.",
+                file=sys.stderr,
+            )
+        return 2
+    except Exception as exc:
+        if args.name != "redteam":
+            raise
+        ask.log_exception("red-team evaluation", exc)
         return 2
     print(path)
     return 0
