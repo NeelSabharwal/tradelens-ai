@@ -341,3 +341,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Owner:** Atul, in the thread: "go ahead with Q6 and Q7 as recommended".
 - **Q6:** every TL-RESULTS pattern card adds a "Cost sensitivity (selected params)" line per symbol. It gives Sharpe and cumulative return at each cost level in the backtest table (0/5/10/12/20 bps per side). The P1 card adds a "Full parameter grid" section at the card cost (12 bps), so R1 (the 24/168 trend) and R5 (20 bps sensitivity) can be answered from the cards. All numbers come from the tables, as before. Train/val cards, chunks and index are rebuilt now; the test cards get the same lines only at the one-time test run after the freeze.
 - **Q7:** AC8.5 ablations use the 26 dev questions. Using the held-out test questions would mean several test runs (AC8.1). Recorded as a note under AC8.5; the AC itself is unchanged.
+
+## 2026-12-05 — Unanswerable example kept; the quota-fallback leak goes to the owner (Q9)
+- **Context:** the coordinator asked for the built-in funding-rate example to be replaced, because it wasn't refused on the live Space.
+- **Finding:** it is refused on the GPU path. The miss happens only in the quota fallback, where none of the 7 dev unanswerables is refused (keyword scores all ≥ 0.5).
+- **Decision:** no example change; a swap would hide the behaviour, not fix it. Owner question Q9 recommends real retrieval and the fine-tuned classifier on CPU in the fallback. τ, the classifier and `keyword_min_fraction` are unchanged.
