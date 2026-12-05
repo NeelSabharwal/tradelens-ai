@@ -114,8 +114,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     classes = cfg["intents"]["classes"]
     train = intents.load_dataset(cfg, ["train"])
     t1 = intents.load_dataset(cfg, ["test"])
-    questions = intents.load_held_out_questions(cfg)
-    hard = None if questions.empty else questions
+    hard = intents.load_held_out_questions(cfg)
+    ambiguous = intents.load_held_out_ambiguous(cfg)
     torch.set_num_threads(settings["inference_threads"])
     models = {name: model.predict for name, model in im.fitted_baselines(cfg, train)}
 
@@ -135,7 +135,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     def predict_checkpoint(path, first, texts):
         labels, _ = im.IntentClassifier.load(path).predict_batch(texts)
         if first:
-            first_predictions.extend(labels[len(t1) :])
+            first_predictions.extend(labels[len(t1) : len(t1) + len(hard)])
         return labels
 
     for seed in settings["seeds"]:
@@ -146,14 +146,16 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             models[name] = partial(predict_checkpoint, path, not checkpoints)
             checkpoints[name] = _relative(path)
 
-    table = classifier_eval.classifier_table(models, t1, hard, classes)
+    table = classifier_eval.classifier_table(
+        models, t1, hard, classes, ambiguous=None if ambiguous.empty else ambiguous
+    )
     # Represent unavailable metrics with JSON null.
     rows = table.astype(object).where(table.notna(), None).to_dict("records")
     ft_rows = [row for row in rows if row["model"] in checkpoints]
     score_columns = ["t1_accuracy", "t1_macro_f1", "t2_macro_f1", "t3_oos_recall"]
     seed_stats = {key: im.mean_sd(ft_rows, key) for key in score_columns if ft_rows and ft_rows[0][key] is not None}
     error_path = None
-    if hard is not None and ft_rows:
+    if not hard.empty and ft_rows:
         path = _REPO_ROOT / cfg["eval"]["grades_dir"] / "classifier_errors.csv"
         classifier_eval.write_error_sheet(hard, first_predictions, path)
         error_path = _relative(path)
@@ -162,8 +164,13 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     latency = json.loads(latency_path.read_text(encoding="utf-8")) if latency_path.is_file() else None
     return {
         "table": rows,
-        "summary": {"n_t1": len(t1), "n_t2": 0 if hard is None else len(hard), "ft_seed_mean_sd": seed_stats},
-        "t2_note": "The owner's question set is empty." if hard is None else None,
+        "summary": {
+            "n_t1": len(t1),
+            "n_t2": len(hard),
+            "n_either": len(ambiguous),
+            "ft_seed_mean_sd": seed_stats,
+        },
+        "t2_note": "The owner's question set is empty." if hard.empty else None,
         "checkpoints": checkpoints,
         "prompts_skipped": args.skip_prompt,
         "latency": latency,

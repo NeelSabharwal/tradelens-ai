@@ -131,6 +131,8 @@ intents:
   dataset_meta: data/intents/dataset.json
   hard: data/intents/hard.csv                # PROTECTED: owner writes it; read only with FREEZE=1 (AC4.4)
   hard_columns: [id, text, label]
+  hard_ambiguous: data/intents/hard_ambiguous.csv   # PROTECTED like `hard`: owner-approved 5 Dec 2026, two acceptable labels per row, FREEZE=1 only
+  hard_ambiguous_columns: [id, text, label_a, label_b]
   variants_per_seed: 7
   dedup_cosine: 0.95
   split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
