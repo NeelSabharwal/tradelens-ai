@@ -4,6 +4,8 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Answered
+
 ## Q9 — The quota fallback doesn't refuse unanswerable questions (blocks: none; the app works)
 **Context:** on the live Space, the built-in example "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" showed passages instead of a refusal. The Space log shows `ZeroGPUQuotaExceeded`, so the answer came from the quota fallback. That fallback uses keyword rules for the classifier and keyword overlap for retrieval, refusing below `keyword_min_fraction` 0.5 (Q5 A). With the GPU working, the same question is refused: MiniLM best score 0.387 < τ 0.5225.
 
@@ -18,7 +20,7 @@ Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions 
 - C. Swap the example for one that the fallback happens to refuse. No dev unanswerable qualifies, so this means inventing one tuned to the keyword scorer. Not recommended: it would hide the behaviour, not fix it.
 
 **Recommendation:** A.
-**Answer:**
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q9 option A"). Applied: `app/app.py` builds the fine-tuned classifier and MiniLM retrieval on CPU at the first GPU failure (lazy, cached) and answers extractively with the configured τ; the keyword pipeline stays as the last resort. With real models, the dev refusals match the main pipeline question by question.
 
 ## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
 **Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
@@ -35,8 +37,6 @@ Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions 
 - B. Also run the ablations on the test questions once, after the freeze. This counts as extra test runs and needs re-run approvals.
 **Recommendation:** A.
 **Answer:**
-
-## Answered
 
 ## Q8 — The hard-set files use CRLF line endings, so two header tests fail (blocks: PR for feat/hard-set going green)
 **Context:** `data/intents/hard.csv` and `data/intents/hard_ambiguous.csv` were committed with Windows (CRLF) line endings. The AC4.4 test `test_hard_file_is_header_only` and the new `test_ambiguous_file_header_matches_config` read only the header bytes and expect `id,text,label\n` / `id,text,label_a,label_b\n`, so they fail. Loading is unaffected (pandas reads CRLF). Both files are protected and the existing test can't be changed without you, so I've left both alone. CI on that branch stays red until you choose.

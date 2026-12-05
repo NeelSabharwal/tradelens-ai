@@ -341,3 +341,10 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Context:** the coordinator asked for the built-in funding-rate example to be replaced, because it wasn't refused on the live Space.
 - **Finding:** it is refused on the GPU path. The miss happens only in the quota fallback, where none of the 7 dev unanswerables is refused (keyword scores all ≥ 0.5).
 - **Decision:** no example change; a swap would hide the behaviour, not fix it. Owner question Q9 recommends real retrieval and the fine-tuned classifier on CPU in the fallback. τ, the classifier and `keyword_min_fraction` are unchanged.
+
+## 2026-12-05 — Q9 option A: real classifier and retrieval on CPU in the GPU fallback (owner)
+- **Owner:** Atul, in the thread: "go ahead with Q9 option A".
+- **Decision:** when the ZeroGPU call fails (quota or error), `app/app.py` answers with a CPU pipeline: the fine-tuned classifier plus MiniLM dense retrieval with the configured τ, no generation, and the existing quota/unavailable header. It is built lazily on the first fallback and cached, so the main process starts as before. If it can't be built, raises, or reports `retrieval_unavailable`, the keyword pipeline (Q5 A) is the last resort. Failures are logged as type and location only.
+- **Evidence (dev set only, real models):** the fallback refuses exactly the dev questions the main τ pipeline refuses (`tests/test_app_cpu_fallback.py`, slow test). That includes the funding-rate example, which the keyword fallback let through.
+- **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
+- **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
