@@ -4,6 +4,22 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q9 — The quota fallback doesn't refuse unanswerable questions (blocks: none; the app works)
+**Context:** on the live Space, the built-in example "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" showed passages instead of a refusal. The Space log shows `ZeroGPUQuotaExceeded`, so the answer came from the quota fallback. That fallback uses keyword rules for the classifier and keyword overlap for retrieval, refusing below `keyword_min_fraction` 0.5 (Q5 A). With the GPU working, the same question is refused: MiniLM best score 0.387 < τ 0.5225.
+
+Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions (`eval/rag_dev.yaml`):
+- **GPU path (τ):** 5 are refused, including the funding-rate question.
+- **Keyword fallback:** all 7 score ≥ 0.5, so none is refused (VPIN 0.5, Binance founder 0.5, bid-ask spread 0.5, funding rate 0.625, ETH drawdown 0.667).
+- No dev unanswerable is refused in the fallback, so a different example would leak the same way whenever a visitor's quota runs out.
+
+**Options:**
+- A. In the fallback, run the real retrieval on CPU (MiniLM, about 0.1 s per question) and the fine-tuned classifier on CPU, so τ and layer-1 refusal apply exactly as on the GPU. Only generation needs the GPU. It touches the refusal path (AC6.1, AC6.2, AC6.5), so it needs your OK and new tests.
+- B. Keep the fallback as it is (Q5 A, which already says it may show loosely related passages), and rely on the About tab's note.
+- C. Swap the example for one that the fallback happens to refuse. No dev unanswerable qualifies, so this means inventing one tuned to the keyword scorer. Not recommended: it would hide the behaviour, not fix it.
+
+**Recommendation:** A.
+**Answer:**
+
 ## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
 **Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
 **Options:**

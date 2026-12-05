@@ -336,3 +336,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 ## 2026-12-05 — Report writing is out of Claude's scope (owner)
 - **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
 - **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
+
+## 2026-12-05 — Unanswerable example kept; the quota-fallback leak goes to the owner (Q9)
+- **Context:** the coordinator asked for the built-in funding-rate example to be replaced, because it wasn't refused on the live Space.
+- **Finding:** it is refused on the GPU path. The miss happens only in the quota fallback, where none of the 7 dev unanswerables is refused (keyword scores all ≥ 0.5).
+- **Decision:** no example change; a swap would hide the behaviour, not fix it. Owner question Q9 recommends real retrieval and the fine-tuned classifier on CPU in the fallback. τ, the classifier and `keyword_min_fraction` are unchanged.
