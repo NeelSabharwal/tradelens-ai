@@ -108,17 +108,42 @@ def make_generate(cfg: dict, backend: str, device: str, *, preload: bool = False
 
 
 def make_retriever(cfg: dict, device: str = "cpu") -> Callable[[str, int], list[dict]]:
-    """Load verified dense retrieval artifacts and expose ranked chunk records."""
+    """Load verified retrieval artifacts and expose ranked chunk records."""
     import pandas as pd
     from sentence_transformers import SentenceTransformer
 
     from tradelens import index
 
     settings = cfg["retrieval"]
+    mode = settings.get("mode", "dense")
+    if mode not in {"dense", "hybrid", "hybrid_rerank"}:
+        raise ValueError(f"Unknown retrieval mode: {mode!r}")
+
     chunks = pd.read_parquet(_REPO_ROOT / settings["chunks_path"])
     faiss_index = index.load(_REPO_ROOT / settings["index_path"], index.chunks_digest(chunks))
     embedder = SentenceTransformer(cfg["models"]["embedding"], device=device)
-    retriever = index.Retriever(chunks, faiss_index, embedder)
+    search = index.Retriever(chunks, faiss_index, embedder).search
+    if mode in {"hybrid", "hybrid_rerank"}:
+        from tradelens import hybrid
+
+        chunk_rows = {chunk_id: row for row, chunk_id in enumerate(chunks["chunk_id"])}
+
+        def dense_score(question, chunk_ids):
+            vector = index._encode(embedder, [question])[0]
+            return [float(vector @ faiss_index.reconstruct(chunk_rows[chunk_id])) for chunk_id in chunk_ids]
+
+        rerank = rerank_depth = None
+        if mode == "hybrid_rerank":
+            from sentence_transformers import CrossEncoder
+
+            model = CrossEncoder(settings["reranker"]["model"], device=device)
+            rerank_depth = settings["reranker"]["depth"]
+
+            def rerank(question, texts):
+                return model.predict([(question, text) for text in texts])
+
+        search = hybrid.HybridRetriever(chunks, search, dense_score, settings["hybrid"], rerank, rerank_depth).search
+
     rows = {row["chunk_id"]: row for row in chunks.to_dict("records")}
     doc_counts = Counter(chunks["doc_id"])
 
@@ -129,7 +154,7 @@ def make_retriever(cfg: dict, device: str = "cpu") -> Callable[[str, int], list[
         n_sealed_rows = sum(doc_counts[doc_id] for doc_id in sealed)
         return [
             dict(rows[chunk_id], score=score)
-            for chunk_id, doc_id, score in retriever.search(text, k + n_sealed_rows)
+            for chunk_id, doc_id, score in search(text, k + n_sealed_rows)
             if doc_id not in sealed
         ][:k]
 
