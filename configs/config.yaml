@@ -133,6 +133,10 @@ intents:
   hard_columns: [id, text, label]
   hard_ambiguous: data/intents/hard_ambiguous.csv   # PROTECTED like `hard`: owner-approved 5 Dec 2026, two acceptable labels per row, FREEZE=1 only
   hard_ambiguous_columns: [id, text, label_a, label_b]
+  outsider: data/intents/outsider.csv      # PROTECTED like `hard`: owner-provided 5 Dec 2026 (EXT-M4), questions from outside personas, FREEZE=1 only
+  outsider_columns: [id, text, label, persona, source]
+  outsider_ambiguous: data/intents/outsider_ambiguous.csv   # PROTECTED: two acceptable labels per row, FREEZE=1 only
+  outsider_ambiguous_columns: [id, text, label_a, label_b, persona, source]
   variants_per_seed: 7
   dedup_cosine: 0.95
   split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}

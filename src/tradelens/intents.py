@@ -219,6 +219,20 @@ def load_held_out_ambiguous(cfg: dict) -> pd.DataFrame:
     return pd.read_csv(_REPO_ROOT / path, dtype=str, keep_default_na=False)
 
 
+def load_held_out_outsider(cfg: dict) -> pd.DataFrame:
+    """Load the single-label outsider questions after the freeze."""
+    path = cfg["intents"]["outsider"]
+    guard.require_frozen(path)
+    return pd.read_csv(_REPO_ROOT / path, dtype=str, keep_default_na=False)
+
+
+def load_held_out_outsider_either(cfg: dict) -> pd.DataFrame:
+    """Load the outsider questions with two acceptable labels after the freeze."""
+    path = cfg["intents"]["outsider_ambiguous"]
+    guard.require_frozen(path)
+    return pd.read_csv(_REPO_ROOT / path, dtype=str, keep_default_na=False)
+
+
 def hard_overlap(data_df: pd.DataFrame, hard_df: pd.DataFrame, embedder, threshold: float) -> pd.DataFrame:
     """Report each normalized exact match or above-threshold cosine match."""
     if data_df.empty or hard_df.empty:

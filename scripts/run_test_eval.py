@@ -116,6 +116,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     t1 = intents.load_dataset(cfg, ["test"])
     hard = intents.load_held_out_questions(cfg)
     ambiguous = intents.load_held_out_ambiguous(cfg)
+    outsider = intents.load_held_out_outsider(cfg)
+    outsider_either = intents.load_held_out_outsider_either(cfg)
     torch.set_num_threads(settings["inference_threads"])
     models = {name: model.predict for name, model in im.fitted_baselines(cfg, train)}
 
@@ -147,7 +149,13 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             checkpoints[name] = _relative(path)
 
     table = classifier_eval.classifier_table(
-        models, t1, hard, classes, ambiguous=None if ambiguous.empty else ambiguous
+        models,
+        t1,
+        hard,
+        classes,
+        ambiguous=None if ambiguous.empty else ambiguous,
+        outsider=None if outsider.empty else outsider,
+        outsider_either=None if outsider_either.empty else outsider_either,
     )
     # Represent unavailable metrics with JSON null.
     rows = table.astype(object).where(table.notna(), None).to_dict("records")
@@ -168,6 +176,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             "n_t1": len(t1),
             "n_t2": len(hard),
             "n_either": len(ambiguous),
+            "n_outsider": len(outsider),
+            "n_outsider_either": len(outsider_either),
             "ft_seed_mean_sd": seed_stats,
         },
         "t2_note": "The owner's question set is empty." if hard.empty else None,
