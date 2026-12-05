@@ -373,3 +373,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:**
   - No targets for the extensions: rejected, because the owner asked for them.
   - Relative-only targets ("beats baseline"): used only where a natural baseline exists (E2, E4).
+
+## 2026-12-05 — EXT-R1: hybrid retrieval compared on dev; dense stays
+- **Built:**
+  - `retrieval.mode` takes `dense`, `hybrid` (BM25 + dense reciprocal-rank fusion, k = 60, depth 20) or `hybrid_rerank` (fused top 20 reordered by `cross-encoder/ms-marco-MiniLM-L6-v2`, a free Hub model).
+  - Fusion and reranking only reorder chunks. Every hit keeps its dense cosine, so τ keeps its meaning.
+  - The τ gate now uses the best score among the returned hits. For dense that is the first hit, so behaviour is unchanged.
+- **Dev results** (`eval/results/retriever_compare_dev.json`, `reports/tables/retriever_compare_dev.md`, τ re-picked per mode):
+  - dense and hybrid tie: Hit@4 19/19, MRR 0.965, 6/7 correct refusals, 2 false refusals.
+  - hybrid_rerank: Hit@4 18/19, MRR 0.947, 7/7 correct refusals.
+- **Decision:** the rule ranks by MRR, then Hit@k, then refusals, and ties keep the deployed mode. It picks `dense`. The config, app and τ (0.5225) are unchanged. The reranker's extra correct refusal is reported but does not outweigh its lower MRR.
+- **Alternatives:**
+  - Choosing on refusals first: rejected, because retrieval quality is the primary RAG metric (target 1 order).
+  - Switching to hybrid on a tie: rejected, because it adds a moving part for no measured gain.
