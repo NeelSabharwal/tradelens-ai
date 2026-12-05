@@ -92,6 +92,13 @@ def build(cfg: dict, out_dir: str | Path) -> list[Path]:
     grades_dir = _REPO_ROOT / settings["grades_dir"]
     run_log = _REPO_ROOT / settings["test_run_log"]
     written = _quant_tables(cfg, out_dir, results_dir, run_log)
+    if "regimes_v2" in cfg:
+        for name in ("methods", "scree"):
+            path = Path(cfg["regimes_v2"]["dir"]) / f"{name}.parquet"
+            if (_REPO_ROOT / path).is_file():
+                table = pd.read_parquet(_REPO_ROOT / path, engine="pyarrow")
+                written.extend(_write_table(out_dir, f"regimes_v2_{name}", table, f"Source {path}. Split train."))
+
     events_path = Path(cfg["results"]["dir"]) / "events.parquet"
     events = _split_table(events_path, ["train", "val"])
     written.extend(_write_table(out_dir, "events", events, f"Source {events_path}. Splits train, val."))
@@ -132,7 +139,7 @@ def build(cfg: dict, out_dir: str | Path) -> list[Path]:
             out_dir,
             "met_missed",
             pd.DataFrame(target_rows),
-            "Sources coord/SPEC.md §1, RAG and classifier result JSON, "
+            "Sources coord/SPEC.md §1, evaluation result JSON, "
             f"{run_log.name}, and rag_grading_<timestamp>.csv. Split held-out test.",
         )
     )

@@ -15,6 +15,10 @@ def _summary_value(key: str, payload: dict):
     return payload.get("summary", {}).get(key)
 
 
+def _regimes_v2_value(key: str, payload: dict) -> float | None:
+    return (_summary_value("regimes_v2", payload) or {}).get(key)
+
+
 def _citations(payload: dict) -> dict | None:
     valid = _summary_value("answers_with_valid_citations", payload)
     cited = _summary_value("answers_with_citations", payload)
@@ -94,6 +98,20 @@ _DEFINITIONS = [
         partial(_summary_value, "n_runs"),
         lambda v: v == 1,
     ),
+    (
+        "regimes_v2_stability",
+        "Mean bootstrap adjusted Rand index ≥ 0.70",
+        "quant",
+        partial(_regimes_v2_value, "ari_bootstrap"),
+        lambda v: v >= 0.70,
+    ),
+    (
+        "regimes_v2_test_silhouette",
+        "Silhouette ≥ 0.10 on the 2025 test split",
+        "quant",
+        partial(_regimes_v2_value, "silhouette"),
+        lambda v: v >= 0.10,
+    ),
 ]
 
 TARGETS = [
@@ -163,7 +181,8 @@ def met_missed(
                 payloads["grading"] = _grading_payload(result["payload"], sheet)
     if "quant" in payloads:
         entries = read_log(results_dir / "test_runs.jsonl") if ledger is None else ledger
-        payloads["quant"] = {"summary": {"n_runs": sum(entry["name"] == "quant" for entry in entries)}}
+        summary = payloads["quant"].setdefault("summary", {})
+        summary["n_runs"] = sum(entry["name"] == "quant" for entry in entries)
 
     rows = []
     for target in TARGETS:

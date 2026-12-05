@@ -373,3 +373,26 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:**
   - No targets for the extensions: rejected, because the owner asked for them.
   - Relative-only targets ("beats baseline"): used only where a natural baseline exists (E2, E4).
+
+## 2026-12-05 — EXT-Q2: regimes v2 (method comparison)
+- **Built:** `src/tradelens/regimes_v2.py`.
+  - It uses the M5 features and the train-fitted clip and scaler. At the K chosen by M5 (K = 2), it compares K-Means, a Gaussian mixture, Ward and HDBSCAN.
+  - Ward and HDBSCAN are fitted on a seeded 5,000-row train subsample, and every row goes to the nearest train-cluster centroid.
+  - Metrics: silhouette, Davies-Bouldin, and the mean ARI over 20 train refits.
+  - It also writes a PCA scree, and a PCA-vs-UMAP plot that is a plot only.
+  - Choice on train: the best silhouette among eligible methods (ARI ≥ 0.70, min share ≥ 0.05). Ties within 0.02 go to the earlier method, and K-Means is used if none is eligible.
+  - The frozen `quant` run adds the test split and feeds E6.
+- **Train results** (`artifacts/regimes_v2/`):
+
+  | Method | Silhouette | Davies-Bouldin | ARI | Eligible |
+  |---|---|---|---|---|
+  | K-Means | 0.242 | 1.45 | 0.97 | yes |
+  | GMM | 0.171 | 2.12 | 0.97 | yes |
+  | Ward | 0.250 | 1.28 | 0.60 | no (unstable) |
+  | HDBSCAN | — | — | — | no (it found no two clusters at min size 100) |
+
+  - **Chosen:** K-Means, so the M5 regimes stand.
+  - **Val:** K-Means silhouette 0.277.
+  - **PCA:** PC1–PC3 explain 87 % of the variance.
+- **Provenance:** the config hash written into these artifacts leaves out the input and output paths (`data.processed_path`, `regimes_v2.dir`), so relocated identical data gives identical bytes (tested). Every analytical setting is still covered.
+- **Alternatives:** tuning HDBSCAN's min cluster size until it finds clusters. Rejected: that is tuning toward a result, and HDBSCAN is first on the owner's cut list.
