@@ -172,6 +172,18 @@ class FrozenEncoderLR:
         return self.model.predict(self.feature_fn(list(texts)))
 
 
+def fitted_baselines(cfg, train):
+    """Fit the four non-prompt baselines on the supplied training rows."""
+    seed = cfg["intents"]["split"]["seed"]
+    for name, model in [
+        ("B0", MajorityBaseline()),
+        ("B1", KeywordBaseline(cfg)),
+        ("B2", TfidfLR(seed)),
+        ("B3", FrozenEncoderLR(distilbert_cls_features(cfg), seed)),
+    ]:
+        yield name, model.fit(train["text"], train["label"])
+
+
 def _tokenize(tokenizer, texts, max_length):
     return tokenizer(list(texts), padding=True, truncation=True, max_length=max_length, return_tensors="pt")
 
@@ -355,7 +367,7 @@ def write_checkpoint_meta(dir, meta):
     path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def check_checkpoint_meta(dir, cfg, dataset_sha256):
+def check_checkpoint_meta(dir, cfg, dataset_sha256, *, seed=CHECKPOINT_SEED):
     """Check that the checkpoint was trained with the current config, dataset, and saved seed."""
     path = Path(dir) / _CHECKPOINT_META_FILENAME
     try:
@@ -366,7 +378,7 @@ def check_checkpoint_meta(dir, cfg, dataset_sha256):
         raise ValueError(f"Invalid checkpoint metadata at {path}")
     if meta.get("dataset_sha256") != dataset_sha256:
         raise ValueError(f"Checkpoint dataset SHA-256 differs at {path}")
-    if meta != checkpoint_meta(cfg, dataset_sha256, CHECKPOINT_SEED) or type(meta.get("seed")) is not int:
+    if meta != checkpoint_meta(cfg, dataset_sha256, seed) or type(meta.get("seed")) is not int:
         raise ValueError(f"Checkpoint metadata differs from the expected config or seed at {path}")
 
 

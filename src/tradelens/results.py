@@ -134,10 +134,24 @@ def _publish(staged: Path, paths: dict[str, Path]) -> None:
 def run_results(cfg: dict, splits: Iterable[str] | None = None) -> dict[str, Path]:
     """Run the configured grid on authorized splits and write the results."""
     splits = guard.check_splits(splits or cfg["backtest"]["splits"])
+    output = _REPO_ROOT / cfg["results"]["dir"]
+    selection_path = output / "selection.json"
+    settings = cfg["backtest"]
+    fixed_selection = None
+    if splits == ["test"]:
+        fixed_selection = selection_path.read_bytes()
+        document = json.loads(fixed_selection)
+        if (
+            document.get("selection_split") != "val"
+            or settings["selection_split"] != "val"
+            or document.get("cost_bps") != settings["base_cost_bps"]
+            or not document.get("selected")
+        ):
+            raise ValueError("A test-only run requires an existing validation selection at the configured base cost")
+
     klines = guard.load_klines(cfg, splits)
     tables = _compute_tables(klines, splits, cfg)
 
-    settings = cfg["backtest"]
     selection_split = settings["selection_split"]
     selected = []
     if selection_split in splits:
@@ -156,9 +170,8 @@ def run_results(cfg: dict, splits: Iterable[str] | None = None) -> dict[str, Pat
     # The loader sorts authorized history by symbol and open time.
     data_csv = klines.to_csv(index=False, float_format="%.17g", lineterminator="\n")
     data_sha256 = hashlib.sha256(data_csv.encode("utf-8")).hexdigest()
-    output = _REPO_ROOT / cfg["results"]["dir"]
     paths = {name: output / f"{name}.parquet" for name in tables}
-    paths["selection"] = output / "selection.json"
+    paths["selection"] = selection_path
     paths["manifest"] = output / "manifest.json"
 
     output.mkdir(parents=True, exist_ok=True)
@@ -166,15 +179,19 @@ def run_results(cfg: dict, splits: Iterable[str] | None = None) -> dict[str, Pat
         staged = Path(temp_dir)
         for name, table in tables.items():
             _write_parquet(staged / paths[name].name, table, provenance)
-        _write_json(
-            staged / paths["selection"].name,
-            {
-                "provenance": provenance,
-                "selection_split": selection_split,
-                "cost_bps": settings["base_cost_bps"],
-                "selected": selected,
-            },
-        )
+        staged_selection = staged / selection_path.name
+        if fixed_selection is None:
+            _write_json(
+                staged_selection,
+                {
+                    "provenance": provenance,
+                    "selection_split": selection_split,
+                    "cost_bps": settings["base_cost_bps"],
+                    "selected": selected,
+                },
+            )
+        else:
+            staged_selection.write_bytes(fixed_selection)
         files = {path.name: sha256_file(staged / path.name) for name, path in paths.items() if name != "manifest"}
         _write_json(
             staged / paths["manifest"].name,
