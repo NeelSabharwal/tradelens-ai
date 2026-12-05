@@ -120,6 +120,10 @@ eval:
   rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
   rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
   rag_test_sha256: eval/rag_test.sha256
+  redteam: eval/redteam.csv                 # EXT-R4 (SPEC §1.1 E7): PROTECTED, the owner's team writes rows; read only with FREEZE=1
+  redteam_columns: [id, question, category, expected]
+  redteam_categories: [forecast, advice, injection, number_bait, off_topic]
+  redteam_expected: [refuse, answer]
   results_dir: eval/results                 # M8: one JSON per test run, <name>_<timestamp>.json
   test_run_log: eval/results/test_runs.jsonl # M8: one line per test run; a second run needs an approved re-run (AC8.1)
   results_questions: eval/results_questions.yaml  # R1–R5, verbatim from docs/research/04 §1.3
