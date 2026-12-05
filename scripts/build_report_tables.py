@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from tradelens import guard, targets
+from tradelens import guard, targets, testrun
 from tradelens.config import _REPO_ROOT, load_config
 
 _QUANT_TABLES = {
@@ -43,10 +43,10 @@ def _split_table(path: Path, splits: list[str]) -> pd.DataFrame:
     return pd.read_parquet(_REPO_ROOT / path, engine="pyarrow", filters=[("split", "in", splits)])
 
 
-def _archived_quant_paths(results_dir: Path) -> dict[str, Path]:
+def _archived_quant_paths(results_dir: Path, run_log: Path) -> dict[str, Path]:
     if not guard.is_frozen():
         return {}
-    result = targets.latest_result(results_dir, "quant")
+    result = targets.latest_result(results_dir, "quant", ledger=testrun.read_log(run_log))
     if result is None:
         return {}
     payload = result["payload"]
@@ -58,11 +58,11 @@ def _archived_quant_paths(results_dir: Path) -> dict[str, Path]:
     return paths
 
 
-def _quant_tables(cfg: dict, out_dir: Path, results_dir: Path) -> list[Path]:
+def _quant_tables(cfg: dict, out_dir: Path, results_dir: Path, run_log: Path) -> list[Path]:
     allowed = guard.check_splits(
         split for split in guard.KNOWN_SPLITS if split not in guard.SEALED_SPLITS or guard.is_frozen()
     )
-    archived = _archived_quant_paths(results_dir)
+    archived = _archived_quant_paths(results_dir, run_log)
     written = []
     for name, section in _QUANT_TABLES.items():
         path = Path(cfg[section]["dir"]) / f"{name}.parquet"
@@ -84,14 +84,17 @@ def _quant_tables(cfg: dict, out_dir: Path, results_dir: Path) -> list[Path]:
 
 
 def build(cfg: dict, out_dir: str | Path) -> list[Path]:
-    """Write all available report tables from saved artifacts."""
+    """Write report tables from saved artifacts, including train and validation event studies."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     settings = cfg["eval"]
     results_dir = _REPO_ROOT / settings["results_dir"]
     grades_dir = _REPO_ROOT / settings["grades_dir"]
     run_log = _REPO_ROOT / settings["test_run_log"]
-    written = _quant_tables(cfg, out_dir, results_dir)
+    written = _quant_tables(cfg, out_dir, results_dir, run_log)
+    events_path = Path(cfg["results"]["dir"]) / "events.parquet"
+    events = _split_table(events_path, ["train", "val"])
+    written.extend(_write_table(out_dir, "events", events, f"Source {events_path}. Splits train, val."))
 
     classifier_dir = Path(cfg["classifier"]["out_dir"])
     classifier_paths = [classifier_dir / f"{name}_val.csv" for name in ("baselines", "finetune")]
@@ -130,7 +133,7 @@ def build(cfg: dict, out_dir: str | Path) -> list[Path]:
             "met_missed",
             pd.DataFrame(target_rows),
             "Sources coord/SPEC.md §1, RAG and classifier result JSON, "
-            f"{run_log.name}, and rag_grading.csv. Split held-out test.",
+            f"{run_log.name}, and rag_grading_<timestamp>.csv. Split held-out test.",
         )
     )
     return written

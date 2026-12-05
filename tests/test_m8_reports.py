@@ -145,3 +145,73 @@ def test_reproduce_notebook():
     for needle in ("git clone", "make setup", "make all", "build_report_tables.py"):
         assert needle in src, needle
     assert not re.search(r"hf_[A-Za-z0-9]{20,}|HF_TOKEN\s*=|@[a-z0-9.-]+\.(com|fr)", src)
+
+
+# ---------- M8 adversarial review fixes ----------
+
+_FULL = {
+    "hits_at_4": 19,
+    "n_answerable": 19,
+    "correct_refusals": 7,
+    "n_unanswerable": 7,
+    "false_refusals": 0,
+    "answers_with_citations": 5,
+    "answers_with_valid_citations": 5,
+}
+
+
+def _write_run(tmp_path, name, payload, *, logged=True):
+    ts = "20261212T100000Z"
+    (tmp_path / f"{name}_{ts}.json").write_text(
+        json.dumps({"provenance": {"name": name, "timestamp": ts}, "payload": payload}), encoding="utf-8"
+    )
+    log = tmp_path / "test_runs.jsonl"
+    if logged:
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"name": name, "timestamp": ts}) + "\n")
+    return log
+
+
+def test_met_missed_ignores_result_files_missing_from_the_ledger(tmp_path):
+    from tradelens import targets
+
+    log = _write_run(tmp_path, "rag", {"summary": _FULL}, logged=False)
+    status = {r["id"]: r["status"] for r in targets.met_missed(tmp_path, run_log=log)}
+    assert status["rag_hit4"] == "pending (freeze)"
+
+
+def test_zero_cited_answers_do_not_meet_the_citation_target(tmp_path):
+    from tradelens import targets
+
+    summary = dict(_FULL, answers_with_citations=0, answers_with_valid_citations=0)
+    log = _write_run(tmp_path, "rag", {"summary": summary})
+    status = {r["id"]: r["status"] for r in targets.met_missed(tmp_path, run_log=log)}
+    assert status["rag_hit4"] == "met" and status["rag_citations"] == "missed"
+
+
+def test_skipped_prompt_baselines_leave_the_classifier_target_incomplete(tmp_path):
+    from tradelens import targets
+
+    table = [
+        {"model": "B0", "t2_macro_f1": 0.1, "t3_oos_recall": 0.0},
+        {"model": "FT 42", "t2_macro_f1": 0.9, "t3_oos_recall": 0.95},
+    ]
+    payload = {"table": table, "checkpoints": {"FT 42": "m"}, "prompts_skipped": True}
+    log = _write_run(tmp_path, "classifier", payload)
+    status = {r["id"]: r["status"] for r in targets.met_missed(tmp_path, run_log=log)}
+    assert status["clf_beats_baselines"] == "incomplete (B4 skipped)"
+
+
+def test_report_tables_include_event_studies(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    import build_report_tables
+
+    names = {p.name for p in build_report_tables.build(CFG, tmp_path)}
+    assert {"events.csv", "events.md"} <= names
+
+
+def test_report_builder_passes_the_ledger():
+    text = (REPO / "scripts/build_report_tables.py").read_text(encoding="utf-8")
+    assert "run_log=" in text

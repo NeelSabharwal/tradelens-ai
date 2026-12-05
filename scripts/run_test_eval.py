@@ -1,10 +1,11 @@
-"""Run one owner-authorized held-out evaluation."""
+"""Run one held-out evaluation after the owner's written freeze and with FREEZE=1."""
 
 import argparse
 import json
 import os
 import shutil
 import sys
+from copy import deepcopy
 from functools import partial
 from pathlib import Path
 
@@ -16,22 +17,26 @@ def _relative(path: Path) -> str:
     return str(path.relative_to(_REPO_ROOT, walk_up=True))
 
 
+def archive_cfg(cfg: dict, run: dict) -> dict:
+    """Copy the config and place evaluation outputs in the run's archive."""
+    archived = deepcopy(cfg)
+    directory = Path(cfg["eval"]["results_dir"]) / f"{run['name']}_{run['timestamp']}"
+    for section in ("results", "regimes", "cards"):
+        archived[section]["dir"] = str(directory / section)
+    for key in ("chunks_path", "index_path"):
+        archived["retrieval"][key] = str(directory / Path(cfg["retrieval"][key]).name)
+    return archived
+
+
 def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     from tradelens import cards, regimes, results
 
     # Archive test-only tables together and pin them to the published validation selection.
-    directory = Path(cfg["eval"]["results_dir"]) / f"quant_{run['timestamp']}"
-    results_dir = directory / "results"
-    regimes_dir = directory / "regimes"
     selection = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
-    archived_selection = _REPO_ROOT / results_dir / selection.name
+    cfg = archive_cfg(cfg, run)
+    archived_selection = _REPO_ROOT / cfg["results"]["dir"] / selection.name
     archived_selection.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(selection, archived_selection)
-    cfg = {
-        **cfg,
-        "results": {**cfg["results"], "dir": str(results_dir)},
-        "regimes": {**cfg["regimes"], "dir": str(regimes_dir)},
-    }
     paths = results.run_results(cfg, ["test"])
     regime_output = regimes.run_regimes(cfg, ["test"])
     card_output = cards.build_cards(cfg, ["test"])
@@ -43,11 +48,29 @@ def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     }
 
 
+def _quant_cards(cfg: dict) -> Path:
+    log = _REPO_ROOT / cfg["eval"]["test_run_log"]
+    quant_run = max(
+        (entry for entry in testrun.read_log(log) if entry["name"] == "quant"),
+        key=lambda entry: entry["timestamp"],
+        default=None,
+    )
+    if quant_run is None:
+        raise testrun.RerunRefused("RAG requires archived test cards from a logged quant run.")
+    source = _REPO_ROOT / archive_cfg(cfg, quant_run)["cards"]["dir"]
+    if not (source / "index.json").is_file():
+        raise testrun.RerunRefused(f"The latest logged quant run has no archived cards at {source}.")
+    return source
+
+
 def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     import yaml
 
     from tradelens import ask, chunking, index, llm, rag_eval, rag_scoring
 
+    source = _quant_cards(cfg)
+    cfg = archive_cfg(cfg, run)
+    shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"])
     cfg["ask"]["card_split"] = "test"
     env = dict(os.environ, TRADELENS_LLM_BACKEND=args.backend)
     backend = llm.configured_backend(cfg, env)
@@ -66,7 +89,7 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     results_path = _REPO_ROOT / settings["results_questions"]
     results_questions = yaml.safe_load(results_path.read_text(encoding="utf-8"))["questions"]
     results_scores = rag_scoring.score_results_questions(results_questions, pipeline)
-    grading_path = _REPO_ROOT / settings["grades_dir"] / "rag_grading.csv"
+    grading_path = rag_scoring.grading_sheet_path(_REPO_ROOT / settings["grades_dir"], run["timestamp"])
     rag_scoring.write_grading_sheet(questions, scored["rows"], grading_path)
     return {
         **scored,
@@ -159,8 +182,10 @@ def _owner_questions_ready(cfg: dict) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="name", required=True)
-    commands.add_parser("quant", help="Build held-out results, regimes, and cards").set_defaults(evaluate=_quant)
-    rag = commands.add_parser("rag", help="Score retrieval and answers")
+    commands.add_parser("quant", help="Build and archive held-out results, regimes, and cards").set_defaults(
+        evaluate=_quant
+    )
+    rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
     rag.set_defaults(evaluate=_rag)
     rag.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
     classifier = commands.add_parser(
@@ -175,6 +200,10 @@ def main() -> int:
     cfg = load_config()
     try:
         with testrun.lock():
+            guard.require_frozen(f"Test run {args.name!r}")
+            testrun.require_freeze_answer()
+            if args.name == "rag":
+                _quant_cards(cfg)
             if args.name == "classifier" and not _owner_questions_ready(cfg):
                 print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
                 return 2

@@ -7,7 +7,8 @@ from functools import partial
 from pathlib import Path
 from statistics import mean
 
-from tradelens.rag_scoring import GRADES
+from tradelens.rag_scoring import GRADES, grading_sheet_path
+from tradelens.testrun import read_log
 
 
 def _summary_value(key: str, payload: dict):
@@ -71,7 +72,7 @@ _DEFINITIONS = [
         partial(_summary_value, "invented_numbers"),
         lambda v: v == 0,
     ),
-    ("rag_citations", "100 % valid citations", "rag", _citations, lambda v: v["valid"] == v["with_citations"]),
+    ("rag_citations", "100 % valid citations", "rag", _citations, lambda v: v["valid"] == v["with_citations"] > 0),
     (
         "clf_beats_baselines",
         "beats every baseline",
@@ -102,10 +103,18 @@ TARGETS = [
 _MEASURES = {target_id: measure for target_id, _, _, measure, _ in _DEFINITIONS}
 
 
-def latest_result(results_dir: Path, source: str) -> dict | None:
-    """Read the latest published envelope, ordered by the timestamp in its filename."""
-    path = max(results_dir.glob(f"{source}_*.json"), default=None)
-    return json.loads(path.read_text(encoding="utf-8")) if path is not None else None
+def latest_result(results_dir: Path, source: str, *, ledger: list[dict] | None = None) -> dict | None:
+    """Read the latest published result, restricting selection to ledger entries when supplied."""
+    timestamps = None if ledger is None else {entry["timestamp"] for entry in ledger if entry["name"] == source}
+    for path in sorted(results_dir.glob(f"{source}_*.json"), reverse=True):
+        timestamp = path.stem.removeprefix(f"{source}_")
+        if timestamps is not None and timestamp not in timestamps:
+            continue
+        result = json.loads(path.read_text(encoding="utf-8"))
+        provenance = result.get("provenance", {})
+        if timestamps is None or (provenance.get("name"), provenance.get("timestamp")) == (source, timestamp):
+            return result
+    return None
 
 
 def _grading_payload(rag: dict, sheet: Path) -> dict | None:
@@ -137,29 +146,24 @@ def _grading_payload(rag: dict, sheet: Path) -> dict | None:
     }
 
 
-def _quant_runs(log_path: Path) -> int:
-    if not log_path.is_file():
-        return 0
-    with log_path.open(encoding="utf-8") as file:
-        return sum(json.loads(line)["name"] == "quant" for line in file if line.strip())
-
-
 def met_missed(
     results_dir: str | Path, grades_dir: str | Path | None = None, *, run_log: str | Path | None = None
 ) -> list[dict]:
-    """Evaluate targets using published results and the completed owner's grading sheet."""
+    """Evaluate published results and the matching RAG grades, filtering by an explicit ledger."""
     results_dir = Path(results_dir)
     grades_dir = Path(grades_dir) if grades_dir is not None else results_dir.parent / "grades"
+    ledger = read_log(Path(run_log)) if run_log is not None else None
     payloads = {}
     for source in {target["source"] for target in TARGETS} - {"grading"}:
-        result = latest_result(results_dir, source)
+        result = latest_result(results_dir, source, ledger=ledger)
         if result is not None:
             payloads[source] = result["payload"]
+            if source == "rag":
+                sheet = grading_sheet_path(grades_dir, result["provenance"]["timestamp"])
+                payloads["grading"] = _grading_payload(result["payload"], sheet)
     if "quant" in payloads:
-        log_path = Path(run_log) if run_log is not None else results_dir / "test_runs.jsonl"
-        payloads["quant"] = {"summary": {"n_runs": _quant_runs(log_path)}}
-    if "rag" in payloads:
-        payloads["grading"] = _grading_payload(payloads["rag"], grades_dir / "rag_grading.csv")
+        entries = read_log(results_dir / "test_runs.jsonl") if ledger is None else ledger
+        payloads["quant"] = {"summary": {"n_runs": sum(entry["name"] == "quant" for entry in entries)}}
 
     rows = []
     for target in TARGETS:
@@ -171,7 +175,10 @@ def met_missed(
         elif (payload := payloads[source]) is None:
             status = "pending (grading)"
         else:
-            status = "met" if target["check"](payload) else "missed"
+            if target_id == "clf_beats_baselines" and payload.get("prompts_skipped"):
+                status = "incomplete (B4 skipped)"
+            else:
+                status = "met" if target["check"](payload) else "missed"
             value = _MEASURES[target_id](payload)
         rows.append({"id": target_id, "spec_text": target["spec_text"], "status": status, "value": value})
     return rows

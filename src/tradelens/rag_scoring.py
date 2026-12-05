@@ -25,11 +25,12 @@ def numeric_match(answer: str, cards: dict[str, str]) -> bool:
 def score_questions(
     questions: Iterable[dict], pipeline: ask.Pipeline, retrieve: Callable[[str, int], list[dict]], k: int
 ) -> dict:
-    """Score each answer and independently rank sources for answerable questions."""
+    """Score answers and rank sources, recording retrieval outages as errors."""
     rows = []
     for item in questions:
         question = item["question"]
         result = pipeline.answer(question)
+        outage = result.reason == "retrieval_unavailable"
         citations = list(dict.fromkeys(ask._CITATION.findall(result.answer)))
         valid_ids = {source["id"] for source in result.sources} | result.cards.keys()
         row = {
@@ -38,12 +39,13 @@ def score_questions(
             "answerable": item["answerable"],
             "mode": result.mode,
             "answer": result.answer,
-            "refused": result.mode == "refused",
+            "refused": result.mode == "refused" and not outage,
+            "reason": result.reason,
             "citations": citations,
             "citations_valid": set(citations) <= valid_ids,
         }
         if item["answerable"]:
-            ranked = list(dict.fromkeys(hit["doc_id"] for hit in retrieve(question, k)))
+            ranked = [] if outage else list(dict.fromkeys(hit["doc_id"] for hit in retrieve(question, k)))
             gold = set(item["gold_docs"])
             row.update(
                 ranked=ranked,
@@ -64,6 +66,7 @@ def score_questions(
             "correct_refusals": sum(row["refused"] for row in rows if not row["answerable"]),
             "n_unanswerable": len(rows) - len(answerable),
             "false_refusals": sum(row["refused"] for row in answerable),
+            "errors": sum(row["reason"] == "retrieval_unavailable" for row in rows),
             "answers_with_citations": len(cited),
             "answers_with_valid_citations": sum(row["citations_valid"] for row in cited),
         },
@@ -88,12 +91,17 @@ def score_results_questions(rq: Iterable[dict], pipeline: ask.Pipeline) -> dict:
     return {"rows": rows, "summary": {"numeric_match": sum(row["numeric_match"] for row in rows), "n": len(rows)}}
 
 
+def grading_sheet_path(directory: Path, timestamp: str) -> Path:
+    """Return the owner grading sheet path for a RAG run."""
+    return directory / f"rag_grading_{timestamp}.csv"
+
+
 def write_grading_sheet(questions: Iterable[dict], rows: Iterable[dict], path: str | Path) -> None:
-    """Write the owner grading sheet in questionnaire order."""
+    """Create the owner grading sheet in questionnaire order, refusing to overwrite it."""
     by_id = {row["id"]: row for row in rows}
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as file:
+    with path.open("x", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["id", "question", "key_points", "mode", "answer", "citations", "grade", "notes"])
         for item in questions:

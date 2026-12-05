@@ -16,7 +16,7 @@ def classifier_table(
     hard: pd.DataFrame | None,
     classes: Sequence[str],
 ) -> pd.DataFrame:
-    """Score T1, T2, and out-of-scope recall for each model."""
+    """Score each model, averaging T2 macro-F1 over the gold classes."""
     columns = ["model", "t1_accuracy", "t1_macro_f1", "t2_macro_f1", "t3_oos_recall", "t2_n"]
     per_class = [f"f1_{label}" for label in classes]
     t1_texts = t1["text"].tolist()
@@ -39,10 +39,8 @@ def classifier_table(
         }
         if hard_texts:
             hard_preds = predictions[len(t1_texts) :]
-            # Average over classes present in the labels or predictions.
-            observed = set(hard["label"]).union(hard_preds)
-            active = [label for label in classes if label in observed]
-            scores = intent_models.metrics(hard["label"], hard_preds, active)
+            gold = hard["label"]
+            scores = intent_models.metrics(gold, hard_preds, sorted(set(gold)))
             row.update(t2_macro_f1=scores["macro_f1"], t3_oos_recall=scores["oos_recall"])
             row.update({f"f1_{label}": scores["per_class"].get(label, {}).get("f1", 0.0) for label in classes})
         rows.append(row)

@@ -2,7 +2,7 @@
 
 The project owner fills in both sheets by hand.
 
-In `rag_grading.csv`, grade each answer against the listed key points and cited evidence.
+Each RAG run creates its own `rag_grading_<timestamp>.csv`. Grade each answer against the listed key points and cited evidence. The target report uses the sheet whose timestamp matches the latest published RAG run in the ledger.
 
 - `correct` covers all key points.
 - `partial` covers some key points.

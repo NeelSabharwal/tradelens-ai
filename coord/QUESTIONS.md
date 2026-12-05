@@ -4,6 +4,22 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
+**Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
+**Options:**
+- A. Add cost-sensitivity rows (0/5/10/12/20 bps) and the full P1 grid to the test cards before the freeze. The cards get longer, and they must still pass the forbidden-wording check.
+- B. Keep the cards as they are and report R1/R5 as "not answerable from the cards" in the results.
+**Recommendation:** A. It's a small card-builder change, done and checked on val before the freeze.
+**Answer:**
+
+## Q7 — AC8.5 says the ablations use "the same 26 questions" (blocks: none)
+**Context:** the ablations (k 2/4/6, τ on/off, generation model) ran on the 26 dev questions (`eval/rag_dev.yaml`). Running them on the held-out test questions would mean several test runs, which the one-time rule (AC8.1) forbids.
+**Options:**
+- A. Dev questions only. The results say so (current).
+- B. Also run the ablations on the test questions once, after the freeze. This counts as extra test runs and needs re-run approvals.
+**Recommendation:** A.
+**Answer:**
+
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
 **Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
 **Options:**

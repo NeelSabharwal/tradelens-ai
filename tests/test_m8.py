@@ -275,3 +275,131 @@ def test_run_test_eval_cli_lists_the_three_runs():
     assert out.returncode == 0
     for name in ("quant", "rag", "classifier"):
         assert name in out.stdout
+
+
+# ---------- M8 adversarial review fixes ----------
+
+
+def test_freeze_answer_is_required_not_just_the_env_flag(tmp_path):
+    from tradelens import testrun
+
+    (tmp_path / "coord").mkdir()
+    questions = tmp_path / "coord/QUESTIONS.md"
+    questions.write_text("## Q9 — Freeze (blocks: T8.2)\n\n**Answer:**\n", encoding="utf-8")
+    with pytest.raises(testrun.RerunRefused, match="freeze"):
+        testrun.require_freeze_answer(root=tmp_path)
+    questions.write_text("## Q9 — Freeze (blocks: T8.2)\n\n**Answer:** freeze (owner, 11 Dec 2026)\n", encoding="utf-8")
+    testrun.require_freeze_answer(root=tmp_path)
+
+
+def test_test_run_refuses_a_redirected_ledger(tmp_path, monkeypatch):
+    import copy
+
+    from tradelens import testrun
+
+    monkeypatch.setenv("FREEZE", "1")
+    other = copy.deepcopy(CFG)
+    other["eval"]["test_run_log"] = "elsewhere/fresh.jsonl"
+    with pytest.raises(testrun.RerunRefused, match="config"):
+        testrun.start(other, "quant", root=_root(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- Re-run approved: rag",  # no owner and reason
+        "- Re-run approved: rag-draft (owner, reason: x)",  # different name
+    ],
+)
+def test_rerun_approval_line_needs_the_exact_name_owner_and_reason(line, tmp_path, monkeypatch):
+    from tradelens import testrun
+
+    monkeypatch.setenv("FREEZE", "1")
+    monkeypatch.setenv("TRADELENS_RERUN", "rag")
+    root = _root(tmp_path)
+    testrun.finish(CFG, testrun.start(CFG, "rag", root=root), {}, root=root)
+    with (root / "coord/DECISIONS.md").open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+    with pytest.raises(testrun.RerunRefused):
+        testrun.start(CFG, "rag", root=root)
+
+
+@pytest.mark.parametrize(
+    ("script", "module", "func"), [("run_results", "results", "run_results"), ("run_regimes", "regimes", "run_regimes")]
+)
+def test_standalone_scripts_never_run_the_test_split(script, module, func, monkeypatch, capsys):
+    """In-process with the runner stubbed out: this test must never compute anything on the sealed split."""
+    import importlib
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    cli = importlib.import_module(script)
+    target = importlib.import_module(f"tradelens.{module}")
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the test split must not be computed outside run_test_eval.py")
+
+    monkeypatch.setattr(target, func, forbidden)
+    monkeypatch.setenv("FREEZE", "1")
+    monkeypatch.setattr(sys, "argv", [f"{script}.py", "--splits", "test"])
+    assert cli.main() == 2
+    assert "run_test_eval.py" in capsys.readouterr().err
+
+
+def test_outage_is_not_a_correct_refusal():
+    from tradelens import rag_scoring
+
+    class Outage(_FakePipeline):
+        def answer(self, question):
+            import dataclasses
+
+            r = super().answer(question)
+            return dataclasses.replace(r, reason="retrieval_unavailable") if r.mode == "refused" else r
+
+    out = rag_scoring.score_questions(QUESTIONS, Outage(ANSWERS), _retrieve, k=4)
+    assert out["summary"]["correct_refusals"] == 0 and out["summary"]["errors"] == 2
+
+
+def test_t2_macro_f1_averages_over_the_gold_classes_only():
+    from tradelens import classifier_eval
+
+    t1 = _df([("s1", "a", "momentum_trend")])
+    hard = _df([("h1", "c", "out_of_scope"), ("h2", "d", "mean_reversion")])
+    stray = {"a": "momentum_trend", "c": "out_of_scope", "d": "volume_orderflow"}  # a class absent from gold
+    shy = {"a": "momentum_trend", "c": "out_of_scope", "d": "momentum_trend"}  # also wrong
+    models = {"stray": lambda t: [stray[x] for x in t], "shy": lambda t: [shy[x] for x in t]}
+    table = classifier_eval.classifier_table(models, t1, hard, CLASSES).set_index("model")
+    assert table.loc["stray", "t2_macro_f1"] == table.loc["shy", "t2_macro_f1"] == pytest.approx(0.5)
+
+
+def test_grading_sheet_is_per_run_and_never_overwritten(tmp_path):
+    from tradelens import rag_scoring
+
+    out = rag_scoring.score_questions(QUESTIONS, _FakePipeline(ANSWERS), _retrieve, k=4)
+    path = rag_scoring.grading_sheet_path(tmp_path, "20261212T100000Z")
+    assert path.name == "rag_grading_20261212T100000Z.csv"
+    rag_scoring.write_grading_sheet(QUESTIONS, out["rows"], path)
+    with pytest.raises(FileExistsError):
+        rag_scoring.write_grading_sheet(QUESTIONS, out["rows"], path)
+
+
+@pytest.mark.parametrize("name", ["quant", "rag"])
+def test_test_runs_write_cards_chunks_and_index_into_their_own_archive(name):
+    """Held-out cards, chunks and index must never overwrite the shared artifacts the app and dev evals read."""
+    import copy
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    import run_test_eval
+
+    original = copy.deepcopy(CFG)
+    run = {"name": name, "timestamp": "20261212T100000Z"}
+    archived = run_test_eval.archive_cfg(CFG, run)
+    assert CFG == original  # the shared config is not mutated
+    archive = Path(CFG["eval"]["results_dir"]) / f"{name}_{run['timestamp']}"
+    for path in (
+        archived["cards"]["dir"],
+        archived["retrieval"]["chunks_path"],
+        archived["retrieval"]["index_path"],
+        archived["results"]["dir"],
+        archived["regimes"]["dir"],
+    ):
+        assert Path(path).is_relative_to(archive), path
