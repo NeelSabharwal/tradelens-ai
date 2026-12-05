@@ -1,0 +1,13 @@
+id,text,label_a,label_b
+A01,"Does conditioning a Keltner channel breakout on hourly BTC by ADX > 25 actually isolate persistent trends, or is ADX lagging too much on 1-hour bars?",volatility_regime,momentum_trend
+A02,"guys i keep hearing crypto trends hard on the hourly, anyone got data on trend persistence after big breakouts?",momentum_trend,volatility_regime
+A03,"Every time BTC clears the prior day's high on strong momentum the next few hours continue — trying to formalise that into a rule, what pattern am I really capturing?",volatility_regime,momentum_trend
+A04,"If I filter my 1h BTC Bollinger bounce trades by only taking them when the 24-hour ATR is below its 20th percentile, does the regime filter actually explain the edge or am I just isolating quiet weekends?",volatility_regime,mean_reversion
+A05,Splitting history into stress and normal periods to check if reversion behaves differently is my plan - sound?,volatility_regime,mean_reversion
+A06,"When 1h ETH trades outside a 20-period Donchian channel, does fading the breakout ever beat trading with it, or is Donchian purely a trend phenomenon?",mean_reversion,volatility_regime
+A07,"When price stretches 3 standard deviations below a 48-hour VWAP on BTC, is the subsequent bounce mostly driven by short covering or actual dip buying?",mean_reversion,volume_orderflow
+A08,"Do 12-hour BTC breakouts backed by a 3x spike in spot volume have higher follow-through than low-volume breakouts, or is the volume surge mostly exhaustion?",volume_orderflow,volatility_regime
+A09,"volume confirms trends, so they say. on the hourly chart how much does rising volume actually improve the follow-through odds of a BTC breakout?",volume_orderflow,volatility_regime
+A10,Curious whether volume confirms breakouts or whether that confirmation is a myth,volume_orderflow,volatility_regime
+A11,"When BTC broke a prior hourly high, did unusually heavy trading volume distinguish breakouts that continued from ones that failed?",volume_orderflow,volatility_regime
+A12,"Does filtering out hours where volume is below the 30-day hourly median improve the Sharpe of a momentum strategy, or are we just skipping dead hours where nothing happens anyway?",volume_orderflow,momentum_trend
