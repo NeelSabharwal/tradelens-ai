@@ -28,7 +28,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T2.3 | Patterns P1/P2/P3 + missing-bar flat rule, toy-series tests | AC2.4, AC2.5 | critical | done |
 | T2.4 | Backtest engine: next-bar positions, costs, metrics (8,760 h) | AC2.3, AC2.6 | critical | done |
 | T2.5 | Baselines: buy-and-hold, flat, 1,000 random-timing, Sharpe percentile | AC2.7 | critical | done |
-| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done |
+| T2.6 | Event study: onsets, h ∈ {1,4,24}, NW + block bootstrap p-values | AC2.8 | critical | done | Q2 B (owner, 5 Dec): bootstrap in 24-hour blocks of the hourly forward returns |
 | T2.7 | Parameter selection on val Sharpe only (cannot read test) | AC2.9 | critical | done |
 | T2.8 | `make results` train/val tables, provenance, byte-identical rerun | AC2.11 | critical | done |
 | T2.9 | **(owner)** 15 intent seeds per class (or review agent draft) | AC4.2 input | — | done | agent draft: `data/intents/seeds.proposed.csv` (see `SEEDS_PROPOSED.md`) |
@@ -50,11 +50,11 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 |---|---|---|---|---|
 | T4.1 | `LABELING.md` (6 classes, positives, near-misses, tie-breaks) | AC4.1 | routine | done |
 | T4.2 | Dataset tooling: seeds → template/paraphrase/noise → MiniLM dedup → ~750 rows | AC4.2 | critical | done | 701 rows from owner seeds (481/110/110) |
-| T4.3 | Group split 70/15/15 + hard-set overlap test; empty `hard.csv` header; training cannot read hard set | AC4.3, AC4.4 | critical | done (real overlap check runs at freeze, M8) |
+| T4.3 | Group split 70/15/15 + hard-set overlap test; empty `hard.csv` header; training cannot read hard set | AC4.3, AC4.4 | critical | done (real overlap check runs at freeze, M8; it must cover the ambiguous rows too) |
 | T4.4 | Baselines B0–B4 on val | AC4.5 | critical | done | val: B0 0.02, B1 0.58, B2 0.48, B3 0.48, B4 Qwen0.5B 0.62/0.51, Qwen1.5B 0.78/0.87 (zero/1-shot) |
 | T4.5 | Fine-tune script/notebook (3 seeds), predict + fallback rule + latency | AC4.6, AC4.7 | critical | done | laptop CPU, 3 seeds: val macro-F1 0.649 ± 0.027, OOS recall 0.68 ± 0.16; latency 10.6 ms median (4 threads); weights git-ignored |
 | T4.6 | Data-size curve, per-class F1, confusion matrix on val | AC4.8 | routine | done | curve 55/156/481 rows; FT collapses below ~150 rows; per-class F1 + confusion in `artifacts/intents/` |
-| T4.7 | **(owner)** Write `data/intents/hard.csv` (60 rows) after generator freeze | AC4.4 | — | todo |
+| T4.7 | **(owner)** Write `data/intents/hard.csv` (60 rows) after generator freeze | AC4.4 | — | done | owner's team, 5 Dec: 156 rows (26/class) + 12 ambiguous rows in `hard_ambiguous.csv`, scored either-label |
 
 ## M5 Regimes and results cards — target Wed 9 Dec
 
@@ -85,16 +85,16 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T7.2 | CPU Basic 2 vCPU timing check; slow-LLM button if > 60 s | AC7.1b | routine | done |
 | T7.3 | Extend `deploy-space.yml` to push `app/` (still manual dispatch) | AC7.2 | routine | done |
 | T7.4 | README: reproduce, run locally/`--share`, licences, demo link, hosting line | AC7.4 | routine | done |
-| T7.5 | **(owner)** Approve + run deploy; check logged-out | AC7.3 | — | todo |
+| T7.5 | **(owner)** Approve + run deploy; check logged-out | AC7.3 | — | in progress | deployed 5 Dec (3B, LLM (gpu) verified logged-in); logged-out check open |
 
 ## M8 Frozen evaluation and report inputs — after owner "freeze", target Fri 11 Dec
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T8.1 | One-time test runner with run log + re-run refusal | AC8.1 | critical | todo |
-| T8.2 | Quant test tables | AC8.2 | critical | todo |
-| T8.3 | RAG test run + grading sheet + citation/R1–R5 checks | AC8.3 | critical | todo |
-| T8.4 | Classifier T1–T8 table | AC8.4 | critical | todo |
-| T8.5 | Ablations (offline) | AC8.5 | routine | todo |
-| T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | todo |
-| T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | todo |
+| T8.1 | One-time test runner with run log + re-run refusal | AC8.1 | critical | done (tooling; run after freeze) |
+| T8.2 | Quant test tables | AC8.2 | critical | blocked (freeze) | runner `run_test_eval.py quant` ready |
+| T8.3 | RAG test run + grading sheet + citation/R1–R5 checks | AC8.3 | critical | blocked (freeze) | runner `run_test_eval.py rag` ready |
+| T8.4 | Classifier T1–T8 table | AC8.4 | critical | blocked (freeze) | runner `run_test_eval.py classifier` ready |
+| T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation; dev questions per owner Q7 |
+| T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | done (tooling; test rows after freeze; Colab check by owner) |
+| T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | todo | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |

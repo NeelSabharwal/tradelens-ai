@@ -207,6 +207,18 @@ def load_hard(cfg: dict) -> pd.DataFrame:
     return pd.read_csv(_REPO_ROOT / cfg["intents"]["hard"], dtype=str, keep_default_na=False)
 
 
+def load_held_out_questions(cfg: dict) -> pd.DataFrame:
+    """Provide the owner's questions to the frozen evaluation runner."""
+    return load_hard(cfg)
+
+
+def load_held_out_ambiguous(cfg: dict) -> pd.DataFrame:
+    """Load the held-out questions with two acceptable labels after the freeze."""
+    path = cfg["intents"]["hard_ambiguous"]
+    guard.require_frozen(path)
+    return pd.read_csv(_REPO_ROOT / path, dtype=str, keep_default_na=False)
+
+
 def hard_overlap(data_df: pd.DataFrame, hard_df: pd.DataFrame, embedder, threshold: float) -> pd.DataFrame:
     """Report each normalized exact match or above-threshold cosine match."""
     if data_df.empty or hard_df.empty:

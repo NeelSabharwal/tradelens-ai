@@ -1,1 +1,157 @@
 id,text,label
+H001,Please forecast next week's BTC volatility regime and give me a target price conditional on that regime.,out_of_scope
+H002,"im digging into taker buy/sell flow asymmetry around hourly candle closes on ETH, does the imbalance persist into the next bar or mean-revert instantly?",volume_orderflow
+H003,my backtest Sharpe is 3.1 on hourly BTC but drops to 0.4 once i add taker fees and 5bps slippage. is that realistic cost modeling or am i double counting?,backtest_methodology
+H004,How can I tell statistically whether a high-volatility cluster in hourly ETH is structurally different from normal fat-tailed return noise?,volatility_regime
+H005,"Cluster names like 'panic' seem a bit dramatic; were those states measurably distinct in return variability and persistence, or just convenient labels?",volatility_regime
+H006,CVD divergence against price - has anyone measured whether it carries information on BTC hourly bars?,volume_orderflow
+H007,Half-life of a price deviation from VWAP - short enough to matter on a 1h chart?,mean_reversion
+H008,How sensitive was the calm-versus-stressed classification to using absolute hourly returns instead of a rolling variance estimate?,volatility_regime
+H009,"Is there a historical tendency for the BTC–ETH price spread to narrow after unusually large deviations, assuming the spread has already been defined appropriately?",mean_reversion
+H010,My trend strategy enters at the closing price of the candle that generates its signal—is that executable in an hourly backtest or have I snuck in future info?,backtest_methodology
+H011,"Across matched ETH hours with similar volatility, did unusually low volume make a given price move less informative about subsequent follow-through?",volume_orderflow
+H012,will eth outperform btc next quarter if realized volatility stays below 40% annualized,out_of_scope
+H013,"Purged cross-validation with an embargo, necessary or academic overkill for crypto?",backtest_methodology
+H014,"Which moving average type—SMA, EMA, or Kaufman adaptive—captures multi-day trends on 1h BTC with the least whipsaw during sideways chop?",momentum_trend
+H015,"Separate from volatility, what did an abnormal burst of hourly volume contribute to explaining the size of BTC's contemporaneous move?",volume_orderflow
+H016,Tomorrow's CPI could shift the volatility cluster; use that and BTC order flow to predict whether we'll close green.,out_of_scope
+H017,should i go long eth right now since the 50h sma just crossed above the 200h sma on high volume??,out_of_scope
+H018,Does a momentum rule that works in low-vol months fall apart when vol spikes?,momentum_trend
+H019,"People call every rising chart momentum; in these papers, is there evidence that the sign of past hourly returns was associated with the sign of later returns?",momentum_trend
+H020,"Crypto gains in France when you trade hourly, how are they taxed?",out_of_scope
+H021,"Given ETH's hourly RSI divergence and falling taker-buy volume, should I hold my position through tonight or cut it now?",out_of_scope
+H022,"Volume's missing for a few candles, so ignoring those gaps for the moment, what historical relationship did the observed buy-side share have with the direction of the same hour's return?",volume_orderflow
+H023,"A dumb ""up yesterday, up today"" rule on ether - can it beat a coin flip?",momentum_trend
+H024,Why does simple 24h time-series momentum on BTC seem to decay way faster after 2021 compared to the 2017-2020 hourly sample?,momentum_trend
+H025,Is there any empirical evidence that extreme positive funding rates combined with a 2.5-sigma hourly rally reliably precede a mean-reverting pullback in BTC?,out_of_scope
+H026,Checking a volume-spike rule here: my actual concern is whether randomly splitting overlapping 24-hour outcome windows leaks information between training and testing—does it?,backtest_methodology
+H027,"why do people watch volume so closely, what is it supposed to tell you",volume_orderflow
+H028,"Based on the papers' momentum results, which coin should I buy this afternoon, BTC or ETH?",out_of_scope
+H029,"Ignoring the entry costs for a sec, were BTC's runs of positive hourly returns longer than chance would suggest once its overall fraction of positive hours was accounted for?",momentum_trend
+H030,"Should the first N bars of every day be dropped so indicators warm up, or is that overkill?",backtest_methodology
+H031,Am I understating drawdown by measuring it only when trades close instead of marking the open position to market at every hourly observation?,backtest_methodology
+H032,"Fast MA above slow MA, but both pointing down: did that historical configuration show the same directional persistence as an upward-sloping crossover?",momentum_trend
+H033,"In GARCH or hidden Markov models trained on hourly BTC returns, how many distinct volatility states usually show up out-of-sample before the states start overfitting noise?",volatility_regime
+H034,"Oversold for ages lol—did ETH's extreme negative z-scores actually shrink because prices rebounded, or mostly because the rolling standard deviation got bigger?",mean_reversion
+H035,is there a clean way to test whether Bollinger squeeze breakouts behave differently before vs after a volatility regime change on the 1h?,volatility_regime
+H036,Why do regime-switching models on hourly BTC frequently flicker back and forth between states every two or three bars unless you add a transition penalty?,volatility_regime
+H037,How do I avoid fooling myself with a strategy that only shines on one train/test split?,backtest_methodology
+H038,hey can u write me a pine script indicator that plots bollinger bands and sends telegram alerts,out_of_scope
+H039,Summarize how Ethereum staking rewards work; the hourly trading dataset isn't relevant to what I'm asking.,out_of_scope
+H040,"i need a stop loss number for my BTC long, like exactly where to place it given i bought at 61k — give me a level",out_of_scope
+H041,someone told me moving average ribbon compression on ETH hourly precedes explosive trend days — is ribbon expansion a reliable trend-strength signal or just lag?,momentum_trend
+H042,"When comparing two hourly momentum variants that have almost identical CAGR, is Ulcer Index or Calmar ratio more informative for spotting hidden tail risk?",backtest_methodology
+H043,"Are high-volatility hours on BTC predictable from the prior day's range, or is that just clustering?",volatility_regime
+H044,"Forget which moving-average pair earns the most: across historical BTC hours, did same-direction returns actually persist after a crossover?",momentum_trend
+H045,Breakouts past the 20-day high - do those continuation moves follow through on hourly bars?,volatility_regime
+H046,walk-forward versus plain k-fold for time series - which one actually guards against overfitting,backtest_methodology
+H047,"Be honest, is reporting the highest Sharpe from a pile of BTC and ETH experiments meaningful if the so-called test period influenced which experiments I kept?",backtest_methodology
+H048,"Can you infer who was in control, buyers or sellers, from hourly OHLCV alone?",volume_orderflow
+H049,"If I optimize entry and exit thresholds for an RSI fade on 2019-2021 BTC and test on 2022-2025, how much Sharpe decay is normal before I conclude the pattern is dead?",backtest_methodology
+H050,Price barely budged but taker buying went nuts in those historical ETH candles—was that imbalance associated with any additional price movement once total volume was held constant?,volume_orderflow
+H051,"Setting up an API key for the exchange's websocket feed, where do I start?",out_of_scope
+H052,"quick one: is on-balance volume computed on hourly BTC bars any use at all, or does OBV only make sense on daily data?",volume_orderflow
+H053,can you tell me if my portfolio of 60% btc and 40% eth is too risky for a 6 month hold,out_of_scope
+H054,Will ETH implied vol next week be higher than this week?,out_of_scope
+H055,"Extreme hourly returns in BTC - followed by reversal, or by more of the same?",mean_reversion
+H056,"Volume spike with no price move, what does that usually mean in the data?",volume_orderflow
+H057,I keep hearing trend is your friend; is there real evidence prices drift after large up moves?,momentum_trend
+H058,Rotating my ETH into SOL now that the ratio is breaking down - should I?,out_of_scope
+H059,"Reversal or just noise—after ETH's largest hourly selloffs, did prices recover a meaningful fraction of the drop over the next few observations?",mean_reversion
+H060,"classical stat arb says spread reverts, but what about single-asset dislocation: after a 3sigma hourly drop in BTC excluding news, what's the empirical rebound rate?",mean_reversion
+H061,"Look-ahead bias - computing the rolling mean including the current bar, does that count?",backtest_methodology
+H062,"Which UTC hour had BTC's highest closing price in 2021? I just need the timestamp and value, no strategy analysis.",out_of_scope
+H063,Fading a 5% hourly pump and expecting half of it back - is that a real pattern?,mean_reversion
+H064,"Hourly volume peaks in ETH cluster around certain times of day, or is that just noise?",volume_orderflow
+H065,what time does the CME bitcoin futures market open on monday?,out_of_scope
+H066,"Before I trust a regime-switching backtest, must the scaler and clustering model be fitted again inside each training window instead of once on the full dataset?",backtest_methodology
+H067,bro when rsi(14) on 1h btc hits like 18 after a liquidation cascade does price usually snap back within 4 hours or keep bleeding,mean_reversion
+H068,Bollinger squeeze followed by a band pierce... does price revert to the middle band on hourly ETH?,mean_reversion
+H069,"Looking at regime labels alone, were BTC and ETH usually turbulent at the same time, or did their high-volatility episodes often occur independently?",volatility_regime
+H070,"Any chance the SEC approves the ETH staking ETF this year, and how would that hit the price?",out_of_scope
+H071,What exact price will ETH reach next Tuesday at 14:00?,out_of_scope
+H072,Annualizing an hourly crypto Sharpe with a square-root factor feels too easy—how do serial correlation and around-the-clock trading affect that calculation?,backtest_methodology
+H073,Compute the exact percentage change in ETH between these two historical hourly closes; I'm not asking whether the move repeats.,out_of_scope
+H074,"do 50/200 MA crossovers on BTC hourly still carry an edge, or is that just an artifact of the 2017 run?",momentum_trend
+H075,Recommend a leverage level for my BTC Bollinger-band trade so I can double the account quickly without getting liquidated.,out_of_scope
+H076,MACD histogram flipping positive has always struck me as a continuation tell - is it?,momentum_trend
+H077,Does intraday volume seasonality—like the recurring spike at the 16:00 UTC London fix— distort volume-weighted indicators on hourly crypto charts?,volume_orderflow
+H078,"Would clusters built from hourly return dispersion and jump frequency recover recurring market states, or mostly separate BTC observations from ETH observations?",volatility_regime
+H079,Should I calculate maximum drawdown using hourly close-to-close equity or intrabar high-to-low worst-case excursions when evaluating a leveraged BTC strategy?,backtest_methodology
+H080,"Bollinger breaches sound trendy until they fail—among historical closes outside the lower band, was the typical response a move back inside rather than further downside?",mean_reversion
+H081,"Can k-means clustering on rolling 24h range, Parkinson volatility, and return kurtosis cleanly separate trending from choppy states in hourly ETH?",volatility_regime
+H082,"On 1h BTC, is an extreme RSI reading below 20 more likely to bounce cleanly when it occurs slowly over 12 bars versus crashing there in a single candle?",mean_reversion
+H083,"Even if a moving-average strategy works overall, did large temporary departures from that average historically tend to close through an opposite-direction price move?",mean_reversion
+H084,Training on BTC and testing on ETH over the exact same dates: does that really give independent evidence when both react to the same market shocks?,backtest_methodology
+H085,"Does the hourly Donchian 20-bar breakout strategy have follow-through on BTC historically, or do breakouts fail more than they run?",volatility_regime
+H086,"When a massive hourly volume bar prints at the bottom of an ETH selloff, how do you distinguish true capitulation climax from the first leg of a larger breakdown?",volume_orderflow
+H087,Suppose my ETH band-fade strategy only looks good after I picked the best of 200 window lengths; what evaluation would account for that search?,backtest_methodology
+H088,GARCH-style regime switches on BTC hourly - do calm states persist long enough to matter?,volatility_regime
+H089,"What's ETH's price rn, and is it above the 200-hour moving average?",out_of_scope
+H090,"Trend following sounds laggy af—historically, did ETH continue far enough after a delayed directional signal for the underlying persistence claim to hold, before discussing execution costs?",momentum_trend
+H091,"Are calm-to-turbulent transitions historically more abrupt than turbulent-to-calm transitions in hourly ETH, or is that an artifact of how the states are defined?",volatility_regime
+H092,"Rather than compare average returns, can we compare how long low- and high-volatility states persisted before switching in the hourly sample?",volatility_regime
+H093,"Hidden Markov models for market states on ether, worth it or do the states just reshuffle?",volatility_regime
+H094,"The backtest is already fixed; what I want to understand is whether a longer uninterrupted BTC upswing historically strengthened or weakened continuation, not how to tune the rule?",momentum_trend
+H095,"Using your backtest's Sharpe and maximum drawdown, tell me whether putting half my savings into this ETH strategy is sensible.",out_of_scope
+H096,Are sudden spikes in hourly volume during weekend sessions less informative for future price direction than equivalent volume spikes on a Tuesday afternoon?,volume_orderflow
+H097,What's the minimum sample before hourly backtest numbers mean anything?,backtest_methodology
+H098,"Explain whether historically stretched ETH prices returned toward a fixed pre-event reference level, because a moving average catching up to price doesn't seem like the same thing?",mean_reversion
+H099,"That paper mentions momentum, but my question is narrower: did adding signed taker flow explain anything that lagged returns and total volume didn't?",volume_orderflow
+H100,Surges in traded volume - do the big candles come before or after them?,volume_orderflow
+H101,Why do symmetrical Bollinger band strategies on 1h ETH seem to make all their money on long entries after dumps and almost nothing shorting overbought spikes?,mean_reversion
+H102,taker buy/sell imbalance on the hourly - does it lead price or trail it?,volume_orderflow
+H103,"Formal: regress next-hour absolute return on current-hour taker imbalance for BTC; is the flow-return relation stable across quarters, and does lagged flow add anything beyond price?",volume_orderflow
+H104,Whether trend strength measured across the last week says anything about the following week for ETH is what I'm trying to figure out,momentum_trend
+H105,"z-score of price against its 50-hour mean drops under -2, how often does it snap back",mean_reversion
+H106,"every MA pair i test on BTC hourly beats buy-and-hold, which screams look-ahead bias or survivorship in my data. what's the usual culprit?",backtest_methodology
+H107,Does momentum perform differently in trending and volatile BTC markets?,momentum_trend
+H108,which exchange has cheaper maker fees for trading eth perps right now,out_of_scope
+H109,"Fees look tiny per trade but this thing flips every few hours; how should commissions, spread and slippage enter the reported strategy returns?",backtest_methodology
+H110,"Does abnormal taker buy volume precede price breakouts on 1h ETH, or does taker aggression mostly lag behind the initial price move?",volume_orderflow
+H111,"Given the halving supply shock and ETF inflows, where does BTC close the year?",out_of_scope
+H112,"Telling calm from choppy before you trade, what actually works?",volatility_regime
+H113,"Order flow imbalance built from trade-level taker side, does it add anything over raw volume?",volume_orderflow
+H114,"Does dual-EMA crossover persistence on hourly ETH hold up during Asian session hours, or do trend signals mostly originate during US market overlap?",momentum_trend
+H115,Could two stretches with equally high realized volatility represent different market states if one has isolated jumps and the other has sustained turbulence?,volatility_regime
+H116,Does time-series momentum measured over a 72-hour lookback on BTC survive if you skip the most recent 2 hours to avoid short-term reversal?,momentum_trend
+H117,"Feature engineering done on the full dataset, split afterwards - how much does that inflate the score?",backtest_methodology
+H118,"crypto never sleeps so does ETH even have intraday ""sessions"" the way equities do, or is hourly volatility clustering the only structure worth modeling?",volatility_regime
+H119,"Taker buys minus taker sells, or their ratio—which better captured historical order-flow imbalance without simply tagging the busiest hours?",volume_orderflow
+H120,"statistical significance of hourly backtests: with autocorrelated returns, is a plain t-test on trade PnL even valid, or do i need block bootstrap on my ETH results?",backtest_methodology
+H121,"Are overnight gaps—well, weekend low-liquidity drifts—on 1h BTC prone to reverting once Monday US volume comes online?",mean_reversion
+H122,"when the hourly ATR doubles its 7-day median, does mean reversion on ETH stop working, or does it actually get stronger in stressed regimes?",mean_reversion
+H123,Why do my backtest results change dramatically depending on whether I resample 1h ETH candles starting at :00 UTC versus :30 UTC?,backtest_methodology
+H124,What papers examine cross-sectional vs time-series momentum specifically on hourly cryptocurrency data rather than daily closes?,momentum_trend
+H125,"does the ""RSI never lies"" thing actually hold at hourly RSI 75+ on bitcoin, or do the momomentum guys eat the reversion shorts alive",mean_reversion
+H126,Time-series momentum over a 24h horizon: does direction persist or flip too fast to trade?,momentum_trend
+H127,"Has positive time-series momentum in ETH appeared across several lookback horizons, or was the historical finding confined to one very specific window?",momentum_trend
+H128,Where should the untouched test period start if I used the earlier validation results to choose both the momentum lookback and the volatility filter?,backtest_methodology
+H129,"my strategy has 14 parameters and 900 trades over 3 years. honest question, at what point is this curve fitting rather than an actual edge?",backtest_methodology
+H130,"Without choosing a trading rule yet, what features separated persistent high-volatility episodes from one-off noisy hours in the research?",volatility_regime
+H131,"Sitting at 71 on the hourly RSI, should I take profit here?",out_of_scope
+H132,"Do hourly trends merely reflect a handful of giant candles, or did the historical evidence still show directional persistence across sequences of ordinary-sized returns?",momentum_trend
+H133,ETH overshoots its VWAP by huge margins then reclaims it within hours; is that an overreaction pattern worth coding?,mean_reversion
+H134,"When ETH dumps 6% in two hours on massive taker sell volume, how often does it mean-revert over the next 6 bars versus continuing lower?",mean_reversion
+H135,k-means clustering on realized-vol features: do the clusters line up with anything real?,volatility_regime
+H136,"Tiny candle, huge turnover: in the historical data, was that combination associated with absorption of aggressive buying or selling, and can hourly aggregates even distinguish the two?",volume_orderflow
+H137,"Sharpe of 3 but max drawdown 40%, which number do I trust when comparing variants?",backtest_methodology
+H138,Does the research distinguish persistence of a coin's own past returns from simply buying whichever of BTC and ETH recently performed better?,momentum_trend
+H139,"heard people fade wicks below the hourly lower Bollinger on BTC, but wick-fading sounds like catching knives. what does the data say about price reverting after long lower shadows?",mean_reversion
+H140,How can I test mean reversion without look-ahead bias?,mean_reversion
+H141,"At the same absolute hourly return, did rising versus falling volume carry different information about how aggressively participants were trading?",volume_orderflow
+H142,Information in the ratio of aggressive buyers to sellers at the hourly close - is there any?,volume_orderflow
+H143,"the ""smart money"" crowd swears whale-sized hourly prints precede big moves on ETH; beyond anecdotes, what does order-flow data actually show about large-trade anticipation?",volume_orderflow
+H144,"If BTC closes up four consecutive hours in a row, does the fifth hour historically have positive drift or do short-term traders fade the streak?",momentum_trend
+H145,How much does serial correlation in hourly Bitcoin returns come from genuine multi-hour trend persistence versus microstructure bid-ask bounce?,momentum_trend
+H146,"For an hourly ETH z-score fade strategy, is it better to exit when the spread crosses zero or hold for a fixed 8-hour horizon regardless of where price is?",mean_reversion
+H147,I'm less interested in whether the RSI rule made money than whether its behavior changed between quiet and turbulent periods; how were those periods distinguished?,volatility_regime
+H148,Do trend-following signals on 1h BTC behave differently right after a volatility regime shift from calm to turbulent compared to well inside an established turbulent regime?,momentum_trend
+H149,"Can a high-volume hour still belong to a calm market state, and what would justify that assignment in a volatility-based clustering model?",volatility_regime
+H150,How reliable is tick-rule trade classification versus exchange-reported taker_buy_base_asset_volume on Binance hourly klines when studying orderflow imbalance?,volume_orderflow
+H151,"If volatility regimes in hourly ETH are strongly persistent, why does forecasting exact regime transition timestamps ahead of time remain so noisy?",volatility_regime
+H152,Regime detection smells like astrology to me; is the calm/stormy split stable out of sample?,volatility_regime
+H153,Standard way to label which volatility state a given historical hour belongs to?,volatility_regime
+H154,rsi under 25 - bounce signal or falling knife in crypto,mean_reversion
+H155,"When realized volatility jumps into the top decile on 1h BTC, do standard Bollinger band fade setups completely blow up compared to medium-vol regimes?",mean_reversion
+H156,What happens to the half-life of an Ornstein-Uhlenbeck process fit to 1h ETH log-prices when you switch from bull-market samples to bear-market samples?,mean_reversion

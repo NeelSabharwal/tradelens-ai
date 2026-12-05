@@ -86,7 +86,14 @@ def _header(card_id: str, split: str, hours: pd.Series, cfg: dict, *, regimes: b
 
 
 def _pattern_lines(
-    symbol: str, params: str, backtest: pd.Series, baseline: pd.Series, timing: pd.Series, event: pd.Series, cfg: dict
+    symbol: str,
+    params: str,
+    backtest: pd.Series,
+    baseline: pd.Series,
+    timing: pd.Series,
+    event: pd.Series,
+    cost_rows: pd.DataFrame,
+    cfg: dict,
 ) -> list[str]:
     n = int(event["n"])
     min_events = int(cfg["event_study"]["min_events"])
@@ -96,6 +103,10 @@ def _pattern_lines(
         event_text = f"too few events (n = {n} < {min_events}) for mean gross forward log return"
     else:
         event_text = f"mean gross forward log return {_percent(event['mean'])} (n = {n})"
+    sensitivity = "; ".join(
+        f"{row.cost_bps} bps: Sharpe {_ratio(row.sharpe)}, cumulative return {_percent(row.cum_return)}"
+        for row in cost_rows.sort_values("cost_bps").itertuples(index=False)
+    )
     return [
         "",
         f"{symbol}",
@@ -108,6 +119,7 @@ def _pattern_lines(
         f"Buy-and-hold: cumulative return {_percent(baseline['cum_return'])}, Sharpe {_ratio(baseline['sharpe'])}",
         f"Random timing Sharpe percentile: {_ratio(timing['sharpe_percentile'])}",
         f"Event study ({int(event['h'])} h): {event_text}",
+        f"Cost sensitivity (selected params): {sensitivity}",
     ]
 
 
@@ -159,7 +171,10 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
         hashes,
         "regimes",
     )
-    backtests = source["backtests"].loc[lambda rows: rows["cost_bps"].eq(cost)].set_index(_STRATEGY_KEY)
+    all_backtests = source["backtests"]
+    card_backtests = all_backtests.loc[all_backtests["cost_bps"].eq(cost)]
+    backtests = card_backtests.set_index(_STRATEGY_KEY)
+    backtests_by_strategy = all_backtests.groupby(_STRATEGY_KEY, sort=False)
     timing = source["random_timing"].loc[lambda rows: rows["cost_bps"].eq(cost)].set_index(_STRATEGY_KEY)
     events = source["events"].loc[lambda rows: rows["h"].eq(24)].set_index(_STRATEGY_KEY, drop=False)
     baselines = source["baselines"].loc[lambda rows: rows["cost_bps"].eq(cost) & rows["baseline"].eq("buy_and_hold")]
@@ -173,7 +188,11 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
         baseline = baselines.loc[baselines["split"].eq(split)].set_index("symbol").sort_index()
         for pattern, symbol, params in selected_keys:
             key = (pattern, symbol, params, split)
-            for name, table in (("backtests", backtests), ("random timing", timing), ("events", events)):
+            if key not in backtests.index:
+                raise ValueError(
+                    f"Missing backtests row at card cost {cost} bps for {pattern} {symbol} ({params}) in {split!r}"
+                )
+            for name, table in (("random timing", timing), ("events", events)):
                 if key not in table.index:
                     raise ValueError(f"Missing {name} row for {pattern} {symbol} ({params}) in split {split!r}")
             if symbol not in baseline.index:
@@ -190,8 +209,23 @@ def build_cards(cfg: dict, splits: Iterable[str] | None = None) -> dict:
                 key = (pattern, symbol, params, split)
                 lines.extend(
                     _pattern_lines(
-                        symbol, params, backtests.loc[key], baseline.loc[symbol], timing.loc[key], events.loc[key], cfg
+                        symbol,
+                        params,
+                        backtests.loc[key],
+                        baseline.loc[symbol],
+                        timing.loc[key],
+                        events.loc[key],
+                        backtests_by_strategy.get_group(key),
+                        cfg,
                     )
+                )
+            if pattern == "p1_sma_cross":
+                grid = card_backtests.loc[card_backtests["pattern"].eq(pattern) & card_backtests["split"].eq(split)]
+                lines.extend(["", f"Full parameter grid ({cost} bps per side):"])
+                lines.extend(
+                    f"{row.symbol} {row.params_id}: cumulative return {_percent(row.cum_return)}, "
+                    f"Sharpe {_ratio(row.sharpe)}, max drawdown {_percent(row.max_drawdown)}"
+                    for row in grid.sort_values(["symbol", "grid_index"]).itertuples(index=False)
                 )
             cards[card_id] = lines
 

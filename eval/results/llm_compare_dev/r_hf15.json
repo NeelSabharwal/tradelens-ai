@@ -1,0 +1,252 @@
+{
+  "summary": {
+    "label": "hf-1.5B",
+    "spec": "hf:Qwen/Qwen2.5-1.5B-Instruct",
+    "n_questions": 26,
+    "n_generated": 20,
+    "n_llm_accepted": 9,
+    "n_dont_know": 0,
+    "rejections": {
+      "no_valid_citations": 9,
+      "unsupported_number": 2
+    },
+    "median_seconds_generated": 23.5,
+    "hardware": "laptop CPU, 16 threads (WSL)"
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 24.9,
+      "raw": "Data-mining driven research involves building algorithms and models to extract insights directly from raw data rather than starting with preconceived hypotheses. This approach allows researchers to uncover hidden patterns and relationships within large datasets, enabling the creation of highly accurate predictive models. Unlike traditional approaches where hypotheses guide the exploration of data, data-mining focuses on identifying relevant features and dependencies without prior assumptions about what might be important. [TL-RESULTS-P2-TEST]"
+    },
+    {
+      "id": "D02",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 8.6,
+      "raw": "Winsorization Method\nIQR Method\nFactor Ranking Method"
+    },
+    {
+      "id": "D03",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 30.0,
+      "raw": "Walk-forward optimization involves periodically adjusting the logic or parameters of a strategy to optimize some objective function over a trailing window of time. This approach allows strategies to adapt to changing market conditions by tailoring their behavior to more recent data. In contrast, traditional parameter tuning is done once over the entire historical dataset, potentially leading to overfitting where the model performs well only on the training data but poorly on unseen data. Walk-forward optimization helps mitigate this issue by ensuring that the parameters are optimized on new, relevant data rather than the full historical record. [QC12]"
+    },
+    {
+      "id": "D04",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 25.5,
+      "raw": "Backtests need models of trade fills because they simulate real-world trading scenarios by replicating the behavior of actual traders. These models help traders understand how their strategies might perform under different conditions, such as varying market conditions or specific time periods. By using these models, traders can make informed decisions about when to enter or exit positions, manage risk, and optimize their strategies based on historical performance. [TL-RESULTS-P2-TEST]"
+    },
+    {
+      "id": "D05",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 24.2,
+      "raw": "The average true range is calculated using the formula:\n\n\\[ \\text{ATR} = \\frac{\\sum_{i=1}^{n} \\text{TR}_i}{n} \\]\n\nWhere \\( \\text{TR}_i \\) is the true range for each period \\( i \\), and \\( n \\) is the number of periods considered. The true range is defined as the greatest of three possible values:\n\n1. The difference between the highest and lowest prices of the current period.\n2. The absolute difference between the highest price of the current period and the closing price of the previous period.\n3. The absolute difference between the lowest price of the current period and the closing price of the previous period.\n\nThese calculations help determine the level of volatility observed during a given period, which can then be used to assess trends and set appropriate risk levels in trading positions."
+    },
+    {
+      "id": "D06",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 23.1,
+      "raw": "Realized variance is the sum of squared returns. It is related to realized volatility, which is the square root of the realized variance, or the square root of the RV multiplied by a suitable constant to bring the measure of volatility to an annualized scale. [WP09]"
+    },
+    {
+      "id": "D07",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 10.3,
+      "raw": "A golden cross in moving-average analysis occurs when a 50-day simple moving average crosses above a 200-day simple moving average from below. [WP03]"
+    },
+    {
+      "id": "D08",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 23.5,
+      "raw": "A hidden Markov model assumes that the market regime is unobservable, meaning the true underlying state of the economy cannot be directly observed. Instead, the model observes noisy signals that may suggest different market conditions, but these observations do not provide direct insight into the actual state of the market. [QC18]"
+    },
+    {
+      "id": "D09",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 20.9,
+      "raw": "The Binance kline file contains the following columns:\n\n- Open time\n- Open\n- High\n- Low\n- Close\n- Volume\n- Close time\n- Quote asset volume\n- Number of trades\n- Taker buy base asset volume\n- Taker buy quote asset volume\n- Ignore\n\nIn 2025, the timestamp for SPOT Data became in microseconds.\n\nRegarding the change in timestamps after 2025, the documentation states that \"Data Information SPOT **Note**: The timestamp for SPOT Data from January 1st 2025 onwards will be in microseconds.\""
+    },
+    {
+      "id": "D10",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 24.7,
+      "raw": "[WP13] (Efficient-market hypothesis, Wikipedia)\n\nThree forms of the efficient-market hypothesis:\n\n1. Weak form: Prices incorporate all publicly available information.\n2. Semi-strong form: Prices incorporate all previously released information.\n3. Strong form: Prices incorporate all information, including insider information."
+    },
+    {
+      "id": "D11",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 22.7,
+      "raw": "A typical mean-reversion algorithm selects one or more assets and computes a measure of deviation from the mean. Common measures include z-scores, Bollinger Bands, and RSI. When the deviation exceeds a threshold, such as a price dropping below the lower Bollinger Band, the algorithm enters a contrarian position by taking a short position. The algorithm exits the position when the price reverts to the mean or crosses a take-profit level. Stop-losses are used to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction. [TL-RESULTS-P2-VAL]"
+    },
+    {
+      "id": "D12",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 12.4,
+      "raw": "A series needs to be stationary before trading on its z-score because stationary processes have constant mean, variance, and autocorrelation over time, which simplifies the prediction of future values and reduces the uncertainty associated with outliers. [TL-METHOD]"
+    },
+    {
+      "id": "D13",
+      "answerable": true,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "D14",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 14.1,
+      "raw": "When you optimize parameters over a period and then backtest that same period, look-ahead bias occurs because the backtest period includes the optimized parameters, which were found using data that wasn't available at the time of optimization. This means that the backtest results might reflect the impact of those optimized parameters even though they weren't truly representative of the true market conditions. [QC11]"
+    },
+    {
+      "id": "D15",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 16.6,
+      "raw": "To avoid look-ahead bias in your backtests, you should:\n\n1. Use point-in-time data if available.\n2. Apply a reporting lag if point-in-time data is not available.\n3. Optimize on older historical data and test the optimal parameter values on recent historical data.\n4. Consider applying walk-forward optimization to minimize the risk of look-ahead bias.\n\nBy following these strategies, you can ensure that your backtests are free from look-ahead bias and provide more accurate insights into market dynamics."
+    },
+    {
+      "id": "D16",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 25.2,
+      "raw": "No, extensive backtesting using 360 years of exchange data and 4,887 test trades with the default setting of 20 indicated that the Donchian channel indicator was ineffective. The indicator yielded a win rate of 35% of trades, which resulted in an expected profit of 5 cents per dollar invested."
+    },
+    {
+      "id": "D17",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 41.9,
+      "raw": "Some sources treat technical and quantitative analysis as more or less synonymous, while others draw a sharp distinction. Technical analysis is often criticized for being less rigorous compared to fundamental analysis. [WP14]\n\nPaul Wilmott suggests that technical analysis is little more than \"charting\" and that it rarely has any predictive power. [WP14]\n\nThe efficacy of technical analysis is disputed by the efficient-market hypothesis, which states that stock market prices are essentially unpredictable. [WP14]\n\nResearch on whether technical analysis offers any benefit has produced mixed results. [WP14]\n\nIn contrast to technical analysis, fundamental analysis considers a company's financial statements, health, and the overall state of the market and economy. [WP14]\n\nPast findings on technical analysis mostly reported the profitability of specific trading rules for a given set of historical data. [TL-RESULTS-P3-VAL]\n\nThese past studies did not take the human trader into consideration as no real-world trader would mechanically adopt signals from any technical analysis method. [TL-RESULTS-P3-VAL]\n\nTherefore, to unveil the truth of technical"
+    },
+    {
+      "id": "D18",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 29.7,
+      "raw": "No, a fast trend follower cannot avoid rising costs by using limit orders instead of market orders. Limit orders are penalized by missed opportunities rather than avoiding adverse selection. The dominant cost of passive execution for a trend follower is the missed-opportunity cost of failing to be filled while the price runs away in the direction of the signal. This means that limit-order execution does not save costs; it re-labels them, replacing visible slippage with invisible opportunity loss."
+    },
+    {
+      "id": "D19",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 16.4,
+      "raw": "Once 10 bp costs were added, the machine-learning strategies did not significantly outperform buy-and-hold in Sharpe-ratio terms after bootstrap adjustment. This indicates that the transaction-cost effect is both economically large and statistically robust."
+    },
+    {
+      "id": "DU01",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU02",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU03",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 21.0,
+      "raw": "Yes, K-Means finds the same market regimes as a hidden Markov model on BTC. [TL-RESULTS-REGIMES-VAL]"
+    },
+    {
+      "id": "DU04",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU05",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU06",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU07",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 25.6,
+      "raw": "The moving-average trend pattern did not present clear self-similar behavior when applied to the detrended time series of Bitcoin (BTC) prices. Therefore, the detrending process was necessary according to the equation provided in the context. [TL-RESULTS-P1-VAL]"
+    }
+  ]
+}

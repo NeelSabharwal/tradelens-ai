@@ -13,6 +13,8 @@ import faiss
 import numpy as np
 import pandas as pd
 
+from tradelens.config import _REPO_ROOT
+
 
 def _encode(embedder, texts: list[str]) -> np.ndarray:
     return np.ascontiguousarray(embedder.encode(texts, normalize_embeddings=True), dtype=np.float32)
@@ -26,6 +28,19 @@ def build_index(chunks_df: pd.DataFrame, embedder) -> faiss.IndexFlatIP:
     index = faiss.IndexFlatIP(vectors.shape[1])
     index.add(vectors)
     return index
+
+
+def write_configured_index(cfg: dict) -> tuple[Path, int]:
+    """Build and publish a dense index for the configured chunk table."""
+    from sentence_transformers import SentenceTransformer
+
+    retrieval = cfg["retrieval"]
+    chunks = pd.read_parquet(_REPO_ROOT / retrieval["chunks_path"])
+    embedder = SentenceTransformer(cfg["models"]["embedding"])
+    index = build_index(chunks, embedder)
+    output = _REPO_ROOT / retrieval["index_path"]
+    save(index, output, chunks_digest(chunks))
+    return output, index.ntotal
 
 
 def chunks_digest(df: pd.DataFrame) -> str:

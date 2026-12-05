@@ -1,0 +1,228 @@
+"""Run one held-out evaluation after the owner's written freeze and with FREEZE=1."""
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from copy import deepcopy
+from functools import partial
+from pathlib import Path
+
+from tradelens import guard, testrun
+from tradelens.config import _REPO_ROOT, load_config
+
+
+def _relative(path: Path) -> str:
+    return str(path.relative_to(_REPO_ROOT, walk_up=True))
+
+
+def archive_cfg(cfg: dict, run: dict) -> dict:
+    """Copy the config and place evaluation outputs in the run's archive."""
+    archived = deepcopy(cfg)
+    directory = Path(cfg["eval"]["results_dir"]) / f"{run['name']}_{run['timestamp']}"
+    for section in ("results", "regimes", "cards"):
+        archived[section]["dir"] = str(directory / section)
+    for key in ("chunks_path", "index_path"):
+        archived["retrieval"][key] = str(directory / Path(cfg["retrieval"][key]).name)
+    return archived
+
+
+def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    from tradelens import cards, regimes, results
+
+    # Archive test-only tables together and pin them to the published validation selection.
+    selection = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
+    cfg = archive_cfg(cfg, run)
+    archived_selection = _REPO_ROOT / cfg["results"]["dir"] / selection.name
+    archived_selection.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(selection, archived_selection)
+    paths = results.run_results(cfg, ["test"])
+    regime_output = regimes.run_regimes(cfg, ["test"])
+    card_output = cards.build_cards(cfg, ["test"])
+    return {
+        "results": {name: _relative(path) for name, path in paths.items()},
+        "regimes_dir": _relative(regime_output["dir"]),
+        "cards": [_relative(card_output["dir"] / f"{card_id}.md") for card_id in card_output["cards"]],
+        "summary": {"regime_k": regime_output["k"], "n_cards": len(card_output["cards"])},
+    }
+
+
+def _quant_cards(cfg: dict) -> Path:
+    log = _REPO_ROOT / cfg["eval"]["test_run_log"]
+    quant_run = max(
+        (entry for entry in testrun.read_log(log) if entry["name"] == "quant"),
+        key=lambda entry: entry["timestamp"],
+        default=None,
+    )
+    if quant_run is None:
+        raise testrun.RerunRefused("RAG requires archived test cards from a logged quant run.")
+    source = _REPO_ROOT / archive_cfg(cfg, quant_run)["cards"]["dir"]
+    if not (source / "index.json").is_file():
+        raise testrun.RerunRefused(f"The latest logged quant run has no archived cards at {source}.")
+    return source
+
+
+def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    import yaml
+
+    from tradelens import ask, chunking, index, llm, rag_eval, rag_scoring
+
+    source = _quant_cards(cfg)
+    cfg = archive_cfg(cfg, run)
+    shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"])
+    cfg["ask"]["card_split"] = "test"
+    env = dict(os.environ, TRADELENS_LLM_BACKEND=args.backend)
+    backend = llm.configured_backend(cfg, env)
+    device = "cuda" if backend == "gpu" else "cpu"
+    chunks_path, _ = chunking.write_configured_chunks(cfg)
+    index_path, _ = index.write_configured_index(cfg)
+    classify, classifier_name = llm.make_classifier(cfg)
+    retrieve = llm.make_retriever(cfg)
+    generate = llm.make_generate(cfg, backend, device)
+    pipeline = ask.Pipeline(cfg, classify, retrieve, generate)
+
+    questions = rag_eval.load_test_questions(cfg)
+    k = cfg["retrieval"]["k"]
+    scored = rag_scoring.score_questions(questions, pipeline, retrieve, k)
+    settings = cfg["eval"]
+    results_path = _REPO_ROOT / settings["results_questions"]
+    results_questions = yaml.safe_load(results_path.read_text(encoding="utf-8"))["questions"]
+    results_scores = rag_scoring.score_results_questions(results_questions, pipeline)
+    grading_path = rag_scoring.grading_sheet_path(_REPO_ROOT / settings["grades_dir"], run["timestamp"])
+    rag_scoring.write_grading_sheet(questions, scored["rows"], grading_path)
+    return {
+        **scored,
+        "results_questions": results_scores,
+        "backend": backend,
+        "classifier": classifier_name,
+        "k": k,
+        "chunks_path": _relative(chunks_path),
+        "index_path": _relative(index_path),
+        "grading_sheet": _relative(grading_path),
+    }
+
+
+def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
+    import torch
+
+    from tradelens import classifier_eval, intents
+    from tradelens import intent_models as im
+    from tradelens.data import sha256_file
+
+    settings = cfg["classifier"]
+    classes = cfg["intents"]["classes"]
+    train = intents.load_dataset(cfg, ["train"])
+    t1 = intents.load_dataset(cfg, ["test"])
+    hard = intents.load_held_out_questions(cfg)
+    ambiguous = intents.load_held_out_ambiguous(cfg)
+    torch.set_num_threads(settings["inference_threads"])
+    models = {name: model.predict for name, model in im.fitted_baselines(cfg, train)}
+
+    def predict_prompt(model_name, texts):
+        generate = im.qwen_generate_fn(model_name, cfg)
+        return im.PromptClassifier(generate, cfg).predict(texts)
+
+    if not args.skip_prompt:
+        for model_name in settings["prompt_models"]:
+            models[f"B4 {model_name}"] = partial(predict_prompt, model_name)
+
+    base = _REPO_ROOT / settings["model_dir"]
+    checkpoints = {}
+    dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
+    first_predictions = []
+
+    def predict_checkpoint(path, first, texts):
+        labels, _ = im.IntentClassifier.load(path).predict_batch(texts)
+        if first:
+            first_predictions.extend(labels[len(t1) : len(t1) + len(hard)])
+        return labels
+
+    for seed in settings["seeds"]:
+        path = base if seed == im.CHECKPOINT_SEED else base.with_name(f"{base.name}-seed-{seed}")
+        if (path / "config.json").is_file():
+            im.check_checkpoint_meta(path, cfg, dataset_sha256, seed=seed)
+            name = f"FT {seed}"
+            models[name] = partial(predict_checkpoint, path, not checkpoints)
+            checkpoints[name] = _relative(path)
+
+    table = classifier_eval.classifier_table(
+        models, t1, hard, classes, ambiguous=None if ambiguous.empty else ambiguous
+    )
+    # Represent unavailable metrics with JSON null.
+    rows = table.astype(object).where(table.notna(), None).to_dict("records")
+    ft_rows = [row for row in rows if row["model"] in checkpoints]
+    score_columns = ["t1_accuracy", "t1_macro_f1", "t2_macro_f1", "t3_oos_recall"]
+    seed_stats = {key: im.mean_sd(ft_rows, key) for key in score_columns if ft_rows and ft_rows[0][key] is not None}
+    error_path = None
+    if not hard.empty and ft_rows:
+        path = _REPO_ROOT / cfg["eval"]["grades_dir"] / "classifier_errors.csv"
+        classifier_eval.write_error_sheet(hard, first_predictions, path)
+        error_path = _relative(path)
+
+    latency_path = _REPO_ROOT / settings["out_dir"] / "latency.json"
+    latency = json.loads(latency_path.read_text(encoding="utf-8")) if latency_path.is_file() else None
+    return {
+        "table": rows,
+        "summary": {
+            "n_t1": len(t1),
+            "n_t2": len(hard),
+            "n_either": len(ambiguous),
+            "ft_seed_mean_sd": seed_stats,
+        },
+        "t2_note": "The owner's question set is empty." if hard.empty else None,
+        "checkpoints": checkpoints,
+        "prompts_skipped": args.skip_prompt,
+        "latency": latency,
+        "latency_path": _relative(latency_path) if latency is not None else None,
+        "error_sheet": error_path,
+    }
+
+
+def _owner_questions_ready(cfg: dict) -> bool:
+    """Check (after the freeze) that T2 has rows, so the one-time classifier run is not spent on an empty set."""
+    from tradelens import intents
+
+    return not intents.load_held_out_questions(cfg).empty
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="name", required=True)
+    commands.add_parser("quant", help="Build and archive held-out results, regimes, and cards").set_defaults(
+        evaluate=_quant
+    )
+    rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
+    rag.set_defaults(evaluate=_rag)
+    rag.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
+    classifier = commands.add_parser(
+        "classifier",
+        help="Score intent models",
+        epilog="Additional fine-tuned checkpoints are loaded from sibling directories named <model_dir>-seed-<seed>.",
+    )
+    classifier.set_defaults(evaluate=_classifier)
+    classifier.add_argument("--skip-prompt", action="store_true", help="Skip the zero-shot Qwen baselines")
+    args = parser.parse_args()
+
+    cfg = load_config()
+    try:
+        with testrun.lock():
+            guard.require_frozen(f"Test run {args.name!r}")
+            testrun.require_freeze_answer()
+            if args.name == "rag":
+                _quant_cards(cfg)
+            if args.name == "classifier" and not _owner_questions_ready(cfg):
+                print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
+                return 2
+            run = testrun.start(cfg, args.name)
+            payload = args.evaluate(cfg, run, args)
+            path = testrun.finish(cfg, run, payload)
+    except (guard.SealedSplitError, testrun.RerunRefused) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

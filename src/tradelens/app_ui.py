@@ -50,7 +50,9 @@ _ABOUT = """Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
 **Not investment advice.** TradeLens uses historical BTC and ETH spot data.
 The intent classifier can misroute questions, and retrieval can miss relevant passages.
 The small language model can misread the evidence. Extractive fallback shows source excerpts, which may be incomplete.
-When the GPU quota is used up, the fallback is a simple keyword search and may show loosely related passages.
+When the GPU quota is used up, the app runs the same classifier and search on CPU
+and shows source excerpts instead of a written answer.
+If those models cannot load, it falls back to a simple keyword search that may show loosely related passages.
 Validation figures are in-sample for parameter selection.
 
 [Project repository](https://github.com/NeelSabharwal/tradelens-ai) ·

@@ -227,6 +227,7 @@
       "id": "DU02",
       "ranked_docs": [
         "AX03",
+        "TL-RESULTS-P1-VAL",
         "AX02"
       ],
       "rr": null,
@@ -292,9 +293,9 @@
   ],
   "provenance": {
     "chunks_path": "artifacts/chunks.parquet",
-    "config_hash": "449c04eb4a05607b78acdbda838cc9081b844a194964a7de429d38180dae26ea",
+    "config_hash": "7f5d10752644507cc5201f8a5beeec58e2e70b5733564987b359013b59fffe55",
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "git_commit": "26f0dba437d5462dc94b6bcbb5debbae283467a0",
+    "git_commit": "41fcf09bb40a8dfd03201f5816a4614202884cce",
     "index_path": "artifacts/faiss.index",
     "questions_path": "eval/rag_dev.yaml"
   }

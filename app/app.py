@@ -3,9 +3,11 @@
 import argparse
 import os
 import sys
+import time
 import traceback
 from functools import cache
 from pathlib import Path
+from threading import Lock
 
 app_dir = Path(__file__).resolve().parent
 src = app_dir.parent / "src"
@@ -19,6 +21,7 @@ CFG = load_config()
 BACKEND = llm.configured_backend(CFG, os.environ)
 PIPELINE = None
 CLASSIFIER_NAME = None
+_cpu_pipeline_lock = Lock()
 
 
 @cache
@@ -33,6 +36,35 @@ def _fallback_pipeline():
         return llm.keyword_retrieve(load_chunks(), question, k)
 
     return ask.Pipeline(CFG, llm.make_keyword_classifier(CFG), retrieve, generate=None, tau=None)
+
+
+@cache
+def _cpu_pipeline() -> ask.Pipeline | None:
+    try:
+        return ask.Pipeline(
+            CFG,
+            llm.make_classifier(CFG, device="cpu")[0],
+            llm.make_retriever(CFG, device="cpu"),
+            generate=None,
+        )
+    except Exception as exc:
+        ask.log_exception("cpu_fallback", exc)
+        return None
+
+
+def _fallback_answer(question: str, unavailable: str) -> ask.AskResult:
+    # Serialize the first cache lookup so concurrent requests share one build attempt.
+    with _cpu_pipeline_lock:
+        pipeline = _cpu_pipeline()
+    if pipeline is not None:
+        try:
+            result = pipeline.answer(question, unavailable=unavailable)
+        except Exception as exc:
+            ask.log_exception("cpu_fallback", exc)
+        else:
+            if result.reason != "retrieval_unavailable":
+                return result
+    return _fallback_pipeline().answer(question, unavailable=unavailable)
 
 
 if BACKEND == "gpu":
@@ -60,18 +92,23 @@ if BACKEND == "gpu":
         class _GpuPipeline:
             def answer(self, question):
                 try:
-                    stage = gpu_stage(question)
+                    started = time.perf_counter()
+                    try:
+                        stage = gpu_stage(question)
+                    finally:
+                        elapsed = time.perf_counter() - started
+                        print(f"tradelens: gpu_stage seconds={elapsed:.1f}", file=sys.stderr, flush=True)
                 except Exception as exc:
                     ask.log_exception("gpu_stage", exc)
                     unavailable = "gpu_quota" if type(exc).__name__ == "ZeroGPUQuotaExceeded" else "gpu_unavailable"
-                    return _fallback_pipeline().answer(question, unavailable=unavailable)
+                    return _fallback_answer(question, unavailable=unavailable)
                 if stage.refusal == "retrieval_unavailable":
                     print(
-                        "tradelens: gpu_stage reason=retrieval_unavailable; using keyword fallback",
+                        "tradelens: gpu_stage reason=retrieval_unavailable; using CPU fallback",
                         file=sys.stderr,
                         flush=True,
                     )
-                    return _fallback_pipeline().answer(question, unavailable="gpu_unavailable")
+                    return _fallback_answer(question, unavailable="gpu_unavailable")
                 return gpu_pipeline.finish(stage)
 
         PIPELINE = _GpuPipeline()

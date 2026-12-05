@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -383,3 +384,23 @@ def test_gpu_stage_failure_labels_the_fallback(exc_name, reason, header_attr):
     assert out.returncode == 0, out.stderr[-2000:]
     assert out.stdout.strip().splitlines()[-1] == f"extractive {reason} True", out.stdout
     assert f"reason={reason}" in out.stderr
+
+
+# ---------- GPU step timing in the logs (M8) ----------
+
+
+def test_gpu_stage_time_is_logged_without_visitor_text():
+    code = (
+        "import sys; sys.path.insert(0, 'app')\n"
+        "from tradelens import llm\n"
+        "llm.make_retriever = lambda *a, **k: (lambda q, k: [])\n"
+        "llm.make_classifier = lambda cfg, device='cpu': (lambda q: ('backtest_methodology', 0.9), 'fake')\n"
+        "llm.make_generate = lambda *a, **k: None\n"
+        "import app\n"
+        "app.PIPELINE.answer('secret-visitor-question')\n"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert re.search(r"tradelens: gpu_stage seconds=\d+\.\d", out.stderr), out.stderr[-1000:]
+    assert "secret-visitor-question" not in out.stderr

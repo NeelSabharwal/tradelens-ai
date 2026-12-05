@@ -4,15 +4,55 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Answered
+
+## Q9 — The quota fallback doesn't refuse unanswerable questions (blocks: none; the app works)
+**Context:** on the live Space, the built-in example "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" showed passages instead of a refusal. The Space log shows `ZeroGPUQuotaExceeded`, so the answer came from the quota fallback. That fallback uses keyword rules for the classifier and keyword overlap for retrieval, refusing below `keyword_min_fraction` 0.5 (Q5 A). With the GPU working, the same question is refused: MiniLM best score 0.387 < τ 0.5225.
+
+Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions (`eval/rag_dev.yaml`):
+- **GPU path (τ):** 5 are refused, including the funding-rate question.
+- **Keyword fallback:** all 7 score ≥ 0.5, so none is refused (VPIN 0.5, Binance founder 0.5, bid-ask spread 0.5, funding rate 0.625, ETH drawdown 0.667).
+- No dev unanswerable is refused in the fallback, so a different example would leak the same way whenever a visitor's quota runs out.
+
+**Options:**
+- A. In the fallback, run the real retrieval on CPU (MiniLM, about 0.1 s per question) and the fine-tuned classifier on CPU, so τ and layer-1 refusal apply exactly as on the GPU. Only generation needs the GPU. It touches the refusal path (AC6.1, AC6.2, AC6.5), so it needs your OK and new tests.
+- B. Keep the fallback as it is (Q5 A, which already says it may show loosely related passages), and rely on the About tab's note.
+- C. Swap the example for one that the fallback happens to refuse. No dev unanswerable qualifies, so this means inventing one tuned to the keyword scorer. Not recommended: it would hide the behaviour, not fix it.
+
+**Recommendation:** A.
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q9 option A"). Applied: `app/app.py` builds the fine-tuned classifier and MiniLM retrieval on CPU at the first GPU failure (lazy, cached) and answers extractively with the configured τ; the keyword pipeline stays as the last resort. With real models, the dev refusals match the main pipeline question by question.
+
+## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
+**Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
+**Options:**
+- A. Add cost-sensitivity rows (0/5/10/12/20 bps) and the full P1 grid to the test cards before the freeze. The cards get longer, and they must still pass the forbidden-wording check.
+- B. Keep the cards as they are and report R1/R5 as "not answerable from the cards" in the results.
+**Recommendation:** A. It's a small card-builder change, done and checked on val before the freeze.
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q6 and Q7 as recommended"). Applied: every pattern card shows the selected parameters at each cost level, and the P1 card lists the full grid at the card cost. Train/val cards rebuilt; test cards get the same lines at the one-time run.
+
+## Q7 — AC8.5 says the ablations use "the same 26 questions" (blocks: none)
+**Context:** the ablations (k 2/4/6, τ on/off, generation model) ran on the 26 dev questions (`eval/rag_dev.yaml`). Running them on the held-out test questions would mean several test runs, which the one-time rule (AC8.1) forbids.
+**Options:**
+- A. Dev questions only. The results say so (current).
+- B. Also run the ablations on the test questions once, after the freeze. This counts as extra test runs and needs re-run approvals.
+**Recommendation:** A.
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q6 and Q7 as recommended"). Applied: SPEC AC8.5 note; ablations stay on the dev questions.
+
+## Q8 — The hard-set files use CRLF line endings, so two header tests fail (blocks: PR for feat/hard-set going green)
+**Context:** `data/intents/hard.csv` and `data/intents/hard_ambiguous.csv` were committed with Windows (CRLF) line endings. The AC4.4 test `test_hard_file_is_header_only` and the new `test_ambiguous_file_header_matches_config` read only the header bytes and expect `id,text,label\n` / `id,text,label_a,label_b\n`, so they fail. Loading is unaffected (pandas reads CRLF). Both files are protected and the existing test can't be changed without you, so I've left both alone. CI on that branch stays red until you choose.
+**Options:**
+- A. Convert both files to LF line endings: a line-ending-only change, with no row added, removed or edited, done without opening the rows (`sed -i 's/\r$//'`; checked with `git diff --stat` and a row count only). Whoever committed the files (the coordinator) or Claude with your OK.
+- B. Change both header tests to accept either `\n` or `\r\n`.
+**Recommendation:** A. LF matches every other data file, and the tests stay as they are.
+**Answer:** A (owner, 5 Dec 2026: "convert the hard-set files to LF"). Applied: only CR bytes removed (hard.csv 157, hard_ambiguous.csv 13, one per line); line counts unchanged (157, 13); rows not opened.
+
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
 **Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
 **Options:**
 - A. Keep events (current). Simple, tested, conservative for dependence between events.
 - B. Hourly null test: resample 24-hour blocks of the split's forward-return series, draw n pseudo-events per resample, compare means. Closer to doc 03 wording; ~half a day of work and new tests.
 **Recommendation:** A, with the convention stated in the report's methods section.
-**Answer:**
-
-## Answered
+**Answer:** B, 24-hour blocks (owner, 5 Dec 2026). Applied: `events.hourly_block_bootstrap_pvalue` (event positions fixed, the split's valid hourly forward returns resampled in circular 24-hour blocks, 2,000 resamples, seed 42); config `event_study.bootstrap.unit: hours`; train/val results regenerated.
 
 ## Q5 — A test I wrote asks for something keyword search cannot do (blocks: PR #12 going green; T6.1 fallback only)
 **Context:** `tests/test_ask.py::test_keyword_fallback_on_real_chunks` (written by Claude in M6 review round 2) requires the GPU-failure keyword fallback to score the built-in example "How can I test mean reversion without look-ahead bias?" at least `ask.keyword_min_fraction` (0.7) **and** the unanswerable "What funding rate did BTCUSDT perpetual futures pay in Q1 2024?" below it. With word overlap and a principled stop-word list, the scores are 0.57 and 0.625, so no threshold satisfies both. Changing the test needs your OK (CLAUDE.md), so it is left failing. A second test, `tests/test_app.py::test_gpu_retrieval_error_uses_keyword_fallback` (the GPU-failure path should still answer the mean-reversion example), fails for the same reason at the current `keyword_min_fraction: 0.7`; Claude's attempts to change the test or lower the threshold were blocked by the permission classifier as needing you, so both stay red and PR #12 stays draft until you answer. This only affects the degraded mode used when the ZeroGPU call fails. That mode shows quoted passages, never generated claims.

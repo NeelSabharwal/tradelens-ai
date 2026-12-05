@@ -290,3 +290,66 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Owner:** Atul, 15:49 UTC in the thread: "go ahead with GPU slot 15 s and the clearer quota message, including the SPEC lines".
 - **Decision:** `llm.gpu_duration_s: 15` (SPEC §5). When ZeroGPU raises `ZeroGPUQuotaExceeded`, the fallback header is "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); here are the most relevant passages:" (SPEC AC6.5). The logged reasons are `gpu_quota` for that case and `gpu_unavailable` for other GPU-call failures; before this, both were logged as `extractive_backend`.
 - **Live finding (not changed here):** once the quota allows the GPU call, the answers on the Space fail the post-check (`no_valid_citations` ×3, `unsupported_number` ×1). Locally, Qwen2.5-1.5B passes the post-check on 2 of 4 example questions, and a one-shot format example doesn't improve that (also 2 of 4). Prompt and model are SPEC-fixed, so the options are with the owner.
+
+## 2026-12-05 — Space generation model: Qwen2.5-3B-Instruct (owner)
+- **Owner:** Atul, 17:02 UTC in the thread: "switch the Space model to Qwen2.5-3B-Instruct, including the SPEC lines". `llm.gpu_model` changes, along with SPEC §4 (stack) and §5 (backend) and the READMEs.
+- **Evidence:** dev questions only (`eval/rag_dev.yaml`, 26), using the app's prompt, retrieval, cards and every post-check, greedy, up to 220 tokens (`scripts/compare_gen_models.py`, results in `eval/results/llm_compare_dev/`). 6 questions are refused before generation, so 20 are generated.
+  - 1.5B: 9/20 accepted (9 `no_valid_citations`, 2 `unsupported_number`), about 24 s per answer on laptop CPU.
+  - 3B: 16/20 accepted (2 + 2), about 48 s on CPU.
+  - 7B (4-bit via Ollama; the full model doesn't fit in 15 GB RAM): 4/5 before it was stopped at about 200 s per answer.
+- **Reason:** 3B nearly doubles the share of written answers that pass the checks. It's €0 on ZeroGPU and a 6 GB download. On the GPU it should take a few seconds per answer, inside the 15 s slot; this is not yet measured live.
+- **Unchanged:** the AC4.5 baselines (`classifier.prompt_models`) and the AC8.5 ablation naming are classifier and offline-ablation items, not the Space generator. `space_smoke/` keeps its 1.5B default.
+
+## 2026-12-05 — M8 evaluation tooling (built before the freeze)
+- **Decision:**
+  - `scripts/run_test_eval.py {quant,rag,classifier}` is the only way to run the held-out evaluations. It needs FREEZE=1.
+  - `testrun.start` logs each run at its **start** in `eval/results/test_runs.jsonl`, so a run that crashes after touching test data still counts. A second run of the same name needs `TRADELENS_RERUN=<name>` plus one `Re-run approved: <name>` line in this file per extra run (AC8.1).
+  - Results go to `eval/results/<name>_<timestamp>.json` with the config hash, commit and seeds.
+  - Quant test tables are archived under `eval/results/quant_<ts>/` and pinned to the published val selection.
+  - The classifier run refuses to start while the hard set has no rows, so the one-time run isn't spent on an empty T2.
+- **Grading choices:**
+  - "≥ 70 % of answers graded correct" is computed over the 19 answerable questions; refusals are scored separately.
+  - "beats every baseline" compares the fine-tuned seed mean T2 macro-F1 with each baseline's.
+  - The met/missed table (`reports/tables/met_missed.md`) shows "pending (freeze)" or "pending (grading)" until the inputs exist.
+- **Dev ablations (AC8.5, run now; dev only), 26 questions:**
+  - Retrieval is the same at k = 4 and 6 (Hit@4 19/19, MRR 0.965); k = 2 gives 18/19.
+  - With τ on: 1 false refusal, 5/7 correct refusals. With τ off: 0 and 0/7. None of the dev unanswerables is an out-of-scope type, so only τ refuses them.
+  - Generation acceptance: 0.5B 9/20, 1.5B 9/20, 3B 16/20 (extra row; the Space model).
+
+## 2026-12-05 — Event-study bootstrap in 24-hour blocks (owner, Q2 option B)
+- **Owner:** Atul, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
+- **Decision:** `events.hourly_block_bootstrap_pvalue`. For each horizon h and split, the null holds the real event positions fixed (same n, same spacing) and resamples the split's valid hourly h-hour forward returns in circular 24-hour blocks. That gives 2,000 resamples with seed 42. The statistic is the event mean minus the series mean, two-sided, p = (1 + #extreme)/(R + 1). Config: `event_study.bootstrap.unit: hours`; any other unit raises. The 24-event function stays in `events.py` for comparison, unused by `event_study`.
+- **No look-ahead:** the null uses only the same in-split forward-return series that the observed mean and unconditional mean already use.
+- **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
+- **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).
+
+## 2026-12-05 — Hard set: 156 rows plus a 12-row ambiguous set (owner)
+- **Owner:** Atul's team wrote 240 questions (60 each); after de-duplication the approved hard set is 156 rows, 26 per class. For questions where the team could not settle one label, Atul agreed to keep both labels ("we could defo do that"). Those 12 rows are in `data/intents/hard_ambiguous.csv` (`id,text,label_a,label_b`). The files were committed on `feat/hard-set`; agents never opened them.
+- **Decision:**
+  - The ambiguous file is sealed like `hard.csv`: it is read only by `intents.load_held_out_ambiguous` with `FREEZE=1`, and a test stops any other module or script naming it.
+  - Scoring: a prediction is correct if it equals either label. This is reported as `t2_either_accuracy` (n = 12) next to T2, never merged into T2 macro-F1 or out-of-scope recall.
+  - The T8 error sheet uses only the single-label rows.
+  - The §1 targets and their measurement are unchanged.
+- **Why not put the same question in hard.csv twice, once under each label:** every copy would be scored against one label. A model that picks one of the two acceptable labels would then be marked wrong on the other copy, and macro-F1 would count the question twice. A separate either-label accuracy keeps the headline metric clean and still uses the questions.
+- **Alternatives:** drop the ambiguous questions (loses the team's work); pick one label per question (the label the team couldn't agree on would decide the score).
+
+## 2026-12-05 — Report writing is out of Claude's scope (owner)
+- **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
+- **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
+
+## 2026-12-05 — Q6 and Q7 (owner, as recommended)
+- **Owner:** Atul, in the thread: "go ahead with Q6 and Q7 as recommended".
+- **Q6:** every TL-RESULTS pattern card adds a "Cost sensitivity (selected params)" line per symbol. It gives Sharpe and cumulative return at each cost level in the backtest table (0/5/10/12/20 bps per side). The P1 card adds a "Full parameter grid" section at the card cost (12 bps), so R1 (the 24/168 trend) and R5 (20 bps sensitivity) can be answered from the cards. All numbers come from the tables, as before. Train/val cards, chunks and index are rebuilt now; the test cards get the same lines only at the one-time test run after the freeze.
+- **Q7:** AC8.5 ablations use the 26 dev questions. Using the held-out test questions would mean several test runs (AC8.1). Recorded as a note under AC8.5; the AC itself is unchanged.
+
+## 2026-12-05 — Unanswerable example kept; the quota-fallback leak goes to the owner (Q9)
+- **Context:** the coordinator asked for the built-in funding-rate example to be replaced, because it wasn't refused on the live Space.
+- **Finding:** it is refused on the GPU path. The miss happens only in the quota fallback, where none of the 7 dev unanswerables is refused (keyword scores all ≥ 0.5).
+- **Decision:** no example change; a swap would hide the behaviour, not fix it. Owner question Q9 recommends real retrieval and the fine-tuned classifier on CPU in the fallback. τ, the classifier and `keyword_min_fraction` are unchanged.
+
+## 2026-12-05 — Q9 option A: real classifier and retrieval on CPU in the GPU fallback (owner)
+- **Owner:** Atul, in the thread: "go ahead with Q9 option A".
+- **Decision:** when the ZeroGPU call fails (quota or error), `app/app.py` answers with a CPU pipeline: the fine-tuned classifier plus MiniLM dense retrieval with the configured τ, no generation, and the existing quota/unavailable header. It is built lazily on the first fallback and cached, so the main process starts as before. If it can't be built, raises, or reports `retrieval_unavailable`, the keyword pipeline (Q5 A) is the last resort. Failures are logged as type and location only.
+- **Evidence (dev set only, real models):** the fallback refuses exactly the dev questions the main τ pipeline refuses (`tests/test_app_cpu_fallback.py`, slow test). That includes the funding-rate example, which the keyword fallback let through.
+- **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
+- **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
