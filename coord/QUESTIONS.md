@@ -22,6 +22,14 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Answered
 
+## Q8 — The hard-set files use CRLF line endings, so two header tests fail (blocks: PR for feat/hard-set going green)
+**Context:** `data/intents/hard.csv` and `data/intents/hard_ambiguous.csv` were committed with Windows (CRLF) line endings. The AC4.4 test `test_hard_file_is_header_only` and the new `test_ambiguous_file_header_matches_config` read only the header bytes and expect `id,text,label\n` / `id,text,label_a,label_b\n`, so they fail. Loading is unaffected (pandas reads CRLF). Both files are protected and the existing test can't be changed without you, so I've left both alone. CI on that branch stays red until you choose.
+**Options:**
+- A. Convert both files to LF line endings: a line-ending-only change, with no row added, removed or edited, done without opening the rows (`sed -i 's/\r$//'`; checked with `git diff --stat` and a row count only). Whoever committed the files (the coordinator) or Claude with your OK.
+- B. Change both header tests to accept either `\n` or `\r\n`.
+**Recommendation:** A. LF matches every other data file, and the tests stay as they are.
+**Answer:** A (owner, 5 Dec 2026: "convert the hard-set files to LF"). Applied: only CR bytes removed (hard.csv 157, hard_ambiguous.csv 13, one per line); line counts unchanged (157, 13); rows not opened.
+
 ## Q2 — Event-study bootstrap: block of 24 events or 24 hours? (blocks: none)
 **Context:** AC2.8 says "block-bootstrap p-value (block 24, 2,000 resamples)"; doc 03 §3.3 says "block 24 h". The code resamples the event excess returns in blocks of 24 *events* (events are already ≥ h hours apart). The review flagged the unit mismatch.
 **Options:**

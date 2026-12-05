@@ -323,6 +323,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
 - **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).
 
+## 2026-12-05 — Hard set: 156 rows plus a 12-row ambiguous set (owner)
+- **Owner:** Atul's team wrote 240 questions (60 each); after de-duplication the approved hard set is 156 rows, 26 per class. For questions where the team could not settle one label, Atul agreed to keep both labels ("we could defo do that"). Those 12 rows are in `data/intents/hard_ambiguous.csv` (`id,text,label_a,label_b`). The files were committed on `feat/hard-set`; agents never opened them.
+- **Decision:**
+  - The ambiguous file is sealed like `hard.csv`: it is read only by `intents.load_held_out_ambiguous` with `FREEZE=1`, and a test stops any other module or script naming it.
+  - Scoring: a prediction is correct if it equals either label. This is reported as `t2_either_accuracy` (n = 12) next to T2, never merged into T2 macro-F1 or out-of-scope recall.
+  - The T8 error sheet uses only the single-label rows.
+  - The §1 targets and their measurement are unchanged.
+- **Why not put the same question in hard.csv twice, once under each label:** every copy would be scored against one label. A model that picks one of the two acceptable labels would then be marked wrong on the other copy, and macro-F1 would count the question twice. A separate either-label accuracy keeps the headline metric clean and still uses the questions.
+- **Alternatives:** drop the ambiguous questions (loses the team's work); pick one label per question (the label the team couldn't agree on would decide the score).
+
 ## 2026-12-05 — Report writing is out of Claude's scope (owner)
 - **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
 - **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
