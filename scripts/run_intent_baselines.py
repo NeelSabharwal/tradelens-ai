@@ -19,13 +19,7 @@ def main() -> int:
     seed = cfg["intents"]["split"]["seed"]
     rows = []
 
-    for name, model in [
-        ("B0", im.MajorityBaseline()),
-        ("B1", im.KeywordBaseline(cfg)),
-        ("B2", im.TfidfLR(seed)),
-        ("B3", im.FrozenEncoderLR(im.distilbert_cls_features(cfg), seed)),
-    ]:
-        model.fit(train["text"], train["label"])
+    for name, model in im.fitted_baselines(cfg, train):
         scores = im.metrics(val["label"], model.predict(val["text"]), classes)
         rows.append({"model": name, "split": "val", "seed": seed, **scores})
 

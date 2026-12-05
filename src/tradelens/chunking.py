@@ -8,6 +8,7 @@ import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
@@ -257,3 +258,18 @@ def build_chunks(cfg: dict, tokenizer) -> pd.DataFrame:
     for document in card_documents(cfg):
         chunks.extend(chunk_document(document["text"], document, cfg, tokenizer, preserve_lines=True))
     return pd.DataFrame(chunks, columns=CHUNK_COLUMNS)
+
+
+def write_configured_chunks(cfg: dict) -> tuple[Path, int]:
+    """Build and publish the chunk table with the configured embedding tokenizer."""
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(cfg["models"]["embedding"])
+    chunks = build_chunks(cfg, tokenizer)
+    output = _REPO_ROOT / cfg["retrieval"]["chunks_path"]
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp_dir:
+        staged = Path(temp_dir) / output.name
+        chunks.to_parquet(staged, index=False)
+        staged.replace(output)
+    return output, len(chunks)

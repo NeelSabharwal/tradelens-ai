@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+import time
 import traceback
 from functools import cache
 from pathlib import Path
@@ -60,7 +61,12 @@ if BACKEND == "gpu":
         class _GpuPipeline:
             def answer(self, question):
                 try:
-                    stage = gpu_stage(question)
+                    started = time.perf_counter()
+                    try:
+                        stage = gpu_stage(question)
+                    finally:
+                        elapsed = time.perf_counter() - started
+                        print(f"tradelens: gpu_stage seconds={elapsed:.1f}", file=sys.stderr, flush=True)
                 except Exception as exc:
                     ask.log_exception("gpu_stage", exc)
                     unavailable = "gpu_quota" if type(exc).__name__ == "ZeroGPUQuotaExceeded" else "gpu_unavailable"
