@@ -332,3 +332,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - The §1 targets and their measurement are unchanged.
 - **Why not put the same question in hard.csv twice, once under each label:** every copy would be scored against one label. A model that picks one of the two acceptable labels would then be marked wrong on the other copy, and macro-F1 would count the question twice. A separate either-label accuracy keeps the headline metric clean and still uses the questions.
 - **Alternatives:** drop the ambiguous questions (loses the team's work); pick one label per question (the label the team couldn't agree on would decide the score).
+
+## 2026-12-05 — Report writing is out of Claude's scope (owner)
+- **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
+- **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
