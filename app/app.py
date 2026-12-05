@@ -63,14 +63,15 @@ if BACKEND == "gpu":
                     stage = gpu_stage(question)
                 except Exception as exc:
                     ask.log_exception("gpu_stage", exc)
-                    return _fallback_pipeline().answer(question)
+                    unavailable = "gpu_quota" if type(exc).__name__ == "ZeroGPUQuotaExceeded" else "gpu_unavailable"
+                    return _fallback_pipeline().answer(question, unavailable=unavailable)
                 if stage.refusal == "retrieval_unavailable":
                     print(
                         "tradelens: gpu_stage reason=retrieval_unavailable; using keyword fallback",
                         file=sys.stderr,
                         flush=True,
                     )
-                    return _fallback_pipeline().answer(question)
+                    return _fallback_pipeline().answer(question, unavailable="gpu_unavailable")
                 return gpu_pipeline.finish(stage)
 
         PIPELINE = _GpuPipeline()

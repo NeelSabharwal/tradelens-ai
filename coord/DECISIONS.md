@@ -285,3 +285,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Never the question, never exception messages (they can carry user or quota details).
 - **Reason:** the cause can't be found without a log line. Prompt, model and post-check are SPEC-fixed (AC6.3–AC6.5), so nothing changes there before the cause is known.
 - **Context:** locally, Qwen2.5-1.5B with the current prompt fails the citation check on 2 of 3 typical questions (`no_valid_citations`). If the logs show that as the reason on the Space, the next step is an owner question (prompt or model change).
+
+## 2026-12-05 — GPU slot 15 s and a quota-specific fallback header (owner)
+- **Owner:** Atul, 15:49 UTC in the thread: "go ahead with GPU slot 15 s and the clearer quota message, including the SPEC lines".
+- **Decision:** `llm.gpu_duration_s: 15` (SPEC §5). When ZeroGPU raises `ZeroGPUQuotaExceeded`, the fallback header is "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); here are the most relevant passages:" (SPEC AC6.5). The logged reasons are `gpu_quota` for that case and `gpu_unavailable` for other GPU-call failures; before this, both were logged as `extractive_backend`.
+- **Live finding (not changed here):** once the quota allows the GPU call, the answers on the Space fail the post-check (`no_valid_citations` ×3, `unsupported_number` ×1). Locally, Qwen2.5-1.5B passes the post-check on 2 of 4 example questions, and a one-shot format example doesn't improve that (also 2 of 4). Prompt and model are SPEC-fixed, so the options are with the owner.

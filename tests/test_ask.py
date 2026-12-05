@@ -652,3 +652,39 @@ def test_llm_answer_logs_nothing(capsys):
     p, _ = pipe(reply="Use only data known at decision time [QC08].")
     assert p.answer("q").mode == "llm"
     assert "reason=" not in capsys.readouterr().err
+
+
+# ---------- GPU quota fallback (owner, 5 Dec 2026; AC6.5) ----------
+
+QUOTA_TEXT = (
+    "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
+    "here are the most relevant passages:"
+)
+
+
+def test_quota_header_is_the_spec_text():
+    assert ask.QUOTA_HEADER == QUOTA_TEXT
+    assert QUOTA_TEXT in (REPO / "coord/SPEC.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("unavailable", "header"), [("gpu_quota", QUOTA_TEXT), ("gpu_unavailable", ask.EXTRACTIVE_HEADER)]
+)
+def test_gpu_unavailable_reason_and_header(unavailable, header, capsys):
+    p, _ = pipe(intent="mean_reversion", reply=None)
+    r = p.answer("q", unavailable=unavailable)
+    assert r.mode == "extractive" and r.reason == unavailable
+    assert r.answer.startswith(header) and "[TL-RESULTS-P2-VAL]" in r.answer
+    assert f"reason={unavailable}" in capsys.readouterr().err
+
+
+def test_unavailable_does_not_override_refusals():
+    p, _ = pipe(reply=None)
+    r = p.answer("What exact price will ETH reach next Tuesday at 14:00?", unavailable="gpu_quota")
+    assert r.mode in {"refused", "extractive"}
+    if r.mode == "refused":
+        assert r.reason != "gpu_quota"
+
+
+def test_gpu_slot_is_15_seconds():
+    assert CFG["llm"]["gpu_duration_s"] == 15
