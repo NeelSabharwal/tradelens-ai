@@ -353,3 +353,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Evidence (dev set only, real models):** the fallback refuses exactly the dev questions the main τ pipeline refuses (`tests/test_app_cpu_fallback.py`, slow test). That includes the funding-rate example, which the keyword fallback let through.
 - **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
 - **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
+
+## 2026-12-05 — Outsider intent sets sealed and scored separately (EXT-M4, owner)
+- **Owner:** Atul's team provided `data/intents/outsider.csv` (81 rows, `id,text,label,persona,source`) and `outsider_ambiguous.csv` (10 rows, two acceptable labels). They are questions written from outside personas.
+- **Decision:**
+  - Both files are sealed like `hard.csv`. They are read only by `intents.load_held_out_outsider` and `load_held_out_outsider_either`, with FREEZE=1, and a test stops any other module or script naming them.
+  - The frozen classifier run scores them in the same single batch, after T1, the hard set and the ambiguous set. The hard-set slice for the T8 error sheet is unchanged.
+  - They are reported as their own columns: `o_macro_f1`, `o_oos_recall` and `o_n`, plus `o_either_accuracy` and `o_either_n`. They are never merged into T2 and are measured against SPEC §1.1 E1.
+- **Line endings:** the owner's files use CRLF. They are left as delivered. pandas reads them correctly (tested), and the header test accepts either ending.
+- **Alternatives:**
+  - Merging into the hard set: rejected, because it would change how target 2 is measured.
+  - Converting to LF: unnecessary, and it would change owner data.
