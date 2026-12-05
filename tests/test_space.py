@@ -197,3 +197,157 @@ def test_readme_covers_reproduce_run_licences_and_hosting():
     ):
         assert needle in low, needle
     assert "licen" in low and "corpus" in low
+
+
+# ---------- M7 adversarial-review fixes ----------
+
+
+def test_staged_folder_ships_the_dataset_digest_not_the_questions(staged):
+    from tradelens.data import sha256_file
+
+    dataset = CFG["intents"]["dataset"]
+    assert not (staged / dataset).exists()  # the held-out intent questions stay out of the public Space
+    digest = (staged / f"{dataset}.sha256").read_text(encoding="utf-8").strip()
+    assert digest == sha256_file(REPO / dataset)
+
+
+def test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_missing(tmp_path, monkeypatch):
+    from tradelens import intent_models, llm
+
+    dataset = CFG["intents"]["dataset"]
+    (tmp_path / CFG["classifier"]["model_dir"]).mkdir(parents=True)
+    (tmp_path / dataset).parent.mkdir(parents=True)
+    (tmp_path / f"{dataset}.sha256").write_text("ab" * 32 + "\n", encoding="utf-8")
+    seen = []
+
+    def fake_check(path, cfg, dataset_sha256):
+        seen.append(dataset_sha256)
+        raise ValueError("stop")
+
+    monkeypatch.setattr(llm, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(intent_models, "check_checkpoint_meta", fake_check)
+    _, name = llm.make_classifier(CFG)
+    assert seen == ["ab" * 32] and name == "keyword rules"
+
+
+def test_hub_classifier_download_is_pinned_to_a_commit(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    from tradelens import llm
+
+    revision = CFG["classifier"]["hub_revision"]
+    assert re.fullmatch(r"[0-9a-f]{40}", revision)
+    calls = []
+
+    def fake_download(**kwargs):
+        calls.append(kwargs)
+        raise OSError("offline")
+
+    monkeypatch.setattr(llm, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_download)
+    _, name = llm.make_classifier(CFG)
+    assert name == "keyword rules"
+    assert calls and calls[0]["repo_id"] == CFG["classifier"]["hub_id"]
+    assert calls[0]["revision"] == revision and calls[0]["token"] is False
+
+
+def test_hub_revision_is_runtime_only():
+    from tradelens import intent_models
+
+    pinned = CFG | {"classifier": CFG["classifier"] | {"hub_revision": "0" * 40}}
+    assert intent_models.training_config_hash(pinned) == intent_models.training_config_hash(CFG)
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        {"split": ["val", "test"], "sharpe": [0.1, 0.2]},
+        {"split": ["val", "val"], "time": ["2024-12-31 23:00", "2025-01-01 00:00"]},
+        {"doc_id": ["QC01", "TL-RESULTS-P1-SMA-CROSS-TEST"], "text": ["a", "b"]},
+    ],
+)
+def test_build_refuses_sealed_test_rows_unless_frozen(frame, tmp_path, monkeypatch):
+    import pandas as pd
+
+    data = pd.DataFrame(frame)
+    if "time" in data:
+        data["time"] = pd.to_datetime(data["time"], utc=True)
+    path = tmp_path / "x.parquet"
+    data.to_parquet(path)
+    monkeypatch.delenv("FREEZE", raising=False)
+    with pytest.raises(ValueError, match="sealed"):
+        build_space.check_no_sealed_rows(path, CFG)
+    monkeypatch.setenv("FREEZE", "1")
+    build_space.check_no_sealed_rows(path, CFG)
+
+
+def test_build_accepts_train_and_val_rows(tmp_path, monkeypatch):
+    import pandas as pd
+
+    path = tmp_path / "x.parquet"
+    pd.DataFrame(
+        {"split": ["train", "val"], "time": pd.to_datetime(["2021-01-01 00:00", "2024-12-31 23:00"], utc=True)}
+    ).to_parquet(path)
+    monkeypatch.delenv("FREEZE", raising=False)
+    build_space.check_no_sealed_rows(path, CFG)
+
+
+def test_staged_folder_ships_the_corpus_licence_texts(staged):
+    import pandas as pd
+
+    licences = set(pd.read_csv(REPO / CFG["corpus"]["manifest"])["licence"])
+    folder = staged / "data/corpus/LICENSES"
+    if "Apache-2.0" in licences:
+        text = (folder / "Apache-2.0.txt").read_text(encoding="utf-8")
+        assert "Apache License" in text and "Version 2.0" in text and "END OF TERMS AND CONDITIONS" in text
+    if "MIT" in licences:
+        assert "Permission is hereby granted" in (folder / "MIT.txt").read_text(encoding="utf-8")
+
+
+def test_config_root_prefers_the_staged_folder_inside_another_checkout(staged, tmp_path):
+    import shutil
+
+    checkout = tmp_path / "checkout"
+    (checkout / "configs").mkdir(parents=True)
+    (checkout / "configs/config.yaml").write_text("other: true\n", encoding="utf-8")
+    run = checkout / "space"
+    shutil.copytree(staged, run)
+    code = "import sys, os; sys.path.insert(0, os.getcwd()); from tradelens import config; print(config._REPO_ROOT)"
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "TRADELENS_ROOT")}
+    out = subprocess.run([sys.executable, "-I", "-c", code], cwd=run, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert Path(out.stdout.strip()).resolve() == run.resolve()
+
+
+def test_build_space_refuses_a_config_that_differs_from_the_shipped_one(tmp_path):
+    other = CFG | {"ask": CFG["ask"] | {"card_split": "train"}}
+    out = tmp_path / "space"
+    with pytest.raises(ValueError, match="config"):
+        build_space.build_space(other, out)
+    assert not out.exists()
+
+
+def test_build_space_never_deletes_an_unrelated_folder(tmp_path):
+    out = tmp_path / "another-job"
+    out.mkdir()
+    (out / "keep.txt").write_text("x", encoding="utf-8")
+    with pytest.raises(ValueError):
+        build_space.build_space(CFG, out)
+    assert (out / "keep.txt").read_text(encoding="utf-8") == "x"
+
+
+def test_build_space_can_rebuild_its_own_output(tmp_path):
+    out = tmp_path / "space"
+    build_space.build_space(CFG, out)
+    build_space.build_space(CFG, out)
+    assert (out / "app.py").is_file()
+
+
+def test_make_all_rebuilds_the_demo_artifacts():
+    text = (REPO / "Makefile").read_text(encoding="utf-8")
+    body = text.split("\nall:\n", 1)[1].split("\n\n", 1)[0]
+    steps = re.findall(r"\$\(MAKE\) (\S+)", body)
+    for target in ("data", "results", "regimes", "cards", "app-data", "corpus", "eval"):
+        assert target in steps, target
+    assert steps.index("results") < steps.index("regimes") < steps.index("cards") < steps.index("corpus")
+    assert steps.index("results") < steps.index("app-data")

@@ -17,11 +17,14 @@ make setup
 make data
 make test
 make results
+make regimes
+make cards
+make app-data
 make corpus
 make eval
 ```
 
-After setup, `make all` runs data, results, corpus, and evaluation in order. Results use train and validation by default, and retrieval evaluation uses development questions. The repository includes prepared demo artifacts.
+After setup, `make all` runs data, results, regimes, results cards, app data, corpus and evaluation in order. Results use train and validation by default, and retrieval evaluation uses development questions. The repository includes prepared demo artifacts.
 
 - [notebooks/train_classifier_colab.ipynb](notebooks/train_classifier_colab.ipynb) trains and evaluates the intent classifier.
 - [notebooks/demo_share.ipynb](notebooks/demo_share.ipynb) stages the app and launches it with a Gradio share link.

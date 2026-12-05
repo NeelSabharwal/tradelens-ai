@@ -34,4 +34,6 @@ The corpus manifest credits 40 documents by licence.
 | arXiv authors | CC BY-NC-ND 4.0 | 1 |
 | Binance | MIT (as recorded in the manifest) | 2 |
 
+The licence texts are under `data/corpus/LICENSES/`.
+
 The LX papers are link-only and excluded from the packaged corpus. [Corpus manifest](data/corpus/manifest.csv) · [GitHub repository](https://github.com/NeelSabharwal/tradelens-ai)

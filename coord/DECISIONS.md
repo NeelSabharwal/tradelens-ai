@@ -263,3 +263,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Decision:** Q5 → A: `ask.keyword_min_fraction: 0.5`, funding-rate half of `test_keyword_fallback_on_real_chunks` dropped. Q4 → B: `ask.card_evidence_passes_tau: true`, AC6.2 exception added to SPEC. Q3 → B: `ask.citation_reminder: true`, AC6.3 names the line. Default-value tests now assert the new defaults and still test the off direction.
 - **Reason:** owner answers (4 Dec 2026). Claude also limited the Q4 exception to the τ refusal (`self.tau is not None`): the keyword fallback has no embedding score, and letting a card bypass its threshold would answer pattern questions with zero word overlap. `test_low_retrieval_score_refused_with_scores_shown` now uses a non-pattern intent (`backtest_methodology`), because a pattern intent below τ is now the Q4 case (covered by the Q4 tests).
 - **Alternatives:** applying the Q4 exception to the keyword fallback too (rejected: it bypasses the Q5 threshold); setting Q4 off in the two old tests (rejected: the new default should be what is tested).
+
+## 2026-12-05 — M7 adversarial review (Codex): 8 findings fixed, 1 dismissed
+- **Fixed (tests first, `tests/test_space.py`):**
+  - The Space no longer ships `data/intents/dataset.csv`, which holds the 110 sealed test questions. It ships `dataset.csv.sha256`, and the provenance check reads the digest when the CSV is absent.
+  - The Hub classifier is pinned to `classifier.hub_revision` (commit b5e79c8, runtime-only key).
+  - `build_space` refuses Parquet rows from the sealed test split (`split == test`, timestamps ≥ test start, `-TEST` doc ids) unless FREEZE.
+  - The Apache-2.0 and MIT texts ship in `data/corpus/LICENSES/`.
+  - The vendored config root wins inside another checkout.
+  - The build refuses a non-default config.
+  - `--out` replaces only a folder carrying the `.tradelens-space` marker (or an empty one).
+  - `make all` now also runs regimes → cards → app-data.
+- **Dismissed:** "CUDA init before `spaces.GPU`". Loading models with `.to("cuda")` at module level after `import spaces` is the documented ZeroGPU pattern, and `torch` is not imported before `spaces` in `app/app.py`.
+- **Verified:** a staged Space copy loads the fine-tuned DistilBERT from the pinned Hub commit using the digest file. 512 tests pass, ruff is clean.

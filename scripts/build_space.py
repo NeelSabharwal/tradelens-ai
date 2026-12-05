@@ -5,16 +5,51 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from tempfile import gettempdir
+from tempfile import TemporaryDirectory, gettempdir
+
+import pandas as pd
+import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from tradelens import guard  # noqa: E402
-from tradelens.config import _REPO_ROOT, load_config  # noqa: E402
+from tradelens.config import _REPO_ROOT, DEFAULT_CONFIG_PATH, load_config  # noqa: E402
+from tradelens.data import sha256_file  # noqa: E402
+
+_SPACE_MARKER = ".tradelens-space"
+
+
+def check_no_sealed_rows(path: Path, cfg) -> None:
+    """Reject Parquet rows with sealed split labels, timestamps, or identifiers."""
+    if guard.is_frozen():
+        return
+
+    test_start = pd.to_datetime(cfg["splits"]["test"]["start"], utc=True)
+    frame = pq.read_table(path).to_pandas(ignore_metadata=True)
+    for name, values in frame.items():
+        if name == "split" and values.eq("test").any():
+            raise ValueError(f"{path} contains sealed split labels")
+        if pd.api.types.is_datetime64_any_dtype(values.dtype) and pd.to_datetime(values, utc=True).ge(test_start).any():
+            raise ValueError(f"{path} contains sealed timestamps in {name}")
+        if name in {"doc_id", "chunk_id"} and values.astype("string[python]").str.contains(r"-TEST\b", na=False).any():
+            raise ValueError(f"{path} contains sealed identifiers in {name}")
+
+
+def _check_replaceable_output(out: Path) -> None:
+    if out.is_symlink():
+        raise ValueError(f"Refusing to replace symlink: {out}")
+    if out.exists():
+        marker = out / _SPACE_MARKER
+        marked = marker.is_file() and not marker.is_symlink()
+        if not out.is_dir() or (not marked and any(out.iterdir())):
+            raise ValueError(f"Refusing to replace unrelated Space output: {out}")
 
 
 def build_space(cfg, out: Path) -> None:
     """Replace a Space staging folder below build/ or the system temp directory."""
+    if cfg != load_config(DEFAULT_CONFIG_PATH):
+        raise ValueError("Space build requires the shipped config")
+
     root = _REPO_ROOT
     build_dir = root / "build"
     temp_dir = Path(gettempdir()).resolve()
@@ -25,6 +60,7 @@ def build_space(cfg, out: Path) -> None:
     under_temp = temp_dir in out.parents and not out.is_relative_to(root) and out not in root.parents
     if not (under_build or under_temp):
         raise ValueError(f"Space output must be below {build_dir} or {temp_dir}: {out}")
+    _check_replaceable_output(out)
 
     split = cfg["ask"]["card_split"]
     guard.check_split(split)
@@ -36,6 +72,8 @@ def build_space(cfg, out: Path) -> None:
     retrieval = cfg["retrieval"]
     results = Path(cfg["results"]["dir"])
     regimes = Path(cfg["regimes"]["dir"])
+    dataset = Path(cfg["intents"]["dataset"])
+    licences = root / "data/corpus/LICENSES"
     prepared = [
         retrieval["chunks_path"],
         retrieval["index_path"],
@@ -50,7 +88,8 @@ def build_space(cfg, out: Path) -> None:
         cfg.get("app", {}).get("equity_path", "artifacts/app/equity.parquet"),
         cfg["corpus"]["manifest"],
         "data/processed/DATA_LICENSE.md",
-        cfg["intents"]["dataset"],
+        *(path.relative_to(root) for path in licences.rglob("*") if path.is_file()),
+        dataset,
     ]
 
     files = {Path(name): root / "app" / name for name in ("app.py", "requirements.txt", "README.md")}
@@ -77,13 +116,29 @@ def build_space(cfg, out: Path) -> None:
         if not source.is_file():
             raise FileNotFoundError(source)
 
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    for destination, source in sorted(files.items()):
-        target = out / destination
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
+    dataset_source = files.pop(dataset)
+    for source in files.values():
+        if source.suffix == ".parquet":
+            check_no_sealed_rows(source, cfg)
+    dataset_digest = sha256_file(dataset_source)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        staged = Path(tmp) / "space"
+        for destination, source in sorted(files.items()):
+            target = staged / destination
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+
+        digest_path = staged / f"{dataset}.sha256"
+        digest_path.parent.mkdir(parents=True, exist_ok=True)
+        digest_path.write_text(f"{dataset_digest}\n", encoding="ascii")
+        (staged / _SPACE_MARKER).write_text("TradeLens Space\n", encoding="ascii")
+
+        _check_replaceable_output(out)
+        if out.exists():
+            shutil.rmtree(out)
+        staged.rename(out)
 
 
 def main() -> None:

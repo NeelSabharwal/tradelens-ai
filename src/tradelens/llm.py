@@ -157,14 +157,19 @@ def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tup
         from huggingface_hub import snapshot_download
 
         try:
-            path = Path(snapshot_download(repo_id=hub_id, token=False))
+            path = Path(snapshot_download(repo_id=hub_id, revision=settings.get("hub_revision"), token=False))
         except OSError:
             return make_keyword_classifier(cfg), "keyword rules"
 
     dataset_path = _REPO_ROOT / cfg["intents"]["dataset"]
     if path.is_dir():
         try:
-            intent_models.check_checkpoint_meta(path, cfg, sha256_file(dataset_path))
+            if dataset_path.exists():
+                digest = sha256_file(dataset_path)
+            else:
+                digest_path = dataset_path.with_name(f"{dataset_path.name}.sha256")
+                digest = digest_path.read_text(encoding="ascii").strip()
+            intent_models.check_checkpoint_meta(path, cfg, digest)
         except (OSError, ValueError):
             pass
         else:

@@ -111,6 +111,9 @@ intent-report:
 all:
 	$(MAKE) data
 	$(MAKE) results
+	$(MAKE) regimes
+	$(MAKE) cards
+	$(MAKE) app-data
 	$(MAKE) corpus
 	$(MAKE) eval
 
