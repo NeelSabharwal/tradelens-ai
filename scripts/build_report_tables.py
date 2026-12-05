@@ -16,6 +16,7 @@ _QUANT_TABLES = {
     "per_regime": "regimes",
     "regime_share": "regimes",
 }
+_REGRESSION_TABLES = {"regression_vol": "vol", "regression_direction": "direction"}
 
 
 def _read_json(path: Path) -> dict:
@@ -55,6 +56,10 @@ def _archived_quant_paths(results_dir: Path, run_log: Path) -> dict[str, Path]:
         paths.update(
             {name: Path(payload["regimes_dir"]) / f"{name}.parquet" for name in ("per_regime", "regime_share")}
         )
+    if "regression_dir" in payload:
+        paths.update(
+            {name: Path(payload["regression_dir"]) / f"{stem}.parquet" for name, stem in _REGRESSION_TABLES.items()}
+        )
     return paths
 
 
@@ -64,17 +69,24 @@ def _quant_tables(cfg: dict, out_dir: Path, results_dir: Path, run_log: Path) ->
     )
     archived = _archived_quant_paths(results_dir, run_log)
     written = []
-    for name, section in _QUANT_TABLES.items():
-        path = Path(cfg[section]["dir"]) / f"{name}.parquet"
-        sources = [str(path)]
-        if name in archived:
-            table = _split_table(path, [split for split in allowed if split != "test"])
-            table = pd.concat([table, _split_table(archived[name], guard.check_splits(["test"]))], ignore_index=True)
-            sources.append(str(archived[name]))
-        else:
-            table = _split_table(path, allowed)
+    paths = {name: Path(cfg[section]["dir"]) / f"{name}.parquet" for name, section in _QUANT_TABLES.items()}
+    if "regression" in cfg:
+        paths.update(
+            {name: Path(cfg["regression"]["dir"]) / f"{stem}.parquet" for name, stem in _REGRESSION_TABLES.items()}
+        )
+    for name, path in paths.items():
+        archive = archived.get(name)
+        sources = {path: allowed if archive is None else [split for split in allowed if split != "test"]}
+        if archive is not None:
+            sources[archive] = guard.check_splits(["test"])
+        if name in _REGRESSION_TABLES:
+            sources = {source: splits for source, splits in sources.items() if (_REPO_ROOT / source).is_file()}
+        if not sources:
+            continue
+        tables = [_split_table(source, splits) for source, splits in sources.items()]
+        table = tables[0] if len(tables) == 1 else pd.concat(tables, ignore_index=True)
         splits = ", ".join(split for split in allowed if split in table["split"].values) or "No rows"
-        caption = f"Source {', '.join(sources)}. Splits {splits}."
+        caption = f"Source {', '.join(map(str, sources))}. Splits {splits}."
         if "cost_bps" in table and not table.empty:
             costs = ", ".join(f"{cost:g}" for cost in sorted(table["cost_bps"].dropna().unique()))
             if costs:
