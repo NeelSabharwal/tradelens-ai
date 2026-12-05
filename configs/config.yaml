@@ -117,6 +117,10 @@ eval:
   rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
   rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
   rag_test_sha256: eval/rag_test.sha256
+  results_dir: eval/results                 # M8: one JSON per test run, <name>_<timestamp>.json
+  test_run_log: eval/results/test_runs.jsonl # M8: one line per test run; a second run needs an approved re-run (AC8.1)
+  results_questions: eval/results_questions.yaml  # R1–R5, verbatim from docs/research/04 §1.3
+  grades_dir: eval/grades
 
 # M4 intent classifier (doc 03 §4, §6)
 intents:

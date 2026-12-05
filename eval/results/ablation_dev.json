@@ -1,0 +1,108 @@
+{
+  "provenance": {
+    "config_hash": "0b957b8e2f2f59e0c259f5cc2d25906d299bbeca1c8438303136bf471d73c18a",
+    "git_commit": "875464364bc5fbe4922a28f1a3b6ea5954229605",
+    "dev_source": "eval/rag_dev.yaml"
+  },
+  "retrieval_refusal": [
+    {
+      "k": 2,
+      "tau": "on",
+      "tau_value": 0.5225,
+      "hits": 18,
+      "n_answerable": 19,
+      "mrr": 0.9473684210526315,
+      "false_refusals": 1,
+      "correct_refusals": 5,
+      "n_unanswerable": 7
+    },
+    {
+      "k": 2,
+      "tau": "off",
+      "tau_value": null,
+      "hits": 18,
+      "n_answerable": 19,
+      "mrr": 0.9473684210526315,
+      "false_refusals": 0,
+      "correct_refusals": 0,
+      "n_unanswerable": 7
+    },
+    {
+      "k": 4,
+      "tau": "on",
+      "tau_value": 0.5225,
+      "hits": 19,
+      "n_answerable": 19,
+      "mrr": 0.9649122807017545,
+      "false_refusals": 1,
+      "correct_refusals": 5,
+      "n_unanswerable": 7
+    },
+    {
+      "k": 4,
+      "tau": "off",
+      "tau_value": null,
+      "hits": 19,
+      "n_answerable": 19,
+      "mrr": 0.9649122807017545,
+      "false_refusals": 0,
+      "correct_refusals": 0,
+      "n_unanswerable": 7
+    },
+    {
+      "k": 6,
+      "tau": "on",
+      "tau_value": 0.5225,
+      "hits": 19,
+      "n_answerable": 19,
+      "mrr": 0.9649122807017545,
+      "false_refusals": 1,
+      "correct_refusals": 5,
+      "n_unanswerable": 7
+    },
+    {
+      "k": 6,
+      "tau": "off",
+      "tau_value": null,
+      "hits": 19,
+      "n_answerable": 19,
+      "mrr": 0.9649122807017545,
+      "false_refusals": 0,
+      "correct_refusals": 0,
+      "n_unanswerable": 7
+    }
+  ],
+  "generation": [
+    {
+      "model": "hf-0.5B",
+      "n_generated": 20,
+      "accepted": 9,
+      "rejections": {
+        "no_valid_citations": 9,
+        "too_short": 1,
+        "unsupported_number": 1
+      },
+      "median_seconds": 6.1
+    },
+    {
+      "model": "hf-1.5B",
+      "n_generated": 20,
+      "accepted": 9,
+      "rejections": {
+        "no_valid_citations": 9,
+        "unsupported_number": 2
+      },
+      "median_seconds": 23.5
+    },
+    {
+      "model": "hf-3B",
+      "n_generated": 20,
+      "accepted": 16,
+      "rejections": {
+        "unsupported_number": 2,
+        "no_valid_citations": 2
+      },
+      "median_seconds": 47.6
+    }
+  ]
+}
