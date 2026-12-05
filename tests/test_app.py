@@ -314,3 +314,45 @@ def test_app_data_keeps_existing_test_curves(tmp_path, monkeypatch):
     new = old.assign(strategy=2.0)
     merged = build_app_data.keep_existing_test(new, old)
     assert merged.loc[merged["split"].eq("test"), "strategy"].tolist() == [1.0]
+
+
+# ---------- live Space diagnostics (fix/space-generation) ----------
+
+
+def test_gpu_stage_error_is_logged_without_visitor_text():
+    code = (
+        "import sys; sys.path.insert(0, 'app')\n"
+        "from tradelens import llm\n"
+        "def classify(q): raise ValueError('quota message /secret/path')\n"
+        "llm.make_retriever = lambda *a, **k: (lambda q, k: [])\n"
+        "llm.make_classifier = lambda cfg, device='cpu': (classify, 'fake')\n"
+        "llm.make_generate = lambda *a, **k: None\n"
+        "import app\n"
+        "r = app.PIPELINE.answer('secret-visitor-question about mean reversion')\n"
+        "print(r.mode)"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert "ValueError" in out.stderr and "gpu_stage" in out.stderr
+    assert "secret-visitor-question" not in out.stderr and "/secret/path" not in out.stderr
+
+
+def test_gpu_retrieval_error_is_logged():
+    code = (
+        "import sys; sys.path.insert(0, 'app')\n"
+        "from tradelens import llm\n"
+        "def boom_retriever(*a, **k):\n"
+        "    def r(q, k): raise RuntimeError('CUDA /secret/path')\n"
+        "    return r\n"
+        "llm.make_retriever = boom_retriever\n"
+        "llm.make_classifier = lambda cfg, device='cpu': (lambda q: ('backtest_methodology', 0.9), 'fake')\n"
+        "llm.make_generate = lambda *a, **k: None\n"
+        "import app\n"
+        "app.PIPELINE.answer('secret-visitor-question')\n"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert "RuntimeError" in out.stderr and "retrieval_unavailable" in out.stderr
+    assert "secret-visitor-question" not in out.stderr and "/secret/path" not in out.stderr

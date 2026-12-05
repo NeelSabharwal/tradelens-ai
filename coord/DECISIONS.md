@@ -276,3 +276,12 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - `make all` now also runs regimes → cards → app-data.
 - **Dismissed:** "CUDA init before `spaces.GPU`". Loading models with `.to("cuda")` at module level after `import spaces` is the documented ZeroGPU pattern, and `torch` is not imported before `spaces` in `app/app.py`.
 - **Verified:** a staged Space copy loads the fine-tuned DistilBERT from the pinned Hub commit using the digest file. 512 tests pass, ruff is clean.
+
+## 2026-12-05 — Live Space answers only "Extractive": diagnostics first
+- **Observed:** on the deployed ZeroGPU Space, every in-scope answer is extractive. Answers from anonymous API calls come back in 0.7–2.2 s with intent confidence 1.00. That is the keyword fallback, so `gpu_stage` raised or retrieval failed. The run logs show no error, because every failure path was silent.
+- **Decision:** add privacy-safe stderr diagnostics (branch `fix/space-generation`):
+  - the exception module and type, plus frame locations, for retrieval, generation and `gpu_stage` failures;
+  - one line naming the mode and reason for every extractive or refused answer.
+  - Never the question, never exception messages (they can carry user or quota details).
+- **Reason:** the cause can't be found without a log line. Prompt, model and post-check are SPEC-fixed (AC6.3–AC6.5), so nothing changes there before the cause is known.
+- **Context:** locally, Qwen2.5-1.5B with the current prompt fails the citation check on 2 of 3 typical questions (`no_valid_citations`). If the logs show that as the reason on the Space, the next step is an owner question (prompt or model change).
