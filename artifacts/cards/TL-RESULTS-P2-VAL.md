@@ -1,5 +1,5 @@
 [TL-RESULTS-P2-VAL] (TradeLens results, val 2024)
-Split: val
+Split: val (in-sample: parameters were selected on this split)
 Period: 2024-01-01 to 2024-12-31
 Costs: 12 bps per side
 Baseline: buy-and-hold and random timing (same trades and exposure)

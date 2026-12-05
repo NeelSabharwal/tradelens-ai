@@ -70,11 +70,11 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 
 | ID | Task | ACs | Tier | Status |
 |---|---|---|---|---|
-| T6.1 | Refusal layers 1 (classifier) and 2 (τ, chosen on dev) | AC6.1, AC6.2 | critical | todo |
-| T6.2 | Prompt, greedy decoding, citation + number post-check, extractive fallback | AC6.3, AC6.4, AC6.5 | critical | todo |
-| T6.3 | Card attachment rules per intent | AC6.6 | critical | todo |
-| T6.4 | Gradio app: 3 tabs, examples, badge, sources table, footer, backend switch | AC6.7 | routine | todo |
-| T6.5 | No-network test for app modules | AC6.8 | routine | todo |
+| T6.1 | Refusal layers 1 (classifier) and 2 (τ, chosen on dev) | AC6.1, AC6.2 | critical | done | τ = 0.5225 on dev (BA 0.876); Q4 open (pattern intents vs τ) |
+| T6.2 | Prompt, greedy decoding, citation + number post-check, extractive fallback | AC6.3, AC6.4, AC6.5 | critical | done | Qwen rarely cites → mostly extractive; Q3 open (reminder line) |
+| T6.3 | Card attachment rules per intent | AC6.6 | critical | done | val cards until freeze; cards also indexed |
+| T6.4 | Gradio app: 3 tabs, examples, badge, sources table, footer, backend switch | AC6.7 | routine | done | `make app`, `make app-extractive`, `make app-share` |
+| T6.5 | No-network test for app modules | AC6.8 | routine | done | |
 | T6.6 | **(owner)** Run P1–P3 + 3 unanswerable locally | AC6.9 | — | todo |
 
 ## M7 Deployment pack — target Thu 10 Dec (deploy needs owner)

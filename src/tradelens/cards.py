@@ -17,6 +17,10 @@ from tradelens.data import sha256_file
 _PATTERNS = {"p1_sma_cross": "P1", "p2_zscore": "P2", "p3_donchian": "P3"}
 _STRATEGY_KEY = ["pattern", "symbol", "params_id", "split"]
 _NOTE = "Descriptive results for this period after costs; past behaviour does not indicate future results."
+_SPLIT_LABELS = {
+    "val": "val (in-sample: parameters were selected on this split)",
+    "test": "test (out-of-sample)",
+}
 
 
 def forbidden_phrases(text: str, cfg: dict) -> list[str]:
@@ -73,7 +77,7 @@ def _header(card_id: str, split: str, hours: pd.Series, cfg: dict, *, regimes: b
         hours_text = ", ".join(f"{symbol} {int(count)}" for symbol, count in hours.items()) or "unavailable"
     return [
         f"[{card_id}] (TradeLens results, {split} {start[:4]})",
-        f"Split: {split}",
+        f"Split: {_SPLIT_LABELS.get(split, split)}",
         f"Period: {start} to {end}",
         f"Costs: {cfg['cards']['cost_bps']} bps per side",
         f"Baseline: {baseline}",

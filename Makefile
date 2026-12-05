@@ -44,7 +44,7 @@ dataset:
 corpus:
 	$(PY) scripts/build_corpus.py
 
-.PHONY: chunks index eval-dev
+.PHONY: chunks index eval-dev tau
 chunks:
 	$(PY) scripts/build_chunks.py
 
@@ -53,6 +53,9 @@ index:
 
 eval-dev:
 	$(PY) scripts/eval_retrieval.py
+
+tau:
+	$(PY) scripts/choose_tau.py
 
 # Downloads Binance Vision zips (checksum-verified) and builds data/processed/klines_1h.parquet + reports/data_quality.md
 data: download dataset
@@ -72,6 +75,19 @@ smoke:
 
 smoke-share:
 	cd space_smoke && ../$(PY) app.py --share
+
+.PHONY: app app-extractive app-share app-data
+app:
+	$(PY) app/app.py
+
+app-extractive:
+	TRADELENS_LLM_BACKEND=extractive $(PY) app/app.py
+
+app-share:
+	$(PY) app/app.py --share
+
+app-data:
+	$(PY) scripts/build_app_data.py
 
 .PHONY: intents
 intents:

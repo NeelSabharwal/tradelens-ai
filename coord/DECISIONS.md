@@ -208,3 +208,50 @@ Latency: on this 16-thread WSL machine, single-query DistilBERT takes about 250 
 - **Decision:** cards now refuse to build when (a) the regime tables have no rows for a requested split, or (b) an events row's `too_few` flag disagrees with the configured `min_events` (the table was built with another threshold). Small fixes made by Claude (< 10 lines) with tests first.
 - **Reason:** a card must never show a threshold or a split that its source table does not support (AC5.6).
 - No other defects found in look-ahead, attribution, f5, split-local costs, block bootstrap, run length, wording or the sealed split. Review loop closed (2 rounds).
+
+## 2026-12-04 — M6 ask pipeline design (T6.1–T6.3)
+- **Decision:** `ask.py` is pure Python (no torch at import). `Pipeline.stage()` runs classify → layer 1 (out_of_scope, p ≥ 0.6) → top-4 retrieval → layer 2 (best < τ) → cards → prompt → generate, and returns a picklable `Stage`; `finish()` does the citation, number and wording post-checks and the extractive fallback in the main process. On ZeroGPU, `stage()` is the one function wrapped in `@spaces.GPU` (owner decision); a failed GPU call falls back to keyword rules + keyword retrieval + extractive.
+- **τ = 0.5225**, chosen on the dev set only (`eval/results/tau_dev.json`): midpoint maximising balanced accuracy (0.876: 17/19 answerable kept, 6/7 unanswerable refused), ties → smallest τ. Overlap remains, so layers 1 and 3 and the post-check matter too.
+- **Cards:** momentum → P1 + REGIMES, mean reversion → P2, volatility → P3 + REGIMES, others none; split `ask.card_split: val` until freeze. Val cards now say "in-sample: parameters were selected on this split"; test cards will say "out-of-sample".
+- **Cards are not added to the FAISS index:** they are attached by intent, so the numbers are always present, and the M3 index and dev retrieval results stay unchanged. Alternative (doc 03 §5.4: index cards too) deferred; it would change the dev scores τ was fit on.
+- **Number post-check:** every number token in an LLM answer (citations stripped) must appear verbatim in an attached card or retrieved chunk; otherwise extractive. Forbidden wording → extractive.
+- **Classifier in the app:** fine-tuned DistilBERT when `models/intent-distilbert` exists with valid provenance, else keyword rules (B1) with p = 1.0, named in the UI.
+
+## 2026-12-04 — M6 app (T6.4–T6.5) and fixes from the real-model run
+- **App:** `app/app.py` (thin entry; adds `src/` to the path until M7 vendors it) + `src/tradelens/app_ui.py` (3 tabs, 8 examples, badge, sources table with licence + score, footer on every tab, patterns tab from prepared tables + `artifacts/app/equity.parquet`, About tab with the manifest licences). The main process imports no torch in `extractive`; models load lazily on the first question (cpu) or at module level only in the `gpu` branch (ZeroGPU), with `pipeline.stage` as the single `@spaces.GPU` function and a keyword fallback.
+- **Real run (DistilBERT + MiniLM + Qwen, CPU):** refusals behave (P3 and an advice request refused by layer 1; three unanswerable questions by τ). But Qwen 0.5B and 1.5B cited 0/4 → every answer fell back to extractive (owner Q3: an optional citation-reminder line, default off = exact AC6.3 prompt), and Qwen 0.5B could reply with only a citation echo → new post-check `min_answer_words: 6` (reason `too_short`).
+- **Chat roles:** the doc 03 §5.6 prompt is sent as a system message (the SYSTEM text) plus a user message (context + question), matching its SYSTEM/USER layout. The text is unchanged.
+- **Cards indexed** (reverses the M6-A choice): val cards are chunked with descriptive titles (licence CC BY-NC-SA 4.0, derived from Binance data), per doc 03 §5.4. Dev Hit@4 100 %, MRR 0.965 and τ = 0.5225 are unchanged. Cards still score low with MiniLM, so results-only questions often fall below τ (owner Q4). After the freeze the index must be rebuilt with `card_split: test` (T8.1).
+
+## 2026-12-04 — M6 adversarial review, round 1
+Codex found 10 issues; all fixed with tests first (brief `coord/briefs/M6-review-fixes.md`):
+- sealed-split card chunks are never retrieved;
+- the number check compares whole tokens with units and signs (`12%` ≠ `12 bps`, `−1.25` ≠ `1.25`, `USD999`);
+- advice patterns count as forbidden wording, and extractive passages skip forbidden sentences;
+- nested or grouped citations are removed;
+- Markdown images and links, HTML and URLs are stripped from LLM answers;
+- a failed GPU initialisation falls back to keyword + extractive instead of crashing;
+- the app runs layer 1 before building the retriever, and a retrieval failure becomes a clean refusal;
+- keyword-fallback scores are the matched share of query words (≥ `keyword_min_fraction` 0.6);
+- the equity artifact carries provenance, covers test only after freeze, and the app hides a stale curve.
+
+Example "taker-buy fields" replaced by "How are Binance klines structured?" (the former scored 0.50 < τ).
+
+## 2026-12-04 — M6 adversarial review, round 2 (final round)
+Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixes-2.md`):
+- LLM answers are normalised (HTML entities, tags, Markdown markup, images, links, URLs) before every check, and the UI shows the normalised plain text, so `&minus;`, `**buy**` and HTML-assembled images can't slip past;
+- a GPU retrieval error uses the keyword fallback;
+- a `cpu` setting on ZeroGPU resolves to `gpu` (no torch in the main process);
+- `make app-data` keeps existing test curves (no silent test re-run);
+- the keyword stop-word list was extended.
+
+**Open (owner Q5):** keyword overlap cannot satisfy both halves of `test_keyword_fallback_on_real_chunks` (0.57 vs 0.625). That test and `test_gpu_retrieval_error_uses_keyword_fallback` fail at `keyword_min_fraction: 0.7`. Changing the test or the threshold was blocked as needing the owner, so PR #12 stays draft until Q5 is answered. The review loop is closed after 2 rounds.
+
+## 2026-12-04 — Q3/Q4 built behind flags, kept with the owner
+- **Decision:** Q4 is implemented and tested behind `ask.card_evidence_passes_tau` (pattern intents with p ≥ `refuse_p` and an attached card skip the τ refusal; methodology, volume and low-confidence or out-of-scope intents still refused; all post-checks apply). Q3 is behind the existing `ask.citation_reminder`. Both defaults stay `false`, i.e. the current AC6.2/AC6.3.
+- **Reason:** the coordinator session supported both and asked Claude to log them as its own reversible decisions. But each one changes an acceptance criterion (AC6.2 refusal rule, AC6.3 prompt text), which CLAUDE.md reserves for the owner. A coordinator note is not the owner's answer. Flipping each flag is one config line once Atul agrees.
+
+## 2026-12-04 — Owner answers Q3, Q4, Q5 applied
+- **Decision:** Q5 → A: `ask.keyword_min_fraction: 0.5`, funding-rate half of `test_keyword_fallback_on_real_chunks` dropped. Q4 → B: `ask.card_evidence_passes_tau: true`, AC6.2 exception added to SPEC. Q3 → B: `ask.citation_reminder: true`, AC6.3 names the line. Default-value tests now assert the new defaults and still test the off direction.
+- **Reason:** owner answers (4 Dec 2026). Claude also limited the Q4 exception to the τ refusal (`self.tau is not None`): the keyword fallback has no embedding score, and letting a card bypass its threshold would answer pattern questions with zero word overlap. `test_low_retrieval_score_refused_with_scores_shown` now uses a non-pattern intent (`backtest_methodology`), because a pattern intent below τ is now the Q4 case (covered by the Q4 tests).
+- **Alternatives:** applying the Q4 exception to the keyword fallback too (rejected: it bypasses the Q5 threshold); setting Q4 off in the two old tests (rejected: the new default should be what is tested).

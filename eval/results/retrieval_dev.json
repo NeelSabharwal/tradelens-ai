@@ -173,7 +173,7 @@
       "id": "D16",
       "ranked_docs": [
         "WP05",
-        "AX02"
+        "TL-RESULTS-P3-VAL"
       ],
       "rr": 1.0,
       "top_score": 0.5867571830749512
@@ -238,7 +238,7 @@
       "id": "DU03",
       "ranked_docs": [
         "QC18",
-        "TL-METHOD"
+        "TL-RESULTS-REGIMES-VAL"
       ],
       "rr": null,
       "top_score": 0.4970601797103882
@@ -292,9 +292,9 @@
   ],
   "provenance": {
     "chunks_path": "artifacts/chunks.parquet",
-    "config_hash": "4fba2b56c0b132c9bde80a93523d949f609f962a1d39f81a2d4188e1eaf8ea68",
+    "config_hash": "449c04eb4a05607b78acdbda838cc9081b844a194964a7de429d38180dae26ea",
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "git_commit": "928fd3902b08950fcc60aaad903c7085062601b4",
+    "git_commit": "26f0dba437d5462dc94b6bcbb5debbae283467a0",
     "index_path": "artifacts/faiss.index",
     "questions_path": "eval/rag_dev.yaml"
   }

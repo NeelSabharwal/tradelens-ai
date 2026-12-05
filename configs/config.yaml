@@ -109,6 +109,7 @@ retrieval:
   chunks_path: artifacts/chunks.parquet
   index_path: artifacts/faiss.index
   hit_target: 0.8
+  tau: 0.5225              # chosen on the dev set only by scripts/choose_tau.py (eval/results/tau_dev.json)
 
 eval:
   rag_dev: eval/rag_dev.yaml
@@ -169,3 +170,14 @@ cards:
   cost_bps: 12
   forbidden: ["profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now"]
   scan_paths: [README.md, app, space_smoke, artifacts/cards]   # AC5.7 text scan
+
+# M6 ask pipeline (doc 03 §5.5–§5.8, SPEC AC6.1–AC6.6)
+ask:
+  refuse_p: 0.6               # layer 1: out_of_scope with p >= this -> fixed refusal, no retrieval, no LLM
+  card_split: val             # cards attached to answers; "test" only after the owner's freeze (FREEZE=1)
+  extractive_passages: 2
+  extractive_sentences: 3
+  min_answer_words: 6        # an LLM answer with fewer words (citations removed) falls back to extractive
+  keyword_min_fraction: 0.5   # owner Q5 → A (4 Dec 2026); keyword fallback (GPU failure): matched share of query content words needed to answer
+  card_evidence_passes_tau: true   # owner Q4 → B (4 Dec 2026); true: pattern intents (p >= refuse_p) with an attached card skip the tau refusal (changes AC6.2: owner Q4)
+  citation_reminder: true    # owner Q3 → B (4 Dec 2026); true appends ask.CITATION_REMINDER after the question (changes the AC6.3 prompt: owner Q3)
