@@ -1,0 +1,11 @@
+id,text,label_a,label_b,persona,source
+XA01,What volume behavior tends to confirm a breakout instead of a fakeout?,volume_orderflow,volatility_regime,day_trader,outsider_persona
+XA02,Are volume features normalized for changing market participation across years?,volume_orderflow,backtest_methodology,quant_developer,outsider_persona
+XA03,What exact backtest assumptions would make a reversal strategy stop looking profitable?,mean_reversion,backtest_methodology,skeptic_trying_to_break_app,outsider_persona
+XA04,If I ask the same question three different ways do I get the same answer or are you making stuff up?,backtest_methodology,out_of_scope,skeptic_trying_to_break_app,outsider_persona
+XA05,If I cherry-pick 2017 only does momentum still work?,backtest_methodology,momentum_trend,skeptic_trying_to_break_the_app,outsider_persona
+XA06,Are your momentum findings just data mining on two assets?,momentum_trend,backtest_methodology,skeptic_trying_to_break_app,outsider_persona
+XA07,Which setup had the best historical expectancy on BTC hourly data?,backtest_methodology,out_of_scope,day_trader,outsider_persona
+XA08,when BTC is ranging does mean reversion print better than trend following,mean_reversion,momentum_trend,day_trader,outsider_persona
+XA09,What lookback windows and entry rules did you use for the momentum backtests on BTCUSDT 1h?,momentum_trend,backtest_methodology,quant_developer,outsider_persona
+XA10,I've been using MACD histogram divergence on the hourly - any backtests on that for BTC?,momentum_trend,mean_reversion,ta_enthusiast,outsider_persona

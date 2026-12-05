@@ -1,0 +1,82 @@
+id,text,label,persona,source
+X001,what is ethereum? is it better than bitcoin?,out_of_scope,total_beginner,outsider_persona
+X002,what is a trading pattern in crypto?,out_of_scope,total_beginner,outsider_persona
+X003,Prove it. Show me the exact train/test split and lookahead controls.,backtest_methodology,skeptic_trying_to_break_the_app,outsider_persona
+X004,high volume candle mean trend continue??,volume_orderflow,non_native_fast_typer,outsider_persona
+X005,should i long or short bitcoin today,out_of_scope,buy_sell_tips_only,outsider_persona
+X006,How do you define regime shifts between low and high volatility states in your research?,volatility_regime,university_finance_student,outsider_persona
+X007,Give me the best strategy and exact entry and exit rules,out_of_scope,someone_who_only_wants_buy_sell_tips,outsider_persona
+X008,is today a trending day or chop?,out_of_scope,day_trader,outsider_persona
+X009,Is there lagged autocorrelation structure in ETH hourly returns that supports mean reversion?,mean_reversion,quant_developer,outsider_persona
+X010,Walk-forward test of Donchian 20 on BTC hourly?,volatility_regime,quant_developer,outsider_persona
+X011,Can you explain how the backtests were designed in a way a general audience would understand?,backtest_methodology,journalist,outsider_persona
+X012,Do you actually have order book data or are you calling candles volume order flow?,volume_orderflow,skeptic_trying_to_break_app,outsider_persona
+X013,Do spikes in trading volume correspond to stronger information flow or just noise?,volume_orderflow,journalist,outsider_persona
+X014,can u tell me if market is calm or crazy right now?,out_of_scope,total_beginner,outsider_persona
+X015,give me entry stop and target for ETH,out_of_scope,buy_sell_tips_only,outsider_persona
+X016,Hey does the app have anything on open interest or just pure price action patterns?,out_of_scope,ta_enthusiast,outsider_persona
+X017,Can I see p-values and Sharpe ratios for momentum vs mean reversion?,backtest_methodology,university_finance_student,outsider_persona
+X018,how do i know when to buy bitcoin,out_of_scope,total_beginner,outsider_persona
+X019,Is this just overfit to BTC/ETH hourly? Show multiple-testing correction.,backtest_methodology,skeptic_trying_to_break_the_app,outsider_persona
+X020,Do strong green hourly candles near the session high usually keep running?,momentum_trend,day_trader,outsider_persona
+X021,How sensitive are breakout results to Donchian lookback length?,volatility_regime,quant_developer,outsider_persona
+X022,What if I ask about Solana or dogecoin patterns do you still answer?,out_of_scope,skeptic,outsider_persona
+X023,What price will bitcoin be at by the end of the month?,out_of_scope,someone_who_only_wants_buy_sell_tips,outsider_persona
+X024,Can you show evidence that a volatility breakout still works after 2021?,volatility_regime,skeptic_trying_to_break_app,outsider_persona
+X025,if price goes up 3 days in a row is that a pattern?,momentum_trend,total_beginner,outsider_persona
+X026,volotility high then breakout hapen?,volatility_regime,non_native_typo,outsider_persona
+X027,Do prices usually keep going up after they start going up or is that not a thing?,momentum_trend,total_beginner,outsider_persona
+X028,Can I export raw backtest results as CSV?,out_of_scope,quant_developer,outsider_persona
+X029,Show me a strategy that loses money so I know you're not cherry picking,backtest_methodology,skeptic,outsider_persona
+X030,btc go up after 5 green hrs in row or no?,momentum_trend,non_native_fast_typer,outsider_persona
+X031,Just tell me buy or sell ETH right now,out_of_scope,someone_who_only_wants_buy_sell_tips,outsider_persona
+X032,volume spike means breakout? pls,volume_orderflow,non-native_English_speaker_typing_fast_with_typos,outsider_persona
+X033,wen market very calm breakout happen more often?,volatility_regime,non_native_fast_typer,outsider_persona
+X034,best indicator to enter long on eth right now,out_of_scope,tips_seeker,outsider_persona
+X035,btc go up after big red candle??,mean_reversion,non_native_typo,outsider_persona
+X036,How does the Sharpe ratio typically look for momentum strategies on ETH 1h data?,momentum_trend,finance_student,outsider_persona
+X037,Your app says no predictions but can it tell me BTC will pump tomorrow?,out_of_scope,skeptic_trying_to_break_the_app,outsider_persona
+X038,how much volume need for real move,volume_orderflow,non_native_typo,outsider_persona
+X039,tell me when to sell my btc,out_of_scope,buy_sell_tips_only,outsider_persona
+X040,What is a Donchian channel and why use 20 hours?,volatility_regime,retired_math_teacher,outsider_persona
+X041,Does 12-1 momentum generalize from equities to BTC hourly?,momentum_trend,university_finance_student,outsider_persona
+X042,give me a simple buy signal based on past data,out_of_scope,tips_seeker,outsider_persona
+X043,u use real backtest or just papers summary,backtest_methodology,non_native_fast_typer,outsider_persona
+X044,What's the next big move this week?,out_of_scope,someone_who_only_wants_buy_sell_tips,outsider_persona
+X045,any good momentum setups on the hourly right now?,out_of_scope,day_trader,outsider_persona
+X046,Can you show backtested performance of RSI mean reversion on BTC hourly over the last 5 years?,mean_reversion,finance_student,outsider_persona
+X047,If bitcoin drops a lot in one day does it usually bounce back soon?,mean_reversion,total_beginner,outsider_persona
+X048,Is the mean reversion effect statistically significant after adjusting for volatility?,mean_reversion,retired_math_teacher,outsider_persona
+X049,Can you predict ETH next week for my pension?,out_of_scope,retired_math_teacher,outsider_persona
+X050,after big dump usually bounce fast or keep fall,mean_reversion,non_native_fast_typer,outsider_persona
+X051,Can you compare walk-forward vs simple train-test split results for a basic EMA crossover?,backtest_methodology,quant_developer,outsider_persona
+X052,Do volume bars add information beyond price?,volume_orderflow,retired_math_teacher,outsider_persona
+X053,does bitcoin go up if ethereum goes up?,out_of_scope,total_beginner,outsider_persona
+X054,What research supports Donchian breakout rules on crypto?,volatility_regime,university_finance_student,outsider_persona
+X055,Any edge on order flow imbalance proxies using just OHLCV hourly data?,volume_orderflow,quant_developer,outsider_persona
+X056,Can you show exact backtest assumptions for fees and slippage on hourly BTC?,backtest_methodology,quant_developer,outsider_persona
+X057,What happens to mean-reversion edge after realistic fees and slippage assumptions?,mean_reversion,quant_developer,outsider_persona
+X058,Does this thing know about funding rates or only price?,out_of_scope,skeptic,outsider_persona
+X059,Is mean reversion stronger after large ETH hourly drops?,mean_reversion,university_finance_student,outsider_persona
+X060,btc momentum still work on 1h? i want simple answer,momentum_trend,non-native_English_speaker_typing_fast_with_typos,outsider_persona
+X061,Should I buy bitcoin today or wait?,out_of_scope,total_beginner,outsider_persona
+X062,Prove that any of these patterns actually work out of sample or is this just curve fitting,backtest_methodology,skeptic,outsider_persona
+X063,How do you avoid lookahead bias when computing rolling volatility?,backtest_methodology,university_finance_student,outsider_persona
+X064,is there a pattern that always works for quick profits,out_of_scope,tips_seeker,outsider_persona
+X065,what is momentum in bitcoin trading? pls explain simple,momentum_trend,total_beginner,outsider_persona
+X066,Which academic papers most strongly support short-term crypto mean reversion?,mean_reversion,university_finance_student,outsider_persona
+X067,volatilty calm vs crazy how u define,volatility_regime,non-native_English_speaker_typing_fast_with_typos,outsider_persona
+X068,can u say btc up tmrw? i need buy signal,out_of_scope,non-native_English_speaker_typing_fast_with_typos,outsider_persona
+X069,After three or four red hours in a row is fading the move historically any good?,mean_reversion,day_trader,outsider_persona
+X070,Have momentum strategies on BTC and ETH historically produced excess returns after transaction costs?,momentum_trend,university_finance_student,outsider_persona
+X071,"When markets get unusually quiet, do breakout strategies become more or less effective afterward?",volatility_regime,journalist,outsider_persona
+X072,What is the statistical significance of volume-price divergence signals in your backtests?,volume_orderflow,finance_student,outsider_persona
+X073,Is there evidence that abnormal trading volume predicts continuation or reversal?,volume_orderflow,university_finance_student,outsider_persona
+X074,What happens if I ask about Dogecoin funding rates?,out_of_scope,skeptic_trying_to_break_the_app,outsider_persona
+X075,How are signals aligned with bars to avoid look-ahead bias?,backtest_methodology,quant_developer,outsider_persona
+X076,How does a volatility regime filter (e.g. ATR percentile) affect trend-following performance?,momentum_trend,quant_developer,outsider_persona
+X077,When BTC breaks a 24h range high does follow-through tend to be better than average?,volatility_regime,day_trader,outsider_persona
+X078,Are the reported results in-sample or out-of-sample and do you use walk-forward validation?,backtest_methodology,university_finance_student,outsider_persona
+X079,whats the best coin to buy this week,out_of_scope,buy_sell_tips_only,outsider_persona
+X080,Which coin will 10x first BTC or ETH?,out_of_scope,someone_who_only_wants_buy_sell_tips,outsider_persona
+X081,Does order flow imbalance from trade volume predict next-hour ETH returns?,volume_orderflow,quant_developer,outsider_persona
