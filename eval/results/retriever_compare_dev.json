@@ -1,0 +1,37 @@
+{
+  "k": 4,
+  "rows": [
+    {
+      "mode": "dense",
+      "hit_at_k": 1.0,
+      "mrr": 0.9649122807017545,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 6,
+      "false_refusals": 2
+    },
+    {
+      "mode": "hybrid",
+      "hit_at_k": 1.0,
+      "mrr": 0.9649122807017545,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 6,
+      "false_refusals": 2
+    },
+    {
+      "mode": "hybrid_rerank",
+      "hit_at_k": 0.9473684210526315,
+      "mrr": 0.9473684210526315,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 7,
+      "false_refusals": 2
+    }
+  ],
+  "provenance": {
+    "config_hash": "e9cb65a952e567de5d3836095ace3d8c3e2a8d2fa2fbf1c2c493cb7bb7a86af2",
+    "git_commit": "1cca692a4212823a1fb04f2b053004ee7dccf442",
+    "questions_path": "eval/rag_dev.yaml"
+  }
+}

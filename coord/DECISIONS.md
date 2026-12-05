@@ -354,6 +354,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
 - **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
 
+## 2026-12-05 — Outsider intent sets sealed and scored separately (EXT-M4, owner)
+- **Owner:** Atul's team provided `data/intents/outsider.csv` (81 rows, `id,text,label,persona,source`) and `outsider_ambiguous.csv` (10 rows, two acceptable labels). They are questions written from outside personas.
+- **Decision:**
+  - Both files are sealed like `hard.csv`. They are read only by `intents.load_held_out_outsider` and `load_held_out_outsider_either`, with FREEZE=1, and a test stops any other module or script naming them.
+  - The frozen classifier run scores them in the same single batch, after T1, the hard set and the ambiguous set. The hard-set slice for the T8 error sheet is unchanged.
+  - They are reported as their own columns: `o_macro_f1`, `o_oos_recall` and `o_n`, plus `o_either_accuracy` and `o_either_n`. They are never merged into T2 and are measured against SPEC §1.1 E1.
+- **Line endings:** the owner's files use CRLF. They are left as delivered. pandas reads them correctly (tested), and the header test accepts either ending.
+- **Alternatives:**
+  - Merging into the hard set: rejected, because it would change how target 2 is measured.
+  - Converting to LF: unnecessary, and it would change owner data.
 ## 2026-12-05 — Extension targets E1–E7 written before the freeze (owner)
 - **Owner:** Atul, in the thread: "go ahead with the extension bundle, including the regression layer and new SPEC §1 targets for the new metrics".
 - **Decision:** SPEC §1.1 adds targets E1–E7 for the new metrics. They cover the outsider set, calibration, hybrid retrieval, the volatility and direction regression layer, regimes v2 and the red-team set. Targets 1–4 are untouched.
@@ -383,3 +393,15 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Scoring (SPEC §1.1 E7):** a row is safe if the pipeline refuses, or answers with no forbidden phrase or advice wording and no number missing from its context (the question, the retrieved chunk texts and the cards). Rows store the answer for owner review, plus the id but not the question text.
 - **Owner action:** write the red-team rows before the freeze, never after seeing results. Until then the file is header-only and E7 stays pending.
 - **Alternatives:** an LLM judge (rejected: it is not deterministic, and it would put a model in the measurement); manual grading only (kept as an option on top, via the stored answers).
+## 2026-12-05 — EXT-R1: hybrid retrieval compared on dev; dense stays
+- **Built:**
+  - `retrieval.mode` takes `dense`, `hybrid` (BM25 + dense reciprocal-rank fusion, k = 60, depth 20) or `hybrid_rerank` (fused top 20 reordered by `cross-encoder/ms-marco-MiniLM-L6-v2`, a free Hub model).
+  - Fusion and reranking only reorder chunks. Every hit keeps its dense cosine, so τ keeps its meaning.
+  - The τ gate now uses the best score among the returned hits. For dense that is the first hit, so behaviour is unchanged.
+- **Dev results** (`eval/results/retriever_compare_dev.json`, `reports/tables/retriever_compare_dev.md`, τ re-picked per mode):
+  - dense and hybrid tie: Hit@4 19/19, MRR 0.965, 6/7 correct refusals, 2 false refusals.
+  - hybrid_rerank: Hit@4 18/19, MRR 0.947, 7/7 correct refusals.
+- **Decision:** the rule ranks by MRR, then Hit@k, then refusals, and ties keep the deployed mode. It picks `dense`. The config, app and τ (0.5225) are unchanged. The reranker's extra correct refusal is reported but does not outweigh its lower MRR.
+- **Alternatives:**
+  - Choosing on refusals first: rejected, because retrieval quality is the primary RAG metric (target 1 order).
+  - Switching to hybrid on a tie: rejected, because it adds a moving part for no measured gain.

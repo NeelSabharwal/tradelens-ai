@@ -77,7 +77,7 @@ class Stage:
 
     @property
     def best_score(self) -> float | None:
-        return self.hits[0]["score"] if self.hits else None
+        return max(hit["score"] for hit in self.hits) if self.hits else None
 
 
 @dataclass(frozen=True)
@@ -252,7 +252,7 @@ class Pipeline:
             and intent in _CARDS_BY_INTENT
             and confidence >= settings["refuse_p"]
         )
-        if hits[0]["score"] < self._retrieval_threshold and not card_evidence:
+        if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
             return Stage(question, intent, confidence, hits, refusal="no_match")
 
         card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]

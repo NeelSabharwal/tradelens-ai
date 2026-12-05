@@ -58,6 +58,7 @@ def _check(measure: Callable, compare: Callable, payload: dict) -> bool | None:
 
 _DEFINITIONS = [
     ("rag_hit4", "Hit@4 ≥ 16/19", "rag", partial(_summary_value, "hits_at_4"), lambda v: v >= 16),
+    ("rag_mrr", "MRR ≥ 0.75", "rag", partial(_summary_value, "mrr"), lambda v: v >= 0.75),
     ("rag_refusals", "correct refusals ≥ 6/7", "rag", partial(_summary_value, "correct_refusals"), lambda v: v >= 6),
     (
         "rag_false_refusals",
