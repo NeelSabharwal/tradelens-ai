@@ -100,6 +100,10 @@ intent-baselines:
 classifier:
 	$(PY) scripts/train_classifier.py
 
+.PHONY: compare-intent-models
+compare-intent-models:
+	PYTHONPATH=$(CURDIR)/src $(PY) scripts/compare_intent_models.py
+
 .PHONY: classifier-latency
 classifier-latency:
 	$(PY) scripts/measure_latency.py

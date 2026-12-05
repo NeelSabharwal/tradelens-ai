@@ -166,6 +166,12 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
+  compare_models:                            # EXT-F2: val comparison table only; DistilBERT stays the target-2 model
+    distilbert: distilbert/distilbert-base-uncased
+    deberta_v3_small: microsoft/deberta-v3-small
+    minilm_lr: sentence-transformers/all-MiniLM-L6-v2
+    setfit_minilm: sentence-transformers/all-MiniLM-L6-v2
+  setfit: {num_iterations: 20, epochs: 1, batch_size: 16}
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
   hub_revision: b5e79c8f4b0bb799e3698728ad945ec3fff667d5   # pinned Hub commit; a later push to the repo is not served until this changes
