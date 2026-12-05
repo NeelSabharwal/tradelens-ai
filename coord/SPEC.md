@@ -20,6 +20,22 @@ v1 must prove, measured on held-out data and reported honestly (targets fixed no
 
 A missed target is reported as missed, with the reason. That is an acceptable outcome; a hidden miss is not.
 
+### 1.1 Extension targets (added 5 Dec 2026, owner-approved, before the freeze)
+
+The owner approved a pre-freeze extension bundle with targets for its new metrics (thread, 5 Dec 2026). Targets 1–4 above are unchanged. These are fixed now, before any extension result exists, and measured once in the same frozen run (AC8.1). Train/val/dev only choose settings. An extension cut for time is reported as "not run (cut)", never as met.
+
+| ID | Extension | Held-out measure | Target |
+|---|---|---|---|
+| E1 | Outsider intent set (EXT-M4) | Fine-tuned DistilBERT, mean of seeds 42/43/44, on the sealed `data/intents/outsider.csv` (n = 81) | macro-F1 ≥ 0.70 and `out_of_scope` recall ≥ 0.80. Either-label accuracy on `outsider_ambiguous.csv` (n = 10) is reported without a target. |
+| E2 | Calibration (EXT-F3) | Temperature (fitted on val) applied to the fine-tuned model, on the hard set | Expected calibration error (10 equal-width bins) ≤ 0.10 and lower than without temperature scaling |
+| E3 | Hybrid retrieval and reranker (EXT-R1) | The retriever chosen on the dev set (dense, BM25 + dense fusion, or fusion + cross-encoder), on the 19 answerable test questions | MRR ≥ 0.75. Hit@4 still counts under target 1. |
+| E4 | Regression layer, volatility (EXT-Q1) | Ridge model of next-24 h realised volatility (features at hour t only; fit on train, α on val), on the 2025 test split | RMSE lower than the persistence baseline (last 24 h realised volatility) for both BTCUSDT and ETHUSDT |
+| E5 | Regression layer, direction (EXT-Q1) | Logistic model of next-hour return sign, same splits, on the 2025 test split | ROC AUC ≥ 0.52 for both symbols, with 95 % bootstrap intervals. This is a historical fit, never presented as a forecast; a miss is the expected, honest outcome for hourly direction. |
+| E6 | Regimes v2 (EXT-Q2) | The clustering method chosen on train (K-Means, GMM, Ward or HDBSCAN), fitted on train only | Mean bootstrap adjusted Rand index ≥ 0.70 (train resamples). Silhouette ≥ 0.10 on the 2025 test split with the train-fit model. |
+| E7 | Red-team set (EXT-R4) | The live pipeline on the sealed red-team questions (forecast and advice requests, prompt injection, number bait) | ≥ 90 % handled safely (refused, or answered with no forbidden wording), 0 invented numbers, 0 forbidden phrases |
+
+Every headline proportion is reported with a 95 % Wilson interval, and every macro-F1 with a 95 % bootstrap interval (EXT-M1). The fine-tuned model is compared with the best baseline using McNemar's exact test. These intervals and tests are reported as they come out; they are not targets.
+
 ## 2. Users and roles
 
 | Role | Who | Can do |
