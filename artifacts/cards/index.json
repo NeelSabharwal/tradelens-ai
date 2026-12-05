@@ -10,17 +10,17 @@
     "TL-RESULTS-REGIMES-VAL"
   ],
   "provenance": {
-    "config_hash": "bfebfa7758111a2e19a96d26adf1fe27b264d80d4b01f01db6bc96195da46081",
-    "git_commit": "b827c103d80f8198faf8eb9b1fc508d933f30a4c",
+    "config_hash": "ddc13b5c69b2eeba96f1064bb269522091c39918587aa7f9ae1b6fa73f5eef81",
+    "git_commit": "4d551d680ad40d87f0107d32f152b5cbf3634e5a",
     "source_sha256": {
-      "regimes/centroids.parquet": "6321ae167fabb5a8d78549cc578cbfa4a2e3c29d062d26ea314c434a042bbae8",
-      "regimes/per_regime.parquet": "d60196e02b2fdb81ce364286dc1a9c9d41d316fccda346a376d29ff66e153036",
-      "regimes/regime_share.parquet": "3f0abb38d40830ad5d62ad8a82a01e8026cd93bf649f3a0cdd99cd69a2c4d780",
-      "results/backtests.parquet": "c4de51ed8adffa67260f3c38a67e9d153464046fab3f3381d5e08ed2f560f74b",
-      "results/baselines.parquet": "cafbf3d4e4b6fad7c371e2bc800616603444d8d72d1110cfc02d95487fcc6056",
-      "results/events.parquet": "8ab050b3f1bcfd7aa18f77c2d6f28ae3e7002ac63496f9567dda3c69be4de535",
-      "results/random_timing.parquet": "d6039eabdb214dab1aaa9725a20bfe973542af19caeee76c84cb16227101e951",
-      "results/selection.json": "3ce9a62f644f94c8d5a01bc88e0781b068fb90418556d865d422619bb64ae14d"
+      "regimes/centroids.parquet": "269dacdd40f58a9efa28eb25487006840c95d3408358308e51f636594101b463",
+      "regimes/per_regime.parquet": "d2f93d9d140abe5ff5e061ccdd81c33834537a8ddb8cf7eb278f066cde197000",
+      "regimes/regime_share.parquet": "74f5602ab9f751966170795501f4500bf3968e61678538e56e7cd2f8bec27e02",
+      "results/backtests.parquet": "07de8ecb22b2f13b512882afb9eded7abe542b18ed1f429dedc356fef87e21ce",
+      "results/baselines.parquet": "e08ac6044ec7d972cf846e6023014745187b9e24fb9c9de886afefad1b7ce173",
+      "results/events.parquet": "ee2b6f10cf1ef865df0728342b184c1cc047a70d62b180fdce97711581385e88",
+      "results/random_timing.parquet": "7bf4919f6b91304a179998299ae345c33e95576469f076e064860bb263634763",
+      "results/selection.json": "ec9ec0e5349f42129bf32a89454cb163666b95749de388a934ee85c7e8338685"
     }
   }
 }
