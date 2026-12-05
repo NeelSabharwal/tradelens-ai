@@ -1,0 +1,8 @@
+Loading weights:   0%|          | 0/104 [00:00<?, ?it/s]Loading weights: 100%|██████████| 104/104 [00:00<00:00, 14316.44it/s]
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 6567.95it/s]
+D01 llm None 285.9s
+D02 llm None 85.6s
+D03 llm None 180.6s
+D04 llm None 158.9s
+tradelens: answer mode=extractive reason=unsupported_number intent=backtest_methodology
+D05 extractive unsupported_number 334.8s
