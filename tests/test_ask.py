@@ -621,3 +621,34 @@ def test_q4_checks_still_apply_when_on():
     )
     r = p.answer("q")
     assert r.mode == "extractive" and r.reason == "unsupported_number"
+
+
+# ---------- live Space diagnostics (fix/space-generation) ----------
+
+
+def test_generation_failure_is_logged_without_visitor_text_or_message(capsys):
+    question = "How does the secret-visitor-question pattern behave?"
+    p, _ = pipe(reply=RuntimeError("CUDA error at /secret/path"))
+    r = p.answer(question)
+    err = capsys.readouterr().err
+    assert r.reason == "generation_failed"
+    assert "RuntimeError" in err and "reason=generation_failed" in err
+    assert "secret-visitor-question" not in err and "/secret/path" not in err
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason"),
+    [("Use only data known at decision time [ZZ99].", "no_valid_citations"), (None, "extractive_backend")],
+)
+def test_extractive_reason_is_logged(reply, reason, capsys):
+    p, _ = pipe(reply=reply)
+    r = p.answer("secret-visitor-question")
+    err = capsys.readouterr().err
+    assert r.mode == "extractive" and r.reason == reason
+    assert f"reason={reason}" in err and "secret-visitor-question" not in err
+
+
+def test_llm_answer_logs_nothing(capsys):
+    p, _ = pipe(reply="Use only data known at decision time [QC08].")
+    assert p.answer("q").mode == "llm"
+    assert "reason=" not in capsys.readouterr().err

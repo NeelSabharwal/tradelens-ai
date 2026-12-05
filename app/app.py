@@ -61,9 +61,15 @@ if BACKEND == "gpu":
             def answer(self, question):
                 try:
                     stage = gpu_stage(question)
-                except Exception:
+                except Exception as exc:
+                    ask.log_exception("gpu_stage", exc)
                     return _fallback_pipeline().answer(question)
                 if stage.refusal == "retrieval_unavailable":
+                    print(
+                        "tradelens: gpu_stage reason=retrieval_unavailable; using keyword fallback",
+                        file=sys.stderr,
+                        flush=True,
+                    )
                     return _fallback_pipeline().answer(question)
                 return gpu_pipeline.finish(stage)
 

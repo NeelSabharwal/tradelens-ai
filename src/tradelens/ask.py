@@ -1,6 +1,8 @@
 """Answer questions from retrieved passages and prepared results cards."""
 
 import re
+import sys
+import traceback
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from html import unescape
@@ -85,6 +87,18 @@ class AskResult:
     reason: str | None
     best_score: float | None
     tau: float | None
+
+
+def log_exception(where: str, exc: BaseException, *, reason: str | None = None) -> None:
+    suffix = f" reason={reason}" if reason is not None else ""
+    print(f"tradelens: {where} failed: {type(exc).__module__}.{type(exc).__qualname__}{suffix}", file=sys.stderr)
+    # Source lines can contain exception messages as string literals.
+    frames = [
+        (frame.f_code.co_filename, lineno, frame.f_code.co_name, "")
+        for frame, lineno in traceback.walk_tb(exc.__traceback__)
+    ]
+    traceback.print_list(frames, file=sys.stderr)
+    sys.stderr.flush()
 
 
 def cards_for_intent(intent: str, cfg: dict) -> list[str]:
@@ -221,8 +235,10 @@ class Pipeline:
 
         try:
             retrieved = self.retrieve(question, self.cfg["retrieval"]["k"])
-        except Exception:
-            return Stage(question, intent, confidence, refusal="retrieval_unavailable")
+        except Exception as exc:
+            reason = "retrieval_unavailable"
+            log_exception("retrieval", exc, reason=reason)
+            return Stage(question, intent, confidence, refusal=reason)
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
         if not hits:
             return Stage(question, intent, confidence, refusal="no_match")
@@ -246,7 +262,8 @@ class Pipeline:
         prompt = build_prompt(question, hits, cards, citation_reminder=settings.get("citation_reminder", False))
         try:
             raw_text = self.generate(prompt)
-        except Exception:
+        except Exception as exc:
+            log_exception("generation", exc)
             return Stage(question, intent, confidence, hits, cards, generation_failed=True)
         return Stage(question, intent, confidence, hits, cards, raw_text=raw_text)
 
@@ -256,6 +273,12 @@ class Pipeline:
 
     def finish(self, stage: Stage) -> AskResult:
         mode, answer, reason = self._finish_text(stage)
+        if mode == "extractive":
+            print(
+                f"tradelens: answer mode=extractive reason={reason} intent={stage.intent}", file=sys.stderr, flush=True
+            )
+        elif mode == "refused":
+            print(f"tradelens: answer mode=refused reason={reason}", file=sys.stderr, flush=True)
         if stage.intent == "volume_orderflow" and mode != "refused":
             answer = f"{answer.rstrip()}\n\n{VOLUME_NOTE}"
         return AskResult(
