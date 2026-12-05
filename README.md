@@ -38,7 +38,7 @@ Keep the test split and sealed evaluation inputs untouched until the owner says 
 - `make app-share` or `python app/app.py --share` creates a public Gradio link. Activate `.venv` before using the direct Python command.
 - `make space` assembles the standalone app at `build/space`.
 
-Set `TRADELENS_LLM_BACKEND` to choose `extractive`, `cpu` (the local default, with Qwen2.5-0.5B-Instruct), `gpu` (Qwen2.5-1.5B-Instruct on CUDA), or `auto` (GPU when CUDA or ZeroGPU is available, CPU otherwise). ZeroGPU defaults to `auto`. `TRADELENS_ROOT` overrides the project or staged root and `TRADELENS_CONFIG` overrides the YAML settings path.
+Set `TRADELENS_LLM_BACKEND` to choose `extractive`, `cpu` (the local default, with Qwen2.5-0.5B-Instruct), `gpu` (Qwen2.5-3B-Instruct on CUDA), or `auto` (GPU when CUDA or ZeroGPU is available, CPU otherwise). ZeroGPU defaults to `auto`. `TRADELENS_ROOT` overrides the project or staged root and `TRADELENS_CONFIG` overrides the YAML settings path.
 
 The intent classifier uses a local checkpoint if it passes provenance checks. With no local checkpoint, an optional `classifier.hub_id` enables loading a public checkpoint from the Hugging Face cache after the same checks. Keyword rules serve as a fallback.
 
