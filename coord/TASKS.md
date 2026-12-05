@@ -95,6 +95,6 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T8.2 | Quant test tables | AC8.2 | critical | blocked (freeze) | runner `run_test_eval.py quant` ready |
 | T8.3 | RAG test run + grading sheet + citation/R1–R5 checks | AC8.3 | critical | blocked (freeze) | runner `run_test_eval.py rag` ready |
 | T8.4 | Classifier T1–T8 table | AC8.4 | critical | blocked (freeze) | runner `run_test_eval.py classifier` ready |
-| T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation |
+| T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation; dev questions per owner Q7 |
 | T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | done (tooling; test rows after freeze; Colab check by owner) |
 | T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | todo | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |
