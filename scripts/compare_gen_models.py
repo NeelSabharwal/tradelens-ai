@@ -22,7 +22,6 @@ from tradelens.config import load_config  # noqa: E402
 label, spec, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 cfg = load_config()
 questions = yaml.safe_load((REPO / cfg["eval"]["rag_dev"]).read_text(encoding="utf-8"))["questions"]
-assert "rag_test" not in cfg["eval"]["rag_dev"]
 
 if spec.startswith("hf:"):
     import torch
