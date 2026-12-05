@@ -22,8 +22,6 @@ Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions 
 **Recommendation:** A.
 **Answer:** A (owner, 5 Dec 2026: "go ahead with Q9 option A"). Applied: `app/app.py` builds the fine-tuned classifier and MiniLM retrieval on CPU at the first GPU failure (lazy, cached) and answers extractively with the configured τ; the keyword pipeline stays as the last resort. With real models, the dev refusals match the main pipeline question by question.
 
-## Answered
-
 ## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
 **Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
 **Options:**
