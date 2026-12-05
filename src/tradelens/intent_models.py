@@ -338,6 +338,8 @@ def subsample_groups(df, n, seed):
 
 
 _RUNTIME_ONLY_KEYS = {
+    "calibration",
+    "significance",
     "hub_id",
     "hub_revision",
     "inference_threads",
@@ -513,6 +515,17 @@ class IntentClassifier:
         tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
         model = AutoModelForSequenceClassification.from_pretrained(path, local_files_only=True).cpu().eval()
         return cls(model, tokenizer)
+
+    def logits_batch(self, texts) -> np.ndarray:
+        """Return raw logits in checkpoint class order."""
+        import torch
+
+        logits = []
+        with torch.no_grad():
+            for batch in batched(texts, self.batch_size):
+                tokens = _tokenize(self.tokenizer, batch, self.max_length).to(self.device)
+                logits.append(self.model(**tokens).logits.cpu().numpy())
+        return np.concatenate(logits) if logits else np.empty((0, len(self.classes)), dtype=np.float32)
 
     def predict_batch(self, texts):
         import torch

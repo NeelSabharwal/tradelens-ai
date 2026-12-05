@@ -43,6 +43,13 @@ def _baseline_comparison(payload: dict) -> dict | None:
     return {"ft_t2_macro_f1": ft_score, "best_baseline_t2_macro_f1": max(baseline_scores)}
 
 
+def _calibration(payload: dict) -> dict | None:
+    value = _summary_value("calibration", payload)
+    if value is None or value.get("ece_temperature") is None or value.get("ece_raw") is None:
+        return None
+    return value
+
+
 def _check(measure: Callable, compare: Callable, payload: dict) -> bool | None:
     value = measure(payload)
     return None if value is None else compare(value)
@@ -86,6 +93,13 @@ _DEFINITIONS = [
         "classifier",
         partial(_finetuned_score, "t3_oos_recall"),
         lambda v: v >= 0.90,
+    ),
+    (
+        "clf_ece",
+        "Expected calibration error (10 equal-width bins) ≤ 0.10",
+        "classifier",
+        _calibration,
+        lambda v: v["ece_temperature"] <= 0.10 and v["ece_temperature"] < v["ece_raw"],
     ),
     (
         "quant_test_once",

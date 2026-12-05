@@ -159,6 +159,11 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
+  calibration:                               # EXT-F3 (SPEC §1.1 E2): temperature fitted on val only; analysis, not used by the app
+    n_bins: 10
+    temperature_bounds: [0.05, 20.0]
+    oos_target_recall: 0.90                  # val-chosen out_of_scope probability threshold reported next to the default
+  significance: {n_boot: 2000, seed: 42, level: 0.95}   # EXT-M1: Wilson and bootstrap intervals, McNemar exact test
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
   hub_revision: b5e79c8f4b0bb799e3698728ad945ec3fff667d5   # pinned Hub commit; a later push to the repo is not served until this changes

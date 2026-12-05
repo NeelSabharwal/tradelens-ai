@@ -93,12 +93,15 @@ app-data:
 intents:
 	$(PY) scripts/build_intents.py
 
-.PHONY: intent-baselines classifier intent-report
+.PHONY: intent-baselines classifier intent-report calibrate
 intent-baselines:
 	$(PY) scripts/run_intent_baselines.py
 
 classifier:
 	$(PY) scripts/train_classifier.py
+
+calibrate:
+	$(PY) scripts/calibrate_classifier.py
 
 .PHONY: classifier-latency
 classifier-latency:
