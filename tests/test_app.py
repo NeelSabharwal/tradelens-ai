@@ -356,3 +356,30 @@ def test_gpu_retrieval_error_is_logged():
     assert out.returncode == 0, out.stderr[-2000:]
     assert "RuntimeError" in out.stderr and "retrieval_unavailable" in out.stderr
     assert "secret-visitor-question" not in out.stderr and "/secret/path" not in out.stderr
+
+
+# ---------- GPU quota fallback (owner, 5 Dec 2026; AC6.5) ----------
+
+
+@pytest.mark.parametrize(
+    ("exc_name", "reason", "header_attr"),
+    [("ZeroGPUQuotaExceeded", "gpu_quota", "QUOTA_HEADER"), ("RuntimeError", "gpu_unavailable", "EXTRACTIVE_HEADER")],
+)
+def test_gpu_stage_failure_labels_the_fallback(exc_name, reason, header_attr):
+    code = (
+        "import sys; sys.path.insert(0, 'app')\n"
+        "from tradelens import ask, llm\n"
+        f"Err = type({exc_name!r}, (Exception,), {{}})\n"
+        "def classify(q): raise Err('quota')\n"
+        "llm.make_retriever = lambda *a, **k: (lambda q, k: [])\n"
+        "llm.make_classifier = lambda cfg, device='cpu': (classify, 'fake')\n"
+        "llm.make_generate = lambda *a, **k: None\n"
+        "import app\n"
+        "r = app.PIPELINE.answer('How can I test mean reversion without look-ahead bias?')\n"
+        f"print(r.mode, r.reason, r.answer.startswith(ask.{header_attr}))"
+    )
+    env = dict(os.environ, TRADELENS_LLM_BACKEND="gpu", GRADIO_ANALYTICS_ENABLED="False")
+    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert out.stdout.strip().splitlines()[-1] == f"extractive {reason} True", out.stdout
+    assert f"reason={reason}" in out.stderr

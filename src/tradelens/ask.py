@@ -18,6 +18,10 @@ REFUSAL_OOS = (
 NOT_FOUND = "I couldn't find this in the TradeLens sources."
 DONT_KNOW = "I don't have that information in the TradeLens sources."
 EXTRACTIVE_HEADER = "Generation is unavailable right now; here are the most relevant passages:"
+QUOTA_HEADER = (
+    "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
+    "here are the most relevant passages:"
+)
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 
@@ -271,8 +275,8 @@ class Pipeline:
     def _retrieval_threshold(self) -> float:
         return self.cfg["ask"].get("keyword_min_fraction", 0.6) if self.tau is None else self.tau
 
-    def finish(self, stage: Stage) -> AskResult:
-        mode, answer, reason = self._finish_text(stage)
+    def finish(self, stage: Stage, *, unavailable: str | None = None) -> AskResult:
+        mode, answer, reason = self._finish_text(stage, unavailable=unavailable)
         if mode == "extractive":
             print(
                 f"tradelens: answer mode=extractive reason={reason} intent={stage.intent}", file=sys.stderr, flush=True
@@ -293,7 +297,7 @@ class Pipeline:
             tau=self.tau,
         )
 
-    def _finish_text(self, stage: Stage) -> tuple[str, str, str | None]:
+    def _finish_text(self, stage: Stage, *, unavailable: str | None = None) -> tuple[str, str, str | None]:
         if stage.refusal == "empty_question":
             return "refused", "Type a question to get started.", stage.refusal
         if stage.refusal == "out_of_scope":
@@ -312,16 +316,20 @@ class Pipeline:
 
         if stage.raw_text is None:
             reason = "generation_failed" if stage.generation_failed else "extractive_backend"
-        else:
-            answer = _normalise_llm_text(stage.raw_text)
-            if answer == DONT_KNOW:
-                return "refused", DONT_KNOW, "dont_know"
-            answer, reason = _check_answer(answer, stage, self.cfg)
-            if reason is None:
-                return "llm", answer, None
+            if unavailable is not None:
+                reason = unavailable
+            return "extractive", self._extractive(stage, unavailable=unavailable), reason
+
+        answer = _normalise_llm_text(stage.raw_text)
+        if answer == DONT_KNOW:
+            return "refused", DONT_KNOW, "dont_know"
+        answer, reason = _check_answer(answer, stage, self.cfg)
+        if reason is None:
+            return "llm", answer, None
         return "extractive", self._extractive(stage), reason
 
-    def _extractive(self, stage: Stage) -> str:
+    def _extractive(self, stage: Stage, *, unavailable: str | None = None) -> str:
+        header = QUOTA_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_HEADER
         settings = self.cfg["ask"]
         passages = []
         for hit in stage.hits[: settings["extractive_passages"]]:
@@ -330,10 +338,10 @@ class Pipeline:
             text = " ".join(sentences[: settings["extractive_sentences"]])
             if text:
                 passages.append(f"{text} [{hit['doc_id']}]")
-        return "\n\n".join([EXTRACTIVE_HEADER, *passages, *(text.rstrip() for text in stage.cards.values())])
+        return "\n\n".join([header, *passages, *(text.rstrip() for text in stage.cards.values())])
 
-    def answer(self, question: str) -> AskResult:
-        return self.finish(self.stage(question))
+    def answer(self, question: str, *, unavailable: str | None = None) -> AskResult:
+        return self.finish(self.stage(question), unavailable=unavailable)
 
 
 def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None]:

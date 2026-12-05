@@ -44,7 +44,7 @@ llm:
   cpu_model: Qwen/Qwen2.5-0.5B-Instruct
   gpu_model: Qwen/Qwen2.5-1.5B-Instruct
   max_new_tokens: 220
-  gpu_duration_s: 30
+  gpu_duration_s: 15
 
 models:
   embedding: sentence-transformers/all-MiniLM-L6-v2
