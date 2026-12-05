@@ -322,3 +322,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **No look-ahead:** the null uses only the same in-split forward-return series that the observed mean and unconditional mean already use.
 - **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
 - **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).
+
+## 2026-12-05 — Report writing is out of Claude's scope (owner)
+- **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
+- **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
