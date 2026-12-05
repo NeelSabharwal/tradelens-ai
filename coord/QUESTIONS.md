@@ -22,13 +22,15 @@ Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions 
 **Recommendation:** A.
 **Answer:** A (owner, 5 Dec 2026: "go ahead with Q9 option A"). Applied: `app/app.py` builds the fine-tuned classifier and MiniLM retrieval on CPU at the first GPU failure (lazy, cached) and answers extractively with the configured τ; the keyword pipeline stays as the last resort. With real models, the dev refusals match the main pipeline question by question.
 
+## Answered
+
 ## Q6 — Test cards cannot answer R1 and R5 (blocks: none; T8.3 runs either way)
 **Context:** `eval/results_questions.yaml` R1 and R5 ask about cost sensitivity and the parameter grid. The test cards built by `run_test_eval.py quant` show only the selected parameters at the headline cost, so the R1/R5 numeric-match checks in AC8.3 can only fail. The numbers exist in the archived test tables, but not in the cards.
 **Options:**
 - A. Add cost-sensitivity rows (0/5/10/12/20 bps) and the full P1 grid to the test cards before the freeze. The cards get longer, and they must still pass the forbidden-wording check.
 - B. Keep the cards as they are and report R1/R5 as "not answerable from the cards" in the results.
 **Recommendation:** A. It's a small card-builder change, done and checked on val before the freeze.
-**Answer:**
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q6 and Q7 as recommended"). Applied: every pattern card shows the selected parameters at each cost level, and the P1 card lists the full grid at the card cost. Train/val cards rebuilt; test cards get the same lines at the one-time run.
 
 ## Q7 — AC8.5 says the ablations use "the same 26 questions" (blocks: none)
 **Context:** the ablations (k 2/4/6, τ on/off, generation model) ran on the 26 dev questions (`eval/rag_dev.yaml`). Running them on the held-out test questions would mean several test runs, which the one-time rule (AC8.1) forbids.
@@ -36,7 +38,7 @@ Swapping the example doesn't help. Locally, on the 7 dev unanswerable questions 
 - A. Dev questions only. The results say so (current).
 - B. Also run the ablations on the test questions once, after the freeze. This counts as extra test runs and needs re-run approvals.
 **Recommendation:** A.
-**Answer:**
+**Answer:** A (owner, 5 Dec 2026: "go ahead with Q6 and Q7 as recommended"). Applied: SPEC AC8.5 note; ablations stay on the dev questions.
 
 ## Q8 — The hard-set files use CRLF line endings, so two header tests fail (blocks: PR for feat/hard-set going green)
 **Context:** `data/intents/hard.csv` and `data/intents/hard_ambiguous.csv` were committed with Windows (CRLF) line endings. The AC4.4 test `test_hard_file_is_header_only` and the new `test_ambiguous_file_header_matches_config` read only the header bytes and expect `id,text,label\n` / `id,text,label_a,label_b\n`, so they fail. Loading is unaffected (pandas reads CRLF). Both files are protected and the existing test can't be changed without you, so I've left both alone. CI on that branch stays red until you choose.
