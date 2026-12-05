@@ -106,3 +106,21 @@ classifier-latency:
 
 intent-report:
 	$(PY) scripts/intent_report.py
+
+.PHONY: all eval space
+all:
+	$(MAKE) data
+	$(MAKE) results
+	$(MAKE) regimes
+	$(MAKE) cards
+	$(MAKE) app-data
+	$(MAKE) corpus
+	$(MAKE) eval
+
+eval:
+	$(MAKE) chunks
+	$(MAKE) index
+	$(MAKE) eval-dev
+
+space:
+	$(PY) scripts/build_space.py --out build/space

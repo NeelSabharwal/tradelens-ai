@@ -9,8 +9,8 @@ on:
       source:
         description: "Folder to deploy as the Space root"
         type: choice
-        options: [space_smoke]
-        default: space_smoke
+        options: [app, space_smoke]
+        default: app
       confirm:
         description: "Type DEPLOY to confirm"
         required: true
@@ -42,17 +42,32 @@ jobs:
           python-version: "3.12"
       - name: Install the Hugging Face CLI
         run: pip install "huggingface_hub>=1.0"
-      - name: Check the folder
+      - name: Build the app folder
+        if: inputs.source == 'app'
         run: |
-          test -f "${{ inputs.source }}/app.py"
-          test -f "${{ inputs.source }}/requirements.txt"
-          test -f "${{ inputs.source }}/README.md"
-      - name: Upload to the Space (replaces old app files)
+          pip install pyyaml pandas pyarrow requests
+          python scripts/build_space.py --out build/space
+      - name: Check the folder
+        id: folder
         env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          folder=space_smoke
+          if [[ "$SOURCE" == app ]]; then
+            folder=build/space
+          fi
+          test -f "$folder/app.py"
+          test -f "$folder/requirements.txt"
+          test -f "$folder/README.md"
+          echo "path=$folder" >> "$GITHUB_OUTPUT"
+      - name: Upload to the Space (replaces old files)
+        env:
+          SOURCE: ${{ inputs.source }}
+          SPACE_FOLDER: ${{ steps.folder.outputs.path }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          hf upload "$SPACE_ID" "${{ inputs.source }}" . \
+          hf upload "$SPACE_ID" "$SPACE_FOLDER" . \
             --repo-type space \
             --exclude "__pycache__/*" --exclude "*.pyc" \
-            --delete "*.py" --delete "*.txt" --delete "*.md" \
-            --commit-message "Deploy ${{ inputs.source }} from ${GITHUB_SHA::7} (manual workflow)"
+            --delete "*" \
+            --commit-message "Deploy $SOURCE from ${GITHUB_SHA::7} (manual workflow)"
