@@ -47,6 +47,13 @@ If the context does not answer the question, reply exactly:
 "{DONT_KNOW}"
 Maximum 5 sentences."""
 
+_TOOL_SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
+The backtest engine has already answered the question; the reader sees its figures above your text.
+{TOOL_RULES}
+Use ONLY the context. Each context block starts with its ID in brackets.
+After every sentence, cite the ID like [QC08] or the TL-TOOL card ID.
+Never predict future prices or give buy/sell advice."""
+
 _CARDS_BY_INTENT = {
     "momentum_trend": ("P1", "REGIMES"),
     "mean_reversion": ("P2",),
@@ -168,9 +175,7 @@ def build_prompt(question: str, hits: list[dict], cards: dict[str, str], *, cita
         for card_id, text in cards.items()
     ]
     context = "\n\n".join([*chunks, *card_context])
-    system = _SYSTEM
-    if any(card_id.startswith("TL-TOOL-") for card_id in cards):
-        system = system.replace(_RESULTS_NUMBERS, TOOL_RULES).removesuffix("\nMaximum 5 sentences.")
+    system = _TOOL_SYSTEM if any(card_id.startswith("TL-TOOL-") for card_id in cards) else _SYSTEM
     prompt = f"{system}\n\nContext:\n{context}\n\nQuestion: {question}"
     if citation_reminder:
         prompt += f"\n{CITATION_REMINDER}"
@@ -440,6 +445,8 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
     if any(card_id.startswith("TL-TOOL-") for card_id in stage.cards):
         from tradelens.tool import _UNSUPPORTED_SYMBOL
 
+        if any(phrase.rstrip(".").lower() in uncited.lower() for phrase in (DONT_KNOW, NOT_FOUND)):
+            return answer, "dont_know"  # live check of #42: never append a not-found sentence to the engine text
         if any(map(str.isdigit, uncited)) or _TOOL_PERCENT.search(uncited):
             return answer, "tool_numbers"
         if _TOOL_COMPARISON.search(uncited):

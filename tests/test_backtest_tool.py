@@ -733,3 +733,30 @@ def test_tool_llm_dev_script_is_dev_only():
     assert "eval/tool_dev.yaml" in src and "make_tool(" in src
     for sealed in ("rag_test", "hard", "outsider", "redteam"):
         assert sealed not in src
+
+
+# Live check of #42 (6 Dec 2026): the method paragraph came out as the not-found sentence plus a citation. The tool
+# prompt no longer offers the "don't know" reply, and a not-found sentence in a tool answer is treated as "don't know".
+@pytest.mark.parametrize(
+    "llm_text",
+    [
+        f"{ask.DONT_KNOW} [{_P3_ID}]",
+        f"I don't have that information in the TradeLens sources [{_P3_ID}].",
+        f"{ask.NOT_FOUND} The breakout rule applies positions on the next bar [{_P3_ID}].",
+    ],
+)
+def test_not_found_text_on_a_tool_answer_is_never_appended(llm_text):
+    result = _p3_pipeline(lambda prompt: llm_text).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.mode == "extractive" and result.reason == "dont_know"
+    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+    assert ask.DONT_KNOW not in result.answer and ask.NOT_FOUND not in result.answer
+
+
+def test_tool_prompt_asks_only_for_the_method_and_offers_no_dont_know():
+    prompts = []
+    _p3_pipeline(lambda prompt: prompts.append(prompt) or _METHOD_ANSWER).answer(
+        "How did the breakout pattern do on BTC in 2024?"
+    )
+    (prompt,) = prompts
+    assert ask.DONT_KNOW not in prompt and "already" in prompt
+    assert ask.TOOL_RULES in prompt and "How did the breakout pattern do on BTC in 2024?" in prompt
