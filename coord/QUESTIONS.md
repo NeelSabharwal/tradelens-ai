@@ -4,6 +4,15 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q12 — A third test hard-codes the DistilBERT model folder (blocks: nothing; CI is green, the test fails only on a machine with the SetFit checkpoint)
+- **Context:** `tests/test_ask.py::test_classifier_falls_back_to_keyword_rules` simulates a missing model by pointing `classifier.model_dir` at an empty path. The app now loads `intent_model.model_dir`, so on your machine, where `models/intent-setfit` exists, it loads SetFit and the test fails. CI has no models and runs offline, so it passes there.
+- **Options:**
+  - **A.** Also point `intent_model.model_dir` at the missing path in that test (one line, same check). This is the same kind of change as Q11 A.
+  - **B.** Leave it. It fails locally only.
+- **Recommendation:** A.
+
+**Answer:**
+
 ## Answered
 
 ## Q11 — Two app tests hard-code the DistilBERT pin; generalise them for SetFit? (blocks: the SetFit pin PR, before the freeze)

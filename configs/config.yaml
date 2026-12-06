@@ -188,12 +188,12 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
 
 # Target-2 classifier (owner, 6 Dec 2026: SetFit on MiniLM replaces DistilBERT as the graded model; DistilBERT is reported)
 intent_model:
-  family: distilbert                         # setfit | distilbert. SetFit is the graded target-2 model (owner, 6 Dec 2026);
-                                             # it switches to setfit in the pin PR, with hub_revision, after the owner upload
+  family: setfit                             # setfit | distilbert. SetFit is the graded target-2 model and the app classifier
+                                             # (owner, 6 Dec 2026); DistilBERT is kept as a reported comparison
   base: sentence-transformers/all-MiniLM-L6-v2   # Apache-2.0; training settings in classifier.setfit
   model_dir: models/intent-setfit            # seed 42; seeds 43/44 in models/intent-setfit-seed-<n> (git-ignored)
   hub_id: NeelSabharwal/tradelens-intent-setfit   # created and uploaded by the owner
-  hub_revision: null                         # pinned after the owner's upload
+  hub_revision: bdb272a53f8ab50f4ccd46608222ea6f4df17202   # owner upload, 6 Dec 2026 (seed 42, verified byte-identical)
 
 # EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
 regression:

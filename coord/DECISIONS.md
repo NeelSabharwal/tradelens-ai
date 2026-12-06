@@ -563,3 +563,11 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - `test_app_does_not_load_the_rule_yet` is replaced by tests that the app loads the rule only when enabled and falls back when it is missing.
   - `test_calibration_is_analysis_only` no longer covers `llm.py`. `app.py` and `ask.py` stay calibration-free.
 - **Ordering:** DistilBERT's saved threshold (0.072) is below 0.6, and its rule failed the dev limit. This PR therefore must merge only with the SetFit pin (family `setfit`), never while the app still selects DistilBERT.
+
+## 2026-12-06 — SetFit pinned and selected
+- The owner uploaded the seed-42 checkpoint to `NeelSabharwal/tradelens-intent-setfit`, commit `bdb272a53f8ab50f4ccd46608222ea6f4df17202`. All 14 files are byte-identical to the local checkpoint; the model weights and head match by SHA-256.
+- `intent_model.family: setfit` and `hub_revision` pinned.
+- Loaded from the Hub in a root with no local model, `make_classifier` returns "fine-tuned SetFit (MiniLM)" with the rule (T 1.07, OOS threshold 0.654):
+  - the mean-reversion question → `mean_reversion` 0.97;
+  - the ETH price question → `out_of_scope` 0.94;
+  - the lasagna question → `out_of_scope` 0.68.
