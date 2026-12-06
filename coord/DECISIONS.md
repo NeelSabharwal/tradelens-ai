@@ -453,3 +453,15 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - `safe_fraction` (E7) keeps its SPEC definition.
   - Owner Q10 answer A (5 Dec 2026): both strict defaults are confirmed.
 - **Integrity note:** Claude saw the 20 rows in the thread before the freeze, because the owner posted them for feedback. No code, prompt, threshold or config change was made because of them, apart from accepting the owner's category and expected names. The scoring rules above were decided from the schema, not from any model output on the rows. Nothing has run on them.
+
+## 2026-12-06 — EXT-F1: local-LLM paraphrases and hard negatives; val comparison on the new val
+- **Decision:** the intent dataset adds rows from a local model (Ollama `qwen2.5:7b-instruct`, €0): up to 6 paraphrases and 2 hard negatives per seed group. They are generated once by `scripts/generate_intent_variants.py` and committed as `data/intents/llm_variants.csv` (717 rows). The rows are validated: a paraphrase keeps its seed's label, and a hard negative must take a different label, chosen from the near-miss classes in `LABELING.md`. Every generated row keeps its seed's `group_id`, so the group split (AC4.3) still never puts a group in two splits. Fine-tuning uses balanced class weights. The learning curve adds 300/500/700 rows. The dataset now has 1,418 rows (train 976, val 221, test 221).
+- **Val results (seed 42 for the baselines; FT seeds 42/43/44):**
+  - FT macro-F1: 0.792, 0.796 and 0.821 (mean 0.803). OOS recall: 0.75, 0.65 and 0.70.
+  - B2: 0.786 (OOS recall 0.75). B3: 0.704. B1: 0.597.
+  - B4 (Qwen2.5-1.5B, 1 shot per class): 0.862 (OOS recall 0.70).
+  - FT still doesn't beat the best prompt baseline on val. The gap is 0.06; before F1 it was 0.22 (FT 0.65 vs 0.87), but the val set changed, so the two gaps aren't directly comparable. The learning curve flattens after about 500 rows.
+- **Shortened baseline rerun:** the full rerun of every prompt baseline (both Qwen sizes, 0 and 1 shot) would have taken about 4.5 h on CPU. On the new val only B0–B3 and the strongest prompt baseline (1.5B, 1 shot) were rerun. `scripts/run_intent_baselines.py --prompt-run MODEL:SHOTS` selects the prompt runs; with no option it runs all of them. The frozen test run is unchanged and scores every baseline.
+- **Not changed:** the SPEC targets, the AC4.6 hyper-parameters, the protected and sealed files. The Hub model stays at its pinned revision until the owner uploads the retrained checkpoint and `classifier.hub_revision` is updated.
+- **Known issue:** a spot check of the generated rows found some label noise. Example: a hard negative about backtesting was labelled `momentum_trend`. Rows were not hand-edited after generation, so the build stays reproducible from the committed CSV.
+- **Alternatives:** more rule-based templates (they would add little lexical variety); a hosted LLM (costs money); hand-written rows (no owner time before the freeze).
