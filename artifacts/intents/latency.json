@@ -1,8 +1,8 @@
 {
   "device": "cpu",
-  "median_ms": 10.705621010856703,
+  "median_ms": 5.532082490390167,
   "n": 48,
-  "p95_ms": 13.499708754534367,
+  "p95_ms": 8.072687580715865,
   "per_class_counts": {
     "backtest_methodology": 8,
     "mean_reversion": 8,

@@ -537,3 +537,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Keep DistilBERT. That was the earlier owner default; the owner has now overridden it.
   - MiniLM + LR: deterministic and fast, but 0.838 on val.
   - Fold SetFit into the existing `classifier` block. That would change the deployed DistilBERT hash and break the live app.
+
+## 2026-12-06 — SETFIT-PIN: SetFit checkpoints trained, calibrated and dev-checked
+- **Val** (seeds 42/43/44): macro-F1 0.881 ± 0.004, OOS recall 0.97 ± 0.01. This reproduces the EXT-F2 numbers exactly. Seed 42 (the checkpoint to upload) scores 0.877 / 0.95.
+- **Calibration** (val, seed 42): T 1.07. ECE goes from 0.059 raw to 0.042 after temperature. The OOS threshold is 0.654 (val recall 0.90, precision 1.00). Saved in the checkpoint's `tradelens_calibration.json` and in `artifacts/intents/calibration.json`, which replaces the DistilBERT one now that E2 grades SetFit.
+- **Dev refusals with SetFit live** (`eval/results/calibrated_rule_dev.json`):
+  - rule off: 2/19 false refusals, 3/7 correct refusals;
+  - rule on: 2/19 false refusals, 5/7 correct refusals.
+  The DistilBERT figures were off 2/19 with 5/7, and on 3/19 with 5/7. `classifier.calibration.apply` stays false: turning it on is the owner's call, open since #34. With SetFit it now passes the false-refusal limit and refuses more correctly.
+- **Latency:** median 5.5 ms, p95 8.1 ms on CPU (DistilBERT: about 11 ms).
+- **Model card:** `docs/model_card_intent_setfit.md` replaces SetFit's auto-generated README in the upload, because the auto README lists training questions as label examples.
+- **Pin PR:** `intent_model.family` is committed as distilbert so CI stays green while `hub_revision` is null. The owner uploads the checkpoint, then one commit sets `family: setfit` and the revision.

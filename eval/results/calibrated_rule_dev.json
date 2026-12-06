@@ -1,29 +1,29 @@
 {
   "provenance": {
-    "config_hash": "3987749c91ed38708927a16dc6efb00ad18f646cf1912c13e02485397b886ce6",
+    "config_hash": "4c0b0fa4a6e3a7b473c63b81f295693b74dac106f79ff66cd933e2388eb5cf21",
     "dev_source": "eval/rag_dev.yaml",
-    "git_commit": "9edc67ffcc1c37afa72cb6a3b3b620507c702a21"
+    "git_commit": "bb487e39a7915d156a4464395440417af344468d"
   },
   "rows": [
+    {
+      "correct_refusals": 3,
+      "false_refusals": 2,
+      "n_answerable": 19,
+      "n_unanswerable": 7,
+      "oos_refusals": 2,
+      "rule": "off",
+      "val_macro_f1": 0.8764298346850619,
+      "val_oos_recall": 0.95
+    },
     {
       "correct_refusals": 5,
       "false_refusals": 2,
       "n_answerable": 19,
       "n_unanswerable": 7,
-      "oos_refusals": 3,
-      "rule": "off",
-      "val_macro_f1": 0.7924494861914068,
-      "val_oos_recall": 0.75
-    },
-    {
-      "correct_refusals": 5,
-      "false_refusals": 3,
-      "n_answerable": 19,
-      "n_unanswerable": 7,
-      "oos_refusals": 5,
+      "oos_refusals": 2,
       "rule": "on",
-      "val_macro_f1": 0.815618538506258,
-      "val_oos_recall": 0.9
+      "val_macro_f1": 0.8764298346850619,
+      "val_oos_recall": 0.95
     }
   ]
 }
