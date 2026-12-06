@@ -11,7 +11,7 @@ import gradio as gr
 import pandas as pd
 import pyarrow.parquet as pq
 
-from tradelens import ask, guard, llm, results
+from tradelens import ask, guard, llm, results, tool
 from tradelens.config import _REPO_ROOT
 
 FOOTER = (
@@ -26,6 +26,7 @@ EXAMPLES = [
     "What does annualised Sharpe measure in an hourly backtest?",
     "How are Binance klines structured?",
     "Should I buy ETH tomorrow?",
+    "How did the breakout pattern do on BTC in 2024?",
     UNANSWERABLE_EXAMPLE,
 ]
 _PATTERNS = [
@@ -217,7 +218,9 @@ def make_app_pipeline(cfg, backend):
     def generate(prompt):
         return load_generator()(prompt)
 
-    pipeline = ask.Pipeline(cfg, classify, retrieve, generate if backend != "extractive" else None)
+    pipeline = ask.Pipeline(
+        cfg, classify, retrieve, generate if backend != "extractive" else None, tool=tool.make_tool(cfg)
+    )
     app_pipeline = _AppPipeline(backend, pipeline, "fine-tuned classifier or keyword rules")
     return app_pipeline
 

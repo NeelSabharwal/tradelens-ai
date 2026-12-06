@@ -1,0 +1,16 @@
+{
+  "config_hash": "d74ac31556992c86a10d7fa84b3673cd735a29a66dd2c7922d41e9902b0594d9",
+  "git_commit": "e8bf55dd1a4d817000d8e578fb99c76570ae2734",
+  "row_counts": {
+    "by_split": {
+      "train": 52560,
+      "val": 17568,
+      "warmup": 1488
+    },
+    "by_symbol": {
+      "BTCUSDT": 35808,
+      "ETHUSDT": 35808
+    },
+    "total": 71616
+  }
+}

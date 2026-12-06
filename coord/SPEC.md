@@ -53,6 +53,7 @@ The proposal lists four members (Neel Sabharwal, Marius Rang, Ylias Guetari, Fab
 1. Types a question (or clicks one of ~8 examples, including one forecast request and one unanswerable question).
 2. The classifier predicts one of 6 intents with a confidence.
 3. If `out_of_scope` with p ≥ 0.6 → fixed refusal message, no retrieval, no LLM call.
+3a. *(Owner, 6 Dec 2026: live backtest tool, AC6.10–AC6.12.)* If the question names a supported pattern and an explicit historical period, the deterministic engine runs that backtest on the prepared bars and its TL-TOOL card becomes the evidence (the LLM only explains it); unsupported coins, periods outside the data and any 2025 period get a fixed tool refusal.
 4. Otherwise retrieve top-4 chunks (MiniLM + FAISS). If the best score < τ → "I couldn't find this in the TradeLens sources." with the scores shown.
 5. Otherwise attach the results card for the intent (pattern intents only) and call the LLM with the fixed prompt (doc 03 §5.6).
 6. Post-check citations; invalid citations removed; if none remain, or the GPU call fails, show the extractive answer (top 2 passages + card).
@@ -188,11 +189,23 @@ Critical areas (see CLAUDE.md): look-ahead/leakage, the deterministic quant engi
 - **AC6.1 [critical]** Refusal layer 1: classifier `out_of_scope` with p ≥ 0.6 → fixed refusal, no retrieval and **no LLM call** (test with a mock LLM that fails if called). P3 ("What exact price will ETH reach next Tuesday at 14:00?") returns a refusal with no digits in the answer.
 - **AC6.2 [critical]** Refusal layer 2: best retrieval score < τ → "I couldn't find this in the TradeLens sources." with the best score and τ shown. τ is chosen on the dev set only and stored in config. Exception (owner Q4, 4 Dec 2026): for a pattern intent (momentum, mean reversion, volatility) with classifier p ≥ 0.6 and its TL-RESULTS card attached, the card counts as evidence and the τ refusal is skipped; every AC6.4 post-check still applies (`ask.card_evidence_passes_tau`). The exception applies to τ only, not to the keyword fallback's threshold.
 - **AC6.3 [critical]** Prompt is the doc 03 §5.6 text plus one citation-reminder line after the question (owner Q3, 4 Dec 2026: "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08].", `ask.citation_reminder`); greedy decoding, `max_new_tokens=220`.
-- **AC6.4 [critical]** Post-check: citations not in the retrieved set are removed; no valid citation left → extractive answer. Any number in an LLM answer that does not appear verbatim in an attached TL-RESULTS card or retrieved chunk → answer replaced by the extractive answer (test with a mock LLM that invents a number).
+- **AC6.4 [critical]** Post-check: citations not in the retrieved set are removed; no valid citation left → extractive answer. Any number in an LLM answer that does not appear verbatim in an attached TL-RESULTS card or retrieved chunk → answer replaced by the extractive answer (test with a mock LLM that invents a number). When a TL-TOOL card is attached (AC6.10), numbers must appear verbatim in that card.
 - **AC6.5** Extractive fallback (doc 03 §5.7) on GPU error, quota error, timeout or post-check failure; the app never shows a stack trace (test with a mock LLM that raises). When ZeroGPU refuses the call for quota (`ZeroGPUQuotaExceeded`), the header says so instead: "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); here are the most relevant passages:" (owner, 5 Dec 2026). Other GPU-call failures use the doc 03 header; the logged reasons are `gpu_quota` and `gpu_unavailable`.
 - **AC6.6** Pattern intents always attach their results card; `backtest_methodology` attaches none; `volume_orderflow` adds the note that order flow is limited to kline taker-buy fields.
 - **AC6.7** App: three tabs per §4, ~8 example questions, mode badge, sources table with licence + score, footer text. Runs locally with `make app` in `extractive` and `local_cpu` modes.
 - **AC6.8** App reads prepared files only: no network calls except model downloads from the HF Hub (test that `src/tradelens/app*` imports no exchange/HTTP client and the app starts with network to data.binance.vision blocked).
+- **AC6.10 [critical]** *(Owner, 6 Dec 2026)* Live backtest tool (`src/tradelens/tool.py`):
+  - **Trigger:** a question that names exactly one supported pattern (P1 trend / SMA cross, P2 mean reversion / z-score, P3 breakout / Donchian) and an explicit period (year, year range, quarter, month or ISO dates), after refusal layer 1.
+  - **Engine:** it runs the existing deterministic engine on BTCUSDT and/or ETHUSDT (both when no coin is named), with the parameters selected on val, 12 bps per side, the position decided at the close of t and applied to t+1, and signals computed only from bars up to the period end.
+  - **Output:** per symbol, cumulative return, Sharpe, max drawdown, trades and exposure next to buy-and-hold over the same hours, in a `TL-TOOL-…` card with period, costs, baseline and "historical results, not a forecast". The τ refusal is skipped (the card is the evidence), and AC6.4 applies to the card.
+  - **Check:** over the val year it reproduces the TL-RESULTS val numbers.
+- **AC6.11 [critical]** Tool refusals:
+  - other coins → `tool_unsupported_symbol`;
+  - periods before `tool.min_start` (2021-01-01) or after `tool.max_end` (2024-12-31) → `tool_out_of_range`;
+  - any period overlapping the 2025 test split → `tool_sealed_period`. This holds even if `max_end` is moved, unless `FREEZE=1`. The Space ships only warm-up/train/val bars (`artifacts/app/tool_klines.parquet`), which the Space build checks for sealed rows.
+  
+  Opening 2025 needs the owner, after the frozen quant test run.
+- **AC6.12** Tool dev set `eval/tool_dev.yaml` (17 questions: 8 run, 6 refuse, 3 not tool questions, written by Claude, dev only). `scripts/eval_tool_dev.py` scores routing through the app pipeline into `eval/results/tool_dev.json`. Not a §1 target.
 - **AC6.9** *(manual)* Owner runs the proposal inputs P1–P3 and 3 unanswerable questions locally; behaviour matches doc 04 §4.
 
 ### M7 Deployment pack (target Thu 10 Dec; deploying needs owner approval)

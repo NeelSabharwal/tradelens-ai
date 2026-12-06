@@ -52,7 +52,7 @@ def _klines(start="2020-12-01", end="2024-12-31 23:00", seed=0):
         frame = pd.DataFrame(
             {
                 "symbol": symbol,
-                "open_time": (times.asi8 // 1_000_000).astype("int64"),
+                "open_time": times.as_unit("ms").asi8.astype("int64"),
                 "open": close,
                 "high": close * 1.002,
                 "low": close * 0.998,
@@ -303,7 +303,7 @@ def test_pipeline_tool_refusal_and_layer1_order():
 
 
 def test_pipeline_without_tool_is_unchanged():
-    p = ask.Pipeline(CFG, lambda q: ("momentum_trend", 0.9), lambda q, k: [_hit(0.30)], generate=None, tau=0.5)
+    p = ask.Pipeline(CFG, lambda q: ("backtest_methodology", 0.9), lambda q, k: [_hit(0.30)], generate=None, tau=0.5)
     assert p.answer("How did trend following do on BTC in 2023?").reason == "no_match"
 
 
