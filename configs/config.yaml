@@ -136,7 +136,10 @@ intents:
   variants_per_seed: 7
   dedup_cosine: 0.95
   split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
-  paraphraser: rule-based templates + noise (no LLM)   # recorded in dataset.json (AC4.2)
+  paraphraser: rule-based templates + noise, plus local Qwen2.5-7B-Instruct paraphrases and hard negatives (Ollama qwen2.5:7b-instruct, EXT-F1)   # recorded in dataset.json (AC4.2)
+  llm_variants: data/intents/llm_variants.csv   # generated once by scripts/generate_intent_variants.py (committed)
+  llm_paraphrases_per_seed: 6
+  hard_negatives_per_seed: 2
 
 classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6.6)
   base: distilbert/distilbert-base-uncased       # canonical id of distilbert-base-uncased (the legacy alias 404s via Xet)
@@ -151,7 +154,8 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   fallback_threshold: 0.5                    # max softmax below this → fallback_label (AC4.7)
   latency_target_ms: 200
   inference_threads: 4                       # torch intra-op threads for single-query CPU inference
-  curve_sizes: [50, 150, all]                # training rows (AC4.8), sampled by group
+  curve_sizes: [50, 150, 300, 500, 700, all]   # training rows (AC4.8 + EXT-F1), sampled by group
+  class_weights: balanced                    # EXT-F1: inverse-frequency weights in the fine-tuning loss
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)

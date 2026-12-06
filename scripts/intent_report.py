@@ -71,7 +71,7 @@ def main() -> int:
         for row in comparison
     ]
 
-    for size in settings["curve_sizes"]:
+    for size in im.resolve_curve_sizes(settings["curve_sizes"], len(train)):
         sample = im.subsample_groups(train, size, seed)
         print(f"Scoring curve at {size} training rows ({len(sample)} after group sampling)", flush=True)
         tfidf = im.TfidfLR(seed).fit(sample["text"], sample["label"])

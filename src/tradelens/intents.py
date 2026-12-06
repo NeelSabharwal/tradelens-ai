@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -21,6 +22,7 @@ CLASSES = (
     "out_of_scope",
 )
 _SEED_COLUMNS = ["text", "label", "group_id", "source"]
+_LLM_SOURCES = ("llm_paraphrase", "hard_negative")
 _OVERLAP_COLUMNS = ["hard_id", "group_id", "text", "hard_text", "cosine"]
 
 _SHARED_SLOTS = (
@@ -68,6 +70,38 @@ def load_seeds(path: str | Path, cfg: dict) -> pd.DataFrame:
     return seeds[_SEED_COLUMNS]
 
 
+def load_llm_variants(
+    path: str | Path, seeds: pd.DataFrame, cfg: dict, *, only_seed_groups: bool = False
+) -> pd.DataFrame:
+    """Validate generated rows against the configured classes and their seed groups.
+
+    With ``only_seed_groups``, rows of groups that are not in ``seeds`` (e.g. a fixture seed file) are dropped first.
+    """
+    variants = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if only_seed_groups and "group_id" in variants:
+        variants = variants.loc[variants["group_id"].isin(seeds["group_id"])]
+    missing = {*_SEED_COLUMNS, "model"} - set(variants.columns)
+    if missing:
+        raise ValueError(f"Missing LLM variant columns: {', '.join(sorted(missing))}")
+    if variants["text"].str.strip().eq("").any():
+        raise ValueError("LLM variant text must not be empty")
+    if not variants["source"].isin(_LLM_SOURCES).all():
+        raise ValueError("LLM variant source must be llm_paraphrase or hard_negative")
+    if not variants["label"].isin(cfg["intents"]["classes"]).all():
+        raise ValueError("LLM variant labels must be configured intent classes")
+
+    seed_labels = seeds.drop_duplicates("group_id").set_index("group_id")["label"]
+    group_labels = variants["group_id"].map(seed_labels)
+    if group_labels.isna().any():
+        raise ValueError("LLM variant group_id must belong to a seed group")
+    same_label = variants["label"].eq(group_labels)
+    if (variants["source"].eq("llm_paraphrase") & ~same_label).any():
+        raise ValueError("An LLM paraphrase must keep its seed's label")
+    if (variants["source"].eq("hard_negative") & same_label).any():
+        raise ValueError("A hard negative must have a different label from its seed")
+    return variants[_SEED_COLUMNS]
+
+
 def _template_variants(text: str, label: str) -> Iterator[str]:
     for slots in (*_SHARED_SLOTS, *_INDICATOR_SLOTS.get(label, ())):
         pattern = r"\b(?:" + "|".join(re.escape(slot) for slot in slots) + r")\b"
@@ -91,8 +125,8 @@ def _noise_variants(text: str) -> Iterator[str]:
         yield text[:index] + text[index + 1 :]
 
 
-def expand(seeds: pd.DataFrame, cfg: dict, seed: int) -> pd.DataFrame:
-    """Generate deterministic variants while keeping each seed's group and label."""
+def expand(seeds: pd.DataFrame, cfg: dict, seed: int, llm_variants: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Generate rule-based variants, then append generated rows within each group's limits."""
     rng = np.random.default_rng(seed)
     limit = cfg["intents"]["variants_per_seed"]
     rows = []
@@ -123,6 +157,19 @@ def expand(seeds: pd.DataFrame, cfg: dict, seed: int) -> pd.DataFrame:
                     break
         if count < (limit + 1) // 2:
             raise ValueError(f"Too few distinct variants for seed group {group!r}")
+
+    if llm_variants is not None:
+        limits = {
+            "llm_paraphrase": cfg["intents"]["llm_paraphrases_per_seed"],
+            "hard_negative": cfg["intents"]["hard_negatives_per_seed"],
+        }
+        counts = Counter()
+        for text, label, group, source in llm_variants[_SEED_COLUMNS].itertuples(index=False, name=None):
+            key = (group, source)
+            if text not in seen and counts[key] < limits[source]:
+                rows.append((text, label, group, source))
+                seen.add(text)
+                counts[key] += 1
     return pd.DataFrame(rows, columns=_SEED_COLUMNS)
 
 
@@ -172,7 +219,10 @@ def build_dataset(cfg: dict, embedder) -> dict:
     seeds = load_seeds(_owner_seeds_path(cfg), cfg)
     seed = settings["split"]["seed"]
     threshold = settings["dedup_cosine"]
-    expanded = expand(seeds, cfg, seed)
+    variants = None
+    if variants_path := settings.get("llm_variants"):
+        variants = load_llm_variants(_REPO_ROOT / variants_path, seeds, cfg, only_seed_groups=True)
+    expanded = expand(seeds, cfg, seed, llm_variants=variants)
     dataset = group_split(dedup(expanded, embedder, threshold), cfg)
     meta = {
         "config_hash": config_hash(cfg),
@@ -182,6 +232,7 @@ def build_dataset(cfg: dict, embedder) -> dict:
         "embedding_model": cfg["models"]["embedding"],
         "dedup_cosine": threshold,
         "n_rows": len(dataset),
+        "n_llm_rows": int(dataset["source"].isin(_LLM_SOURCES).sum()),
         "class_counts": dataset["label"].value_counts().reindex(CLASSES, fill_value=0).to_dict(),
         "split_counts": dataset["split"].value_counts().to_dict(),
     }
