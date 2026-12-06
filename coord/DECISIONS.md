@@ -594,3 +594,19 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:**
   - Let the LLM call the tool (function calling): rejected, because deterministic routing can't be talked into other coins or dates.
   - Recompute parameters per request: rejected, because it would be selection on the asked period, i.e. look-ahead.
+
+## 2026-12-06 — TOOL fix round 1 (adversarial review)
+- **Selection look-ahead (high):** val-selected params applied to earlier periods used 2024 data to set parameters for 2021–2023 (and for parts of 2024).
+  - Rule now: selected params only when the period ends at or after the end of val, where they are in-sample and the card says so.
+  - Otherwise the pattern's first grid point, a fixed default chosen before any data, with the reason on the card.
+  - The 2024 card still reproduces `TL-RESULTS-P3-VAL`.
+- **Date parsing:** the period now spans every date mention, so "December 2024 to January 2025" → sealed refusal, and a single ISO date is one day. Regexes are ASCII-only, so odd Unicode can't crash a lookup.
+- **Tickers:** quote suffixes are recognised (BTCUSDT, ETH-USD, SOLUSDT → refusal).
+- **Robustness:** a tool error never breaks an answer (pipeline try/except), and missing inputs give no tool instead of a startup error.
+- **Engine guards:** sealed bars anywhere in the history (not only in the window) need `FREEZE=1`, and the period must be fully covered.
+- **Post-check (all answers):** `_ADVICE` also catches "you could go long", "open a long … position today", "is set to rise", "will rise/fall …". Tool answers that name an unsupported coin are rejected (`unsupported_asset`). Historical phrasing ("a long position is held while …") still passes.
+- **Space guard:** a float `open_time` ≥ the test start is rejected.
+- **Accepted limitations:**
+  - The number check can't tell which card number a sentence attaches to (e.g. a buy-and-hold figure presented as the strategy's). This is the same as AC6.4 for TL-RESULTS cards, and the UI shows the card itself next to the answer.
+  - A methodology question that names a pattern and a year also runs the tool. That's harmless (historical numbers with the method context).
+- **After the fix:** 776 tests pass, and dev routing is still 17/17.

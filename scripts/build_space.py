@@ -32,7 +32,7 @@ def check_no_sealed_rows(path: Path, cfg) -> None:
             raise ValueError(f"{path} contains sealed split labels")
         if pd.api.types.is_datetime64_any_dtype(values.dtype) and pd.to_datetime(values, utc=True).ge(test_start).any():
             raise ValueError(f"{path} contains sealed timestamps in {name}")
-        if name == "open_time" and pd.api.types.is_integer_dtype(values.dtype) and values.ge(test_start_ms).any():
+        if name == "open_time" and pd.api.types.is_numeric_dtype(values.dtype) and values.ge(test_start_ms).any():
             raise ValueError(f"{path} contains sealed timestamps in {name}")
         if name in {"doc_id", "chunk_id"} and values.astype("string[python]").str.contains(r"-TEST\b", na=False).any():
             raise ValueError(f"{path} contains sealed identifiers in {name}")

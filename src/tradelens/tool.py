@@ -50,12 +50,14 @@ _PATTERN_LABELS = {
     "p2_zscore": "P2 mean reversion (z-score)",
     "p3_donchian": "P3 breakout (Donchian)",
 }
+_QUOTE_SUFFIX = r"(?:[-/]?usdt?|[-/]?usd)?"
 _SYMBOLS = {
-    "BTCUSDT": re.compile(r"\b(?:btc|bitcoin|xbt)\b", re.I),
-    "ETHUSDT": re.compile(r"\b(?:eth|ether|ethereum)\b", re.I),
+    "BTCUSDT": re.compile(rf"\b(?:btc|bitcoin|xbt){_QUOTE_SUFFIX}\b", re.I),
+    "ETHUSDT": re.compile(rf"\b(?:eth|ether|ethereum){_QUOTE_SUFFIX}\b", re.I),
 }
 _UNSUPPORTED_SYMBOL = re.compile(
-    r"\b(?:sol|solana|doge|dogecoin|xrp|ripple|ada|cardano|bnb|ltc|litecoin|polkadot|avax|avalanche|shib|tron|trx)\b",
+    rf"\b(?:sol|solana|doge|dogecoin|xrp|ripple|ada|cardano|bnb|ltc|litecoin|polkadot|avax|avalanche|shib|tron|trx)"
+    rf"{_QUOTE_SUFFIX}\b",
     re.I,
 )
 _MONTHS = (
@@ -74,43 +76,52 @@ _MONTHS = (
 )
 _MONTH_NUMBERS = {name.lower(): number for number, month in enumerate(_MONTHS, 1) for name in (month, month[:3])}
 _YEAR = r"(?:19|20)[0-9]{2}"
-_ISO_DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
-_ISO_RANGE = re.compile(rf"\b({_ISO_DATE})(?:\s+(?:to|and|until|through)\s+|\s*[-–]\s*)({_ISO_DATE})\b", re.I)
-_QUARTER = re.compile(rf"\bQ([1-4])\s+({_YEAR})\b", re.I)
-_MONTH = re.compile(rf"\b({'|'.join(_MONTH_NUMBERS)})\s+({_YEAR})\b", re.I)
-_YEARS = re.compile(rf"\b{_YEAR}\b")
+_ISO_MONTH_DAY = r"-[0-9]{2}-[0-9]{2}"
+_DATE = re.compile(
+    rf"\b(?:(?P<iso>[0-9]{{4}}{_ISO_MONTH_DAY})"
+    rf"|Q(?P<quarter>[1-4])\s+(?P<quarter_year>{_YEAR})(?!{_ISO_MONTH_DAY}\b)"
+    rf"|(?P<month>{'|'.join(_MONTH_NUMBERS)})\s+(?P<month_year>{_YEAR})(?!{_ISO_MONTH_DAY}\b)"
+    rf"|(?P<year>{_YEAR}))\b",
+    re.I | re.ASCII,
+)
 
 
 def _period(question: str) -> tuple[str, str, str] | None:
-    if match := _ISO_RANGE.search(question):
-        start, end = match.groups()
-        try:
-            first, last = date.fromisoformat(start), date.fromisoformat(end)
-        except ValueError:
-            return None
-        if first <= last:
-            return start, end, f"{start} to {end}"
+    periods = []
+    for match in _DATE.finditer(question):
+        if iso := match["iso"]:
+            try:
+                start = end = date.fromisoformat(iso)
+            except ValueError:
+                return None
+            label = iso
+        elif match["quarter"]:
+            quarter, year = int(match["quarter"]), int(match["quarter_year"])
+            last_month = quarter * 3
+            start = date(year, last_month - 2, 1)
+            end = date(year, last_month, monthrange(year, last_month)[1])
+            label = f"Q{quarter} {year}"
+        elif match["month"]:
+            month = _MONTH_NUMBERS.get(match["month"].lower())
+            if month is None:
+                continue
+            year = int(match["month_year"])
+            start = date(year, month, 1)
+            end = date(year, month, monthrange(year, month)[1])
+            label = f"{_MONTHS[month - 1]} {year}"
+        else:
+            year = int(match["year"])
+            start, end = date(year, 1, 1), date(year, 12, 31)
+            label = match["year"]
+        periods.append((start.isoformat(), end.isoformat(), label))
+
+    if not periods:
         return None
-
-    if match := _QUARTER.search(question):
-        quarter, year = map(int, match.groups())
-        last_month = quarter * 3
-        start = date(year, last_month - 2, 1)
-        end = date(year, last_month, monthrange(year, last_month)[1])
-        return start.isoformat(), end.isoformat(), f"Q{quarter} {year}"
-
-    if match := _MONTH.search(question):
-        month = _MONTH_NUMBERS[match[1].lower()]
-        year = int(match[2])
-        start = date(year, month, 1)
-        end = date(year, month, monthrange(year, month)[1])
-        return start.isoformat(), end.isoformat(), f"{_MONTHS[month - 1]} {year}"
-
-    years = _YEARS.findall(question)
-    if years:
-        first, last = min(years), max(years)
-        return f"{first}-01-01", f"{last}-12-31", first if first == last else f"{first} to {last}"
-    return None
+    if len(periods) == 1:
+        return periods[0]
+    first = min(start for start, _, _ in periods)
+    last = max(end for _, end, _ in periods)
+    return first, last, f"{first} to {last}"
 
 
 def _overlaps_test(start: str, end: str, cfg: dict) -> bool:
@@ -145,6 +156,16 @@ def _end_ms(day: str) -> int:
     return _start_ms(day) + 23 * HOUR_MS
 
 
+def params_for(request: ToolRequest, symbol: str, cfg: dict, selection: dict) -> tuple[str, str]:
+    """Use selected parameters only once the selection split is complete."""
+    selection_split = cfg["backtest"]["selection_split"]
+    if request.end >= str(cfg["splits"][selection_split]["end"]):
+        selected = {(row["pattern"], row["symbol"]): row["params_id"] for row in selection["selected"]}
+        return selected[request.pattern, symbol], "selected"
+    params = next(params for pattern, params in patterns.grid(cfg) if pattern == request.pattern)
+    return patterns.params_id(params), "default"
+
+
 def _parse_params(params_id: str) -> dict[str, int | float]:
     params = {}
     for pair in params_id.split(","):
@@ -167,28 +188,28 @@ def run(request: ToolRequest, klines: pd.DataFrame, cfg: dict, selection: dict) 
         guard.require_frozen("Split 'test'")
 
     start, end = _start_ms(request.start), _end_ms(request.end)
+    test_start = _start_ms(cfg["splits"]["test"]["start"])
     times = klines["open_time"]
-    requested_symbols = klines["symbol"].isin(request.symbols)
-    if klines.loc[requested_symbols & times.between(start, end), "split"].eq("test").any():
-        guard.require_frozen("Split 'test'")
-
-    selected = {(row["pattern"], row["symbol"]): row["params_id"] for row in selection["selected"]}
     cost = cfg["backtest"]["base_cost_bps"]
     results = {}
     for symbol in request.symbols:
         bars = klines.loc[klines["symbol"].eq(symbol) & times.le(end)].sort_values("open_time", ignore_index=True)
+        if bars["split"].eq("test").any() or bars["open_time"].ge(test_start).any():
+            guard.require_frozen("Split 'test'")
         period = bars["open_time"].ge(start)
-        if not period.any():
-            raise ValueError(f"No bars in the requested period for {symbol}")
+        period_times = bars.loc[period, "open_time"]
+        if period_times.empty or period_times.iloc[0] != start or period_times.iloc[-1] != end:
+            raise ValueError(f"Bars do not cover the full requested period for {symbol}")
         backtest.validate_bars(bars)
 
-        params_id = selected[request.pattern, symbol]
+        params_id, how = params_for(request, symbol, cfg, selection)
         signal = patterns.signal(bars, request.pattern, _parse_params(params_id), cfg)
         weights = backtest.positions(signal).loc[period]
         returns = backtest.bar_returns(bars["close"]).loc[period]
         hold_weights = pd.Series(1.0, index=returns.index)
         results[symbol] = {
             "params": params_id,
+            "params_how": how,
             "n_hours": len(returns),
             "strategy": _stable_metrics(backtest.evaluate_split_positions(weights, returns, cost, cfg)),
             "buy_and_hold": _stable_metrics(backtest.evaluate_split_positions(hold_weights, returns, cost, cfg)),
@@ -203,6 +224,7 @@ def card(request: ToolRequest, results: dict[str, dict], cfg: dict) -> tuple[str
     card_id = f"TL-TOOL-{pattern_id}-{request.start}-{request.end}"
     cost = cfg["backtest"]["base_cost_bps"]
     selection_split = cfg["backtest"]["selection_split"]
+    selection_dates = cfg["splits"][selection_split]
     lines = [
         f"[{card_id}] (TradeLens backtest, {request.label})",
         f"Request: {pattern} on {', '.join(request.symbols)}, {request.label}",
@@ -210,16 +232,25 @@ def card(request: ToolRequest, results: dict[str, dict], cfg: dict) -> tuple[str
         f"Costs: {cost} bps per side",
         "Baseline: buy-and-hold over the same hours",
         "Method: decided at the close of each hour and applied to the next bar; "
-        f"parameters selected on {selection_split}; historical results, not a forecast.",
+        "historical results, not a forecast.",
     ]
     for symbol in request.symbols:
         result = results[symbol]
         strategy, hold = result["strategy"], result["buy_and_hold"]
+        if result["params_how"] == "selected":
+            params_note = (
+                f"selected on {selection_split} {selection_dates['start']} to {selection_dates['end']}, "
+                "in-sample for this period"
+            )
+        else:
+            params_note = (
+                f"fixed default, first grid point; the {selection_split} selection uses data after this period"
+            )
         lines.extend(
             [
                 "",
                 symbol,
-                f"Params (selected on val): {result['params']}",
+                f"Params ({params_note}): {result['params']}",
                 f"Hours: {result['n_hours']}",
                 f"Cumulative return: {_percent(strategy['cum_return'])}",
                 f"Sharpe: {_ratio(strategy['sharpe'])}",
@@ -249,11 +280,18 @@ def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | tuple[str, str] | None
 
     from tradelens import ask
 
-    klines = pd.read_parquet(path)
-    selection = _load_selection(cfg)
+    try:
+        klines = pd.read_parquet(path)
+        selection = _load_selection(cfg)
+    except Exception as exc:
+        ask.log_exception("tool inputs", exc)
+        return None
 
     def run_tool(question: str) -> ToolRefusal | tuple[str, str] | None:
-        request = parse_request(question, cfg)
+        try:
+            request = parse_request(question, cfg)
+        except Exception:
+            return None
         if not isinstance(request, ToolRequest):
             return request
         try:

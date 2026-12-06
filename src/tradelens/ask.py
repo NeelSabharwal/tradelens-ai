@@ -51,7 +51,13 @@ _ADVICE = re.compile(
     r"\b(?:(?:you|traders|investors)\s+should\s+"
     r"(?:buy|sell|purchase|short|go\s+long|go\s+short|enter|exit)"
     r"|(?:I|we)\s+recommend\s+(?:buying|selling|purchasing|shorting)"
-    r"|(?:buy|sell|purchase)\s+(?:bitcoin|btc|eth|ether|ethereum)\s+(?:now|today|tomorrow))\b",
+    r"|(?:buy|sell|purchase)\s+(?:bitcoin|btc|eth|ether|ethereum)\s+(?:now|today|tomorrow)"
+    r"|(?:you|we|I|one)\s+(?:could|should|can|might|may)\s+(?:go|be)\s+(?:long|short)"
+    r"|(?:open|enter|take)\s+(?:a\s+)?(?:long|short)(?:\s+\w+){0,2}\s+position\s+"
+    r"(?:now|today|tomorrow|this\s+week)"
+    r"|(?:is|are)\s+(?:set|likely|expected|poised)\s+to\s+"
+    r"(?:rise|fall|climb|drop|rally|crash|go\s+up|go\s+down)"
+    r"|will\s+(?:rise|fall|climb|drop|rally|crash|go\s+up|go\s+down|outperform|underperform))\b",
     re.IGNORECASE,
 )
 _LINK_START = re.compile(r"!?\[")
@@ -252,7 +258,10 @@ class Pipeline:
         if self.tool:
             from tradelens.tool import ToolRefusal
 
-            tool_card = self.tool(question)
+            try:
+                tool_card = self.tool(question)
+            except Exception as exc:
+                log_exception("tool", exc)
             if isinstance(tool_card, ToolRefusal):
                 return Stage(
                     question, intent, confidence, refusal=f"tool_{tool_card.reason}", message=tool_card.message
@@ -384,17 +393,23 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
     context = [*(hit["text"] for hit in stage.hits), *stage.cards.values()]
     labels = {_hit_label(hit) for hit in stage.hits}
     labels.update(label for text in context for _, label in _CONTEXT_LABEL.findall(text))
-    prose = _CITATION.sub(" ", answer)
+    uncited = _CITATION.sub(" ", answer)
+    prose = uncited
     for label in sorted(labels, key=len, reverse=True):
         prose = prose.replace(_normalise_llm_text(label), " ")
     if sum(any(map(str.isalnum, word)) for word in prose.split()) < cfg["ask"].get("min_answer_words", 0):
         return answer, "too_short"
+    tool_texts = [text for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
     numbers = _numbers(answer)
     if numbers:
-        tool_texts = [text for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
         evidence = {number for text in tool_texts or context for number in _numbers(_normalise_llm_text(text))}
         if numbers - evidence:
             return answer, "unsupported_number"
+    if tool_texts:
+        from tradelens.tool import _UNSUPPORTED_SYMBOL
+
+        if _UNSUPPORTED_SYMBOL.search(uncited):
+            return answer, "unsupported_asset"
     if _forbidden_wording(answer, cfg):
         return answer, "forbidden_wording"
     return answer, None
