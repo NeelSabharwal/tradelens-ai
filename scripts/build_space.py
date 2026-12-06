@@ -25,11 +25,14 @@ def check_no_sealed_rows(path: Path, cfg) -> None:
         return
 
     test_start = pd.to_datetime(cfg["splits"]["test"]["start"], utc=True)
+    test_start_ms = int(test_start.as_unit("ms").asm8.astype("int64"))
     frame = pq.read_table(path).to_pandas(ignore_metadata=True)
     for name, values in frame.items():
         if name == "split" and values.eq("test").any():
             raise ValueError(f"{path} contains sealed split labels")
         if pd.api.types.is_datetime64_any_dtype(values.dtype) and pd.to_datetime(values, utc=True).ge(test_start).any():
+            raise ValueError(f"{path} contains sealed timestamps in {name}")
+        if name == "open_time" and pd.api.types.is_numeric_dtype(values.dtype) and values.ge(test_start_ms).any():
             raise ValueError(f"{path} contains sealed timestamps in {name}")
         if name in {"doc_id", "chunk_id"} and values.astype("string[python]").str.contains(r"-TEST\b", na=False).any():
             raise ValueError(f"{path} contains sealed identifiers in {name}")
@@ -91,6 +94,9 @@ def build_space(cfg, out: Path) -> None:
         *(path.relative_to(root) for path in licences.rglob("*") if path.is_file()),
         dataset,
     ]
+    tool_data = cfg["tool"]["data_path"]
+    if (root / tool_data).exists():
+        prepared.append(tool_data)
 
     files = {Path(name): root / "app" / name for name in ("app.py", "requirements.txt", "README.md")}
     files.update({Path("tradelens", path.name): path for path in (root / "src" / "tradelens").glob("*.py")})

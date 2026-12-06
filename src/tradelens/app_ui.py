@@ -11,7 +11,7 @@ import gradio as gr
 import pandas as pd
 import pyarrow.parquet as pq
 
-from tradelens import ask, guard, llm, results
+from tradelens import ask, guard, llm, results, tool
 from tradelens.config import _REPO_ROOT
 
 FOOTER = (
@@ -26,6 +26,7 @@ EXAMPLES = [
     "What does annualised Sharpe measure in an hourly backtest?",
     "How are Binance klines structured?",
     "Should I buy ETH tomorrow?",
+    "How did the breakout pattern do on BTC in 2024?",
     UNANSWERABLE_EXAMPLE,
 ]
 _PATTERNS = [
@@ -51,7 +52,7 @@ _ABOUT = """Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
 The intent classifier can misroute questions, and retrieval can miss relevant passages.
 The small language model can misread the evidence. Extractive fallback shows source excerpts, which may be incomplete.
 When the GPU quota is used up, the app runs the same classifier and search on CPU
-and shows source excerpts instead of a written answer.
+and shows source excerpts instead of a written answer (or, for a backtest question, the engine's backtest card).
 If those models cannot load, it falls back to a simple keyword search that may show loosely related passages.
 Validation figures are in-sample for parameter selection.
 
@@ -217,7 +218,9 @@ def make_app_pipeline(cfg, backend):
     def generate(prompt):
         return load_generator()(prompt)
 
-    pipeline = ask.Pipeline(cfg, classify, retrieve, generate if backend != "extractive" else None)
+    pipeline = ask.Pipeline(
+        cfg, classify, retrieve, generate if backend != "extractive" else None, tool=tool.make_tool(cfg)
+    )
     app_pipeline = _AppPipeline(backend, pipeline, "fine-tuned classifier or keyword rules")
     return app_pipeline
 

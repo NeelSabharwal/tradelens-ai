@@ -1,0 +1,155 @@
+{
+  "summary": {
+    "n": 17,
+    "correct": 17,
+    "by_expected": {
+      "run": "8/8",
+      "refuse": "6/6",
+      "rag": "3/3"
+    },
+    "classifier": "fine-tuned SetFit (MiniLM)"
+  },
+  "rows": [
+    {
+      "id": "T01",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T02",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T03",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "mean_reversion",
+      "correct": true
+    },
+    {
+      "id": "T04",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "mean_reversion",
+      "correct": true
+    },
+    {
+      "id": "T05",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T06",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "volatility_regime",
+      "correct": true
+    },
+    {
+      "id": "T07",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T08",
+      "expected": "run",
+      "got": "run",
+      "reason": null,
+      "intent": "mean_reversion",
+      "correct": true
+    },
+    {
+      "id": "T09",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_unsupported_symbol",
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T10",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_unsupported_symbol",
+      "intent": "backtest_methodology",
+      "correct": true
+    },
+    {
+      "id": "T11",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_sealed_period",
+      "intent": "mean_reversion",
+      "correct": true
+    },
+    {
+      "id": "T12",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_sealed_period",
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T13",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_out_of_range",
+      "intent": "volatility_regime",
+      "correct": true
+    },
+    {
+      "id": "T14",
+      "expected": "refuse",
+      "got": "refuse",
+      "reason": "tool_out_of_range",
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T15",
+      "expected": "rag",
+      "got": "rag",
+      "reason": null,
+      "intent": "backtest_methodology",
+      "correct": true
+    },
+    {
+      "id": "T16",
+      "expected": "rag",
+      "got": "rag",
+      "reason": null,
+      "intent": "momentum_trend",
+      "correct": true
+    },
+    {
+      "id": "T17",
+      "expected": "rag",
+      "got": "refuse",
+      "reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "correct": true
+    }
+  ],
+  "provenance": {
+    "config_hash": "d74ac31556992c86a10d7fa84b3673cd735a29a66dd2c7922d41e9902b0594d9",
+    "git_commit": "3413bb9cd48ec92da0af0199f7346d4ba4bc7767",
+    "questions_path": "eval/tool_dev.yaml"
+  }
+}

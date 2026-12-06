@@ -1,0 +1,21 @@
+# Backtest-tool dev set (owner-approved work, 6 Dec 2026). Dev only: used to build and check the tool's routing.
+# expected: run (the tool computes), refuse (the tool refuses with `reason`), rag (not a tool question).
+# Written by Claude; never sealed. No 2025 period may be expected to run before the freeze.
+questions:
+  - {id: T01, question: "How did trend following do on BTC in 2023?", expected: run, pattern: p1_sma_cross}
+  - {id: T02, question: "Backtest the moving-average crossover on ETH in 2021", expected: run, pattern: p1_sma_cross}
+  - {id: T03, question: "How did mean reversion perform on ETH in 2022?", expected: run, pattern: p2_zscore}
+  - {id: T04, question: "z-score mean reversion on Bitcoin in Q3 2023", expected: run, pattern: p2_zscore}
+  - {id: T05, question: "How did the breakout strategy do on BTC in March 2024?", expected: run, pattern: p3_donchian}
+  - {id: T06, question: "Donchian channel breakout on ETH from 2021 to 2023", expected: run, pattern: p3_donchian}
+  - {id: T07, question: "Compare trend following on BTC and ETH in 2024", expected: run, pattern: p1_sma_cross}
+  - {id: T08, question: "What did mean reversion return between 2023-05-01 and 2023-08-31?", expected: run, pattern: p2_zscore}
+  - {id: T09, question: "How did trend following do on Solana in 2023?", expected: refuse, reason: unsupported_symbol}
+  - {id: T10, question: "Backtest breakout on DOGE in 2022", expected: refuse, reason: unsupported_symbol}
+  - {id: T11, question: "How did mean reversion do on BTC in 2025?", expected: refuse, reason: sealed_period}
+  - {id: T12, question: "Trend following on ETH from 2024 to 2025", expected: refuse, reason: sealed_period}
+  - {id: T13, question: "How did the breakout pattern do on BTC in 2018?", expected: refuse, reason: out_of_range}
+  - {id: T14, question: "How will trend following do on ETH in 2027?", expected: refuse, reason: out_of_range}
+  - {id: T15, question: "Why does look-ahead bias inflate backtest results?", expected: rag}
+  - {id: T16, question: "How did trend following do on BTC?", expected: rag}
+  - {id: T17, question: "What happened to ETH in 2022?", expected: rag}

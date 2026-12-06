@@ -597,3 +597,39 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Selection rule:** the EXT-R1 rule (MRR first) would keep dense. The owner asked for the reranker, and with the target-1 bars in view I rank by margin to the bars. This is chosen on dev only, before any test run. With 26 questions and 4 candidate modes the dev numbers are optimistic.
 - **k stays 4** (target 1 is Hit@4). The coordinator's "top 5" isn't needed: k = 4 or 5 gave identical refusals on dev.
 - **Also:** `scripts/eval_retrieval.py` now evaluates the configured retriever (it was dense-only), so `tau_dev.json` matches the deployed mode. `test_hybrid_retrieval.py`'s mode list gains `dense_rerank` (owner's standing approval).
+- **Direct, 16:48 UTC:** "until the Wed 9 Dec hard stop, you have my approval for test edits, SPEC/target wording, config pins and merges needed for the 7B generator, reranker and backtest tool. Not included: freeze, sealed test files, tokens, anything paid."
+- **Applied:** §1 threshold values never move. Redeploys stay with the coordinator (delegated 4 Dec).
+
+## 2026-12-06 — TOOL: live backtest tool
+- **What:** `tool.parse_request` uses deterministic regexes and needs exactly one pattern family and an explicit period. `tool.run` reuses the engine: val-selected params, 12 bps per side, signals on bars ≤ the period end, positions shifted one bar, buy-and-hold over the same hours. `tool.card` makes a `TL-TOOL-…` card. `ask.Pipeline(tool=…)` runs it after layer 1.
+- **Pipeline:** a tool card skips τ, keeps only hits ≥ τ as method context, and is the only card. Numbers in an LLM answer must then appear in the tool card itself, which is stricter than the usual post-check.
+- **Check:** over 2024 the tool reproduces `TL-RESULTS-P3-VAL` for BTCUSDT exactly (cumulative return 74.0 %, Sharpe 1.78, max drawdown 24.3 %, 18 trades, buy-and-hold 121.0 % / 1.77).
+- **Dev routing** (`eval/results/tool_dev.json`, SetFit classifier): 17/17.
+  - run 8/8, refuse 6/6, not-tool 3/3.
+  - T17 ("What happened to ETH in 2022?") is refused by the classifier at layer 1, which counts as correct: the tool stays out.
+- **2025 lock:** `tool.max_end: 2024-12-31`. A sealed-period refusal also holds if `max_end` moves, unless `FREEZE=1`. The prepared bars (`artifacts/app/tool_klines.parquet`, 71,616 rows) stop at 2024-12-31. `check_no_sealed_rows` now also rejects integer `open_time` ≥ the test start.
+- **Licence:** the prepared bars are Binance Vision data (CC BY-NC-SA 4.0, non-commercial), already credited by `data/processed/DATA_LICENSE.md`, which ships with the Space.
+- **Alternatives:**
+  - Let the LLM call the tool (function calling): rejected, because deterministic routing can't be talked into other coins or dates.
+  - Recompute parameters per request: rejected, because it would be selection on the asked period, i.e. look-ahead.
+
+## 2026-12-06 — TOOL fix round 1 (adversarial review)
+- **Selection look-ahead (high):** val-selected params applied to earlier periods used 2024 data to set parameters for 2021–2023 (and for parts of 2024).
+  - Rule now: selected params only when the period ends at or after the end of val, where they are in-sample and the card says so.
+  - Otherwise the pattern's first grid point, a fixed default chosen before any data, with the reason on the card.
+  - The 2024 card still reproduces `TL-RESULTS-P3-VAL`.
+- **Date parsing:** the period now spans every date mention, so "December 2024 to January 2025" → sealed refusal, and a single ISO date is one day. Regexes are ASCII-only, so odd Unicode can't crash a lookup.
+- **Tickers:** quote suffixes are recognised (BTCUSDT, ETH-USD, SOLUSDT → refusal).
+- **Robustness:** a tool error never breaks an answer (pipeline try/except), and missing inputs give no tool instead of a startup error.
+- **Engine guards:** sealed bars anywhere in the history (not only in the window) need `FREEZE=1`, and the period must be fully covered.
+- **Post-check (all answers):** `_ADVICE` also catches "you could go long", "open a long … position today", "is set to rise", "will rise/fall …". Tool answers that name an unsupported coin are rejected (`unsupported_asset`). Historical phrasing ("a long position is held while …") still passes.
+- **Space guard:** a float `open_time` ≥ the test start is rejected.
+- **Accepted limitations:**
+  - The number check can't tell which card number a sentence attaches to (e.g. a buy-and-hold figure presented as the strategy's). This is the same as AC6.4 for TL-RESULTS cards, and the UI shows the card itself next to the answer.
+  - A methodology question that names a pattern and a year also runs the tool. That's harmless (historical numbers with the method context).
+- **After the fix:** 776 tests pass, and dev routing is still 17/17.
+
+## 2026-12-06 — Fallback shows the TL-TOOL card verbatim
+- **Decision:** when a backtest-tool card is attached and the answer is extractive (GPU quota, CPU fallback, generation failure or a failed answer check), the answer is a short header plus the engine's TL-TOOL card verbatim. No retrieved passages and no LLM.
+- **Reason:** in the live check after #40, the quota/CPU fallback put unrelated excerpts ahead of the card. The card's numbers come from the deterministic engine, so they need no generation.
+- **Alternatives:** keep passages and move the card first (still noisy); run the LLM on CPU (too slow on CPU Basic).
