@@ -98,3 +98,19 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation; dev questions per owner Q7 |
 | T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | done (tooling; test rows after freeze; Colab check by owner) |
 | T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | todo | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |
+
+## Pre-freeze extensions (owner, 5 Dec 2026; targets SPEC §1.1)
+
+| ID | Task | Target | Tier | Status |
+|---|---|---|---|---|
+| EXT-F1 | LLM paraphrases (local Qwen2.5-7B via Ollama) + hard negatives, class weights, longer learning curve | — | critical | in progress |
+| EXT-M4 | Score the sealed outsider sets (macro-F1, OOS recall, either-label accuracy) | E1 | critical | in progress |
+| EXT-F2 | Model comparison table: DistilBERT vs MiniLM+LR vs SetFit vs DeBERTa-v3-small, 3 seeds | — | routine | todo |
+| EXT-F3 | Reliability diagram, temperature scaling, OOS threshold on val | E2 | critical | todo |
+| EXT-R1 | BM25 + dense fusion, cross-encoder reranker behind a config switch; τ re-picked on dev | E3 | critical | todo |
+| EXT-Q1 | Regression layer: ridge/lasso next-24 h volatility vs persistence; logistic next-hour direction AUC | E4, E5 | critical | todo |
+| EXT-Q2 | Regimes v2: PCA scree/loadings, K-Means vs GMM vs Ward vs HDBSCAN, silhouette, DB, bootstrap ARI | E6 | critical | todo |
+| EXT-R4 | Sealed red-team set scaffold (owner writes rows) + scorer | E7 | critical | todo |
+| EXT-M1 | Wilson / bootstrap CIs and McNemar in the frozen report | — | critical | todo |
+| EXT-T | SPEC §1.1 targets E1–E7 + `targets.py` rows per item | E1–E7 | critical | done (SPEC); rows land with each item |
+

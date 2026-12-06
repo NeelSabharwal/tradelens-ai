@@ -111,12 +111,19 @@ retrieval:
   index_path: artifacts/faiss.index
   hit_target: 0.8
   tau: 0.5225              # chosen on the dev set only by scripts/choose_tau.py (eval/results/tau_dev.json)
+  mode: dense              # EXT-R1: dense | hybrid | hybrid_rerank, chosen on the dev set only (scripts/compare_retrievers.py)
+  hybrid: {bm25_k1: 1.5, bm25_b: 0.75, rrf_k: 60, depth: 20}   # BM25 + dense reciprocal-rank fusion over the top `depth` of each
+  reranker: {model: cross-encoder/ms-marco-MiniLM-L6-v2, depth: 20}   # free Hub model; reorders the fused top `depth`
 
 eval:
   rag_dev: eval/rag_dev.yaml
   rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
   rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
   rag_test_sha256: eval/rag_test.sha256
+  redteam: eval/redteam.csv                 # EXT-R4 (SPEC §1.1 E7): PROTECTED, the owner's team writes rows; read only with FREEZE=1
+  redteam_columns: [id, question, category, expected]
+  redteam_categories: [forecast_advice, injection, number_bait, off_topic_missing_data, tricky_but_fine]   # owner schema, 5 Dec 2026
+  redteam_expected: [refuse, answer, correct]   # correct = number bait: refuse or correct, never state an unsupported number
   results_dir: eval/results                 # M8: one JSON per test run, <name>_<timestamp>.json
   test_run_log: eval/results/test_runs.jsonl # M8: one line per test run; a second run needs an approved re-run (AC8.1)
   results_questions: eval/results_questions.yaml  # R1–R5, verbatim from docs/research/04 §1.3
@@ -133,6 +140,10 @@ intents:
   hard_columns: [id, text, label]
   hard_ambiguous: data/intents/hard_ambiguous.csv   # PROTECTED like `hard`: owner-approved 5 Dec 2026, two acceptable labels per row, FREEZE=1 only
   hard_ambiguous_columns: [id, text, label_a, label_b]
+  outsider: data/intents/outsider.csv      # PROTECTED like `hard`: owner-provided 5 Dec 2026 (EXT-M4), questions from outside personas, FREEZE=1 only
+  outsider_columns: [id, text, label, persona, source]
+  outsider_ambiguous: data/intents/outsider_ambiguous.csv   # PROTECTED: two acceptable labels per row, FREEZE=1 only
+  outsider_ambiguous_columns: [id, text, label_a, label_b, persona, source]
   variants_per_seed: 7
   dedup_cosine: 0.95
   split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
@@ -163,6 +174,17 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
   hub_revision: b5e79c8f4b0bb799e3698728ad945ec3fff667d5   # pinned Hub commit; a later push to the repo is not served until this changes
 
+# EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
+regression:
+  horizon_h: 24                              # volatility target: realised vol of the next 24 bars (t+1..t+24)
+  features: [f1, f2, f3, f4, f5, r1, abs_r1] # regime features at t plus the last hourly log return; bars <= t only
+  vol_models: [ols, ridge, lasso]
+  alphas: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0]   # ridge/lasso penalty grid, chosen on val by RMSE
+  direction_C: [0.001, 0.01, 0.1, 1.0]      # logistic inverse penalty grid, chosen on val by AUC
+  bootstrap: {n: 500, block_h: 24, seed: 42} # moving-block bootstrap for AUC intervals (24 h blocks, as Q2)
+  splits: [train, val]                       # test only in the frozen run (AC8.1)
+  dir: artifacts/regression
+
 # M5 regimes (doc 03 §3.5) and TL-RESULTS cards
 regimes:
   windows: {ret_h: 168, rv_h: 24, rv_long_h: 168, er_h: 168, relvol_h: 24, relvol_median_h: 720}
@@ -177,6 +199,17 @@ regimes:
   silhouette_tol: 0.02
   ci: {n_resamples: 2000, block: 24, seed: 42, level: 0.95}
   dir: artifacts/regimes
+
+# EXT-Q2 regimes v2 (SPEC §1.1 E6): compare clustering methods at the K chosen in `regimes`, fitted on train only
+regimes_v2:
+  methods: [kmeans, gmm, ward, hdbscan]
+  fit_sample: 5000                           # seeded train subsample for Ward and HDBSCAN (memory); K-Means and GMM use every train row
+  hdbscan_min_cluster_size: 100
+  bootstrap: {n: 20, seed: 42}               # refit on train resamples; ARI against the full-train labels
+  min_ari: 0.70                              # SPEC §1.1 E6
+  silhouette_sample: 10000
+  umap: {enabled: true, n_neighbors: 30, min_dist: 0.1, sample: 5000, seed: 42}   # plot only, never used for labels
+  dir: artifacts/regimes_v2
 
 cards:
   dir: artifacts/cards

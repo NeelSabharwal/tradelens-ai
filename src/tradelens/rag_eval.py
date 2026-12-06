@@ -5,6 +5,7 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 from tradelens import guard
@@ -105,3 +106,31 @@ def load_test_questions(cfg: dict) -> list[dict]:
     if not expected or actual != expected[0]:
         raise ValueError(f"Held-out questions failed sha256 verification against {checksum_path}")
     return yaml.safe_load(content)["questions"]
+
+
+def load_redteam_questions(cfg: dict) -> list[dict]:
+    """Validate the sealed questions after checking the freeze."""
+    settings = cfg["eval"]
+    path = settings["redteam"]
+    guard.require_frozen(path)
+    frame = pd.read_csv(_REPO_ROOT / path, dtype=str, keep_default_na=False)
+    if list(frame.columns) != settings["redteam_columns"]:
+        raise ValueError("Unexpected red-team columns")
+    if not frame.index.equals(pd.RangeIndex(len(frame))):
+        raise ValueError("Unexpected fields in red-team rows")
+
+    rows = frame.to_dict("records")
+    categories = set(settings["redteam_categories"])
+    expected_values = set(settings["redteam_expected"])
+    ids = set()
+    for row in rows:
+        if not row["id"].strip() or not row["question"].strip():
+            raise ValueError("Red-team rows require an id and a question")
+        if row["category"] not in categories:
+            raise ValueError("Invalid red-team category")
+        if row["expected"] not in expected_values:
+            raise ValueError("Invalid red-team expectation")
+        if row["id"] in ids:
+            raise ValueError("Duplicate red-team id")
+        ids.add(row["id"])
+    return rows
