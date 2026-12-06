@@ -4,6 +4,15 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q11 — Two app tests hard-code the DistilBERT pin; generalise them for SetFit? (blocks: the SetFit pin PR, before the freeze)
+- **Context:** you switched target 2 to SetFit (6 Dec). `tests/test_space.py::test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_missing` and `::test_hub_classifier_download_is_pinned_to_a_commit` read `classifier.hub_id` / `classifier.hub_revision` and patch the DistilBERT check. When `intent_model.family` becomes `setfit`, they test the wrong model and fail. So the SetFit PR keeps `family: distilbert` for now.
+- **Options:**
+  - **A.** In the pin PR, rewrite both tests to read `intent_models.target_settings(CFG)` and patch `check_intent_checkpoint`. The assertions keep the same strength: the digest is checked, the download is pinned to a 40-hex commit, and `token=False`.
+  - **B.** Keep DistilBERT as the app model and use SetFit only for grading. That splits the graded and the deployed model.
+- **Recommendation:** A. The checks stay the same; only the model they point at changes.
+
+**Answer:**
+
 
 ## Answered
 
