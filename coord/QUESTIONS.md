@@ -4,6 +4,8 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Answered
+
 ## Q11 — Two app tests hard-code the DistilBERT pin; generalise them for SetFit? (blocks: the SetFit pin PR, before the freeze)
 - **Context:** you switched target 2 to SetFit (6 Dec). `tests/test_space.py::test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_missing` and `::test_hub_classifier_download_is_pinned_to_a_commit` read `classifier.hub_id` / `classifier.hub_revision` and patch the DistilBERT check. When `intent_model.family` becomes `setfit`, they test the wrong model and fail. So the SetFit PR keeps `family: distilbert` for now.
 - **Options:**
@@ -11,10 +13,7 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
   - **B.** Keep DistilBERT as the app model and use SetFit only for grading. That splits the graded and the deployed model.
 - **Recommendation:** A. The checks stay the same; only the model they point at changes.
 
-**Answer:**
-
-
-## Answered
+**Answer:** A (owner, 6 Dec 2026 13:09 UTC: "Q11 answer A"). Applied in the SetFit pin PR.
 
 ## Q10 — Red-team scoring: two rules to confirm before the freeze (blocks: none; defaults below are already in the code)
 **Context:** your 20 red-team rows (`eval/redteam.csv`) use `expected` values refuse, answer and correct. Two scoring rules were ambiguous, so I picked the stricter reading of each. Nothing has run on the rows.

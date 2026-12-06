@@ -215,7 +215,8 @@ def test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_mi
     from tradelens import intent_models, llm
 
     dataset = CFG["intents"]["dataset"]
-    (tmp_path / CFG["classifier"]["model_dir"]).mkdir(parents=True)
+    # Q11 (owner, 6 Dec 2026): the selected intent model, not a hard-coded DistilBERT
+    (tmp_path / intent_models.target_settings(CFG)["model_dir"]).mkdir(parents=True)
     (tmp_path / dataset).parent.mkdir(parents=True)
     (tmp_path / f"{dataset}.sha256").write_text("ab" * 32 + "\n", encoding="utf-8")
     seen = []
@@ -225,7 +226,7 @@ def test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_mi
         raise ValueError("stop")
 
     monkeypatch.setattr(llm, "_REPO_ROOT", tmp_path)
-    monkeypatch.setattr(intent_models, "check_checkpoint_meta", fake_check)
+    monkeypatch.setattr(intent_models, "check_intent_checkpoint", fake_check)
     _, name = llm.make_classifier(CFG)
     assert seen == ["ab" * 32] and name == "keyword rules"
 
@@ -233,9 +234,10 @@ def test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_mi
 def test_hub_classifier_download_is_pinned_to_a_commit(tmp_path, monkeypatch):
     import huggingface_hub
 
-    from tradelens import llm
+    from tradelens import intent_models, llm
 
-    revision = CFG["classifier"]["hub_revision"]
+    target = intent_models.target_settings(CFG)  # Q11 (owner, 6 Dec 2026): the selected intent model
+    revision = target["hub_revision"]
     assert re.fullmatch(r"[0-9a-f]{40}", revision)
     calls = []
 
@@ -247,7 +249,7 @@ def test_hub_classifier_download_is_pinned_to_a_commit(tmp_path, monkeypatch):
     monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_download)
     _, name = llm.make_classifier(CFG)
     assert name == "keyword rules"
-    assert calls and calls[0]["repo_id"] == CFG["classifier"]["hub_id"]
+    assert calls and calls[0]["repo_id"] == target["hub_id"]
     assert calls[0]["revision"] == revision and calls[0]["token"] is False
 
 
