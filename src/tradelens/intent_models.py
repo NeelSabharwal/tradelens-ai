@@ -452,7 +452,7 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None, base=None):
     tokenizer = AutoTokenizer.from_pretrained(base)
     model = AutoModelForSequenceClassification.from_pretrained(
         base, num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
-    ).to(device)
+    ).float().to(device)  # some bases (e.g. DeBERTa-v3) ship fp16 weights; train in fp32 like DistilBERT
     model.config.intent_max_length = settings["max_length"]
     model.config.intent_fallback_threshold = settings["fallback_threshold"]
     model.config.intent_fallback_label = settings["fallback_label"]
