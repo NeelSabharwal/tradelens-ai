@@ -366,7 +366,7 @@ _RUNTIME_ONLY_KEYS = {
 def training_config_hash(cfg):
     """Hash only the settings that change the trained weights (runtime/benchmark settings are excluded)."""
     relevant = {
-        "intents": cfg["intents"],
+        "intents": {k: v for k, v in cfg["intents"].items() if k not in intents.EVAL_ONLY_KEYS},
         "classifier": {k: v for k, v in cfg["classifier"].items() if k not in _RUNTIME_ONLY_KEYS},
     }
     return config_hash(relevant)

@@ -205,3 +205,19 @@ def test_curve_sizes_resolve_against_train_size():
 
 def test_paths_exist_for_documentation():
     assert Path(REPO / "data/intents/LABELING.md").is_file()
+
+
+def test_checkpoint_hash_ignores_sealed_eval_set_paths():
+    """Adding or moving a sealed evaluation file must not invalidate a trained checkpoint (it did after #20/#25)."""
+    im = intent_models
+    base = im.training_config_hash(CFG)
+    sealed = copy.deepcopy(CFG)
+    for key in intents.EVAL_ONLY_KEYS:
+        sealed["intents"].pop(key, None)
+    assert im.training_config_hash(sealed) == base
+    sealed["intents"]["some_new_eval_set"] = "x"  # unknown keys still count: only listed evaluation keys are ignored
+    assert im.training_config_hash(sealed) != base
+    trained = copy.deepcopy(CFG)
+    trained["intents"]["hard_negatives_per_seed"] += 1
+    assert im.training_config_hash(trained) != base
+    assert set(intents.EVAL_ONLY_KEYS) <= set(CFG["intents"])

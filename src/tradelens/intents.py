@@ -23,6 +23,17 @@ CLASSES = (
 )
 _SEED_COLUMNS = ["text", "label", "group_id", "source"]
 _LLM_SOURCES = ("llm_paraphrase", "hard_negative")
+# Sealed evaluation-set paths and schemas: they never change the trained weights, so the checkpoint hash ignores them.
+EVAL_ONLY_KEYS = (
+    "hard",
+    "hard_columns",
+    "hard_ambiguous",
+    "hard_ambiguous_columns",
+    "outsider",
+    "outsider_columns",
+    "outsider_ambiguous",
+    "outsider_ambiguous_columns",
+)
 _OVERLAP_COLUMNS = ["hard_id", "group_id", "text", "hard_text", "cosine"]
 
 _SHARED_SLOTS = (
