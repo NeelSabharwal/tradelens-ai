@@ -22,6 +22,13 @@ QUOTA_HEADER = (
     "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
     "here are the most relevant passages:"
 )
+EXTRACTIVE_TOOL_HEADER = (
+    "Generation is unavailable right now; here is the backtest card computed by the TradeLens engine:"
+)
+QUOTA_TOOL_HEADER = (
+    "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
+    "here is the backtest card computed by the TradeLens engine:"
+)
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 _RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
@@ -370,6 +377,10 @@ class Pipeline:
         return "extractive", self._extractive(stage), reason
 
     def _extractive(self, stage: Stage, *, unavailable: str | None = None) -> str:
+        tool_cards = [text.rstrip() for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
+        if tool_cards:  # the engine's numbers need no LLM: show the card verbatim, without unrelated passages
+            header = QUOTA_TOOL_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_TOOL_HEADER
+            return "\n\n".join([header, *tool_cards])
         header = QUOTA_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_HEADER
         settings = self.cfg["ask"]
         passages = []

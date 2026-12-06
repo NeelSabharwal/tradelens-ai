@@ -610,3 +610,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - The number check can't tell which card number a sentence attaches to (e.g. a buy-and-hold figure presented as the strategy's). This is the same as AC6.4 for TL-RESULTS cards, and the UI shows the card itself next to the answer.
   - A methodology question that names a pattern and a year also runs the tool. That's harmless (historical numbers with the method context).
 - **After the fix:** 776 tests pass, and dev routing is still 17/17.
+
+## 2026-12-06 — Fallback shows the TL-TOOL card verbatim
+- **Decision:** when a backtest-tool card is attached and the answer is extractive (GPU quota, CPU fallback, generation failure or a failed answer check), the answer is a short header plus the engine's TL-TOOL card verbatim. No retrieved passages and no LLM.
+- **Reason:** in the live check after #40, the quota/CPU fallback put unrelated excerpts ahead of the card. The card's numbers come from the deterministic engine, so they need no generation.
+- **Alternatives:** keep passages and move the card first (still noisy); run the LLM on CPU (too slow on CPU Basic).
