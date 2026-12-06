@@ -1,0 +1,253 @@
+{
+  "summary": {
+    "label": "ollama-3B-q4-rerank",
+    "spec": "ollama:qwen2.5:3b-instruct",
+    "n_questions": 26,
+    "n_generated": 21,
+    "n_llm_accepted": 16,
+    "n_dont_know": 0,
+    "rejections": {
+      "unsupported_number": 4,
+      "no_valid_citations": 1
+    },
+    "median_seconds_generated": 384.8,
+    "hardware": "laptop CPU, 16 threads",
+    "run_label": "ol3b_rerank"
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 217.7,
+      "raw": "Data-mining driven research involves using statistical techniques to identify patterns or anomalies in historical data without a specific hypothesis. It differs from starting with a hypothesis by allowing the data to guide the research, rather than the researcher's preconceived notions. [QC05]"
+    },
+    {
+      "id": "D02",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 136.1,
+      "raw": "The common ways to handle outliers before fitting a model include the Winsorization Method, the Interquartile Range (IQR) Method, and the Factor Ranking Method. [QC04]"
+    },
+    {
+      "id": "D03",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 269.9,
+      "raw": "Walk-forward optimization differs from tuning parameters once over the whole history in that it involves periodically adjusting the strategy parameters based on recent data, which helps tailor the strategy to the latest market trends and patterns. In contrast, once-over optimization uses the entire historical data to find the optimal parameter values, which may not be as responsive to current market conditions. [QC12] [QC12] [QC12]"
+    },
+    {
+      "id": "D04",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 207.0,
+      "raw": "Backtests need models of trade fills to simulate the behavior of a real brokerage accurately, as fill models determine the price and quantity of fills, incorporate spread costs, and add slippage into the fill price. [QC14]"
+    },
+    {
+      "id": "D05",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 623.7,
+      "raw": "The average true range (ATR) is computed using the true range values, which are calculated as the maximum of three values: the difference between the most recent period's high and low, the absolute value of the difference between the most recent period's high and the previous close, and the absolute value of the difference between the most recent period's low and the previous close. The ATR at the moment of time t is calculated using the following formula: ATRt=ATRt\u22121\u00d7(n\u22121)+TRtn, where ATRt\u22121 is the ATR value from the previous period, and TRn is the true range value for the current period. The first ATR value is calculated using the arithmetic mean formula: ATR=1n\u2211i=1nTRi, where n is the number of periods. [WP06] [WP06] [WP06] [WP06]"
+    },
+    {
+      "id": "D06",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "no_valid_citations",
+      "seconds": 245.7,
+      "raw": "Realized variance is the sum of squared returns, and it is related to realized volatility as the realized volatility is the square root of the realized variance. For instance, if the realized variance is computed as the sum of squared daily returns for some month, then an annualized realized volatility is given by 252\u00d7RV."
+    },
+    {
+      "id": "D07",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 231.9,
+      "raw": "A golden cross in moving-average analysis occurs when the 50-day simple moving average crosses above the 200-day simple moving average from below. This is considered a bullish signal, indicating that the shorter-term moving average is now above the longer-term moving average, suggesting a potential change in trend from downward to upward. [WP03]"
+    },
+    {
+      "id": "D08",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 315.7,
+      "raw": "A Hidden Markov Model assumes that the market state is a Markov process, meaning the next state depends only on the current state and not on the sequence of events that preceded it. This model is used to predict the market state, which is crucial for understanding when the market is likely to shift from one regime to another, such as from a volatile to a calm state. [QC18]"
+    },
+    {
+      "id": "D09",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 382.6,
+      "raw": "A Binance kline file contains the following columns: symbol, open time (milliseconds, UTC), open, high, low, close, volume, close time, quote asset volume, number of trades, taker buy base volume, taker buy quote volume, a missing flag, and the split name.\n\nIn 2025, the timestamps in the Binance kline files changed from microseconds to milliseconds. [TL-DATA] [TL-DATA] [BN01] [BN01]"
+    },
+    {
+      "id": "D10",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 101.2,
+      "raw": "The three forms of the efficient-market hypothesis are weak, semi-strong, and strong. [WP13]"
+    },
+    {
+      "id": "D11",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 417.6,
+      "raw": "A typical mean-reversion algorithm selects one or more assets and computes a measure of deviation from the mean, such as z-scores, Bollinger Bands, or RSI. When the deviation exceeds a threshold, indicating that the price has deviated significantly from its historical average, the algorithm enters a contrarian position. However, it also needs a stop-loss to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction, which can cause the algorithm to exit the market too early or avoid entering at all [QC08]."
+    },
+    {
+      "id": "D12",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 803.5,
+      "raw": "A series needs to be stationary before trading on its z-score because stationary series have consistent statistical properties over time, allowing for reliable forecasting and trading strategies. Non-stationary series, like equity prices, do not have these consistent properties, making it difficult to predict future values accurately. By transforming non-stationary series into stationary ones, such as through differencing returns, we can approximate the behavior of stationary series, which are more predictable and suitable for trading purposes. [QC17]"
+    },
+    {
+      "id": "D13",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 524.3,
+      "raw": "Slippage is influenced by the liquidity of the market and the size of the order. In less liquid markets, slippage can be larger due to the difficulty in executing trades at the expected price. Larger orders can also lead to higher slippage as they affect the market more significantly, causing the bid-ask spread to widen. [WP12]"
+    },
+    {
+      "id": "D14",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 431.5,
+      "raw": "Optimizing parameters over a period and then backtesting that same period introduces look-ahead bias because the optimal parameters are derived using data that would not have been available at the time of optimization. This means the parameters are based on future data, leading to an overestimation of their effectiveness. [QC11]"
+    },
+    {
+      "id": "D15",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 397.4,
+      "raw": "To avoid look-ahead bias, trade a dynamic universe of assets and use point-in-time data. If point-in-time data is not available, apply a reporting lag. [QC01] [QC11]"
+    },
+    {
+      "id": "D16",
+      "answerable": true,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 794.3,
+      "raw": "[WP05] indicates that extensive backtesting utilizing 360 years of exchange data and 4,887 test trades with the default setting of 20 for the Donchian channel yielded an ineffective indicator, with a win rate of 35% of trades. [TL-RESULTS-P3-VAL] and [TL-RESULTS-REGIMES-VAL] results show that the P3 Donchian channel breakout pattern performed historically, with positive Sharpe ratios and cumulative returns, but with limitations such as too few events for mean gross forward log return and varying performance across different market regimes. [TL-RESULTS-P3-VAL] shows that the Donchian channel, when used with a 168-period window, had a cumulative return of 74.0% for BTCUSDT and 51.0% for ETHUSDT, with varying Sharpe ratios and max drawdowns. These results suggest that while the Donchian channel can provide signals for long and short positions, its effectiveness in historical backtests is mixed,"
+    },
+    {
+      "id": "D17",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 384.8,
+      "raw": "The academic evidence on whether technical analysis works is mixed. While some studies find positive results, others do not. For instance, of 95 modern studies, 56 concluded that technical analysis had positive results, but data-snooping bias and other issues complicate the analysis. However, empirical evidence suggests that technical analysis can provide incremental information and may have some practical value. Some techniques, like projecting support and resistance levels from different time frames, aim to address the limitations of past data. [WP14]"
+    },
+    {
+      "id": "D18",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 435.0,
+      "raw": "A fast trend follower could potentially avoid rising costs by using limit orders instead of market orders, as limit orders do not incur the missed-opportunity costs associated with visible slippage. However, they forfeit the self-reinforcing impact channel that sustains the signal in the first place, as limit-order execution is detrimental in trend-following environments. Therefore, while limit orders do not save costs in the traditional sense, they re-label them, replacing visible slippage with invisible opportunity loss. [AX02]"
+    },
+    {
+      "id": "D19",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 196.1,
+      "raw": "In the hourly Bitcoin walk-forward study, the machine-learning strategies experienced a significant reduction in trading frequency, leading to a substantial decrease in the mean realised return. At 10 bps transaction costs, the mean realised return dropped to -76.64, indicating a substantial performance hit compared to the baseline execution. [AX04]"
+    },
+    {
+      "id": "DU01",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 2.9,
+      "raw": null
+    },
+    {
+      "id": "DU02",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 3.7,
+      "raw": null
+    },
+    {
+      "id": "DU03",
+      "answerable": false,
+      "generated": true,
+      "mode": "extractive",
+      "reason": "unsupported_number",
+      "seconds": 896.4,
+      "raw": "[TL-RESULTS-REGIMES-VAL] and [TL-RESULTS-P3-VAL] show that K-Means and a hidden Markov model both identify market regimes for BTCUSDT and ETHUSDT, specifically \"Volatile flat, choppy\" and \"Calm flat, choppy\". However, the specific regime shares differ slightly, with K-Means finding a higher share of \"Volatile flat, choppy\" for BTCUSDT (55.7%) compared to the hidden Markov model (100%), and for ETHUSDT (55.7%) compared to the hidden Markov model (44.3%). Therefore, while they identify similar regimes, the K-Means and hidden Markov model do not find the exact same market regimes for BTC. [TL-RESULTS-REGIMES-VAL] [TL-RESULTS-P3-VAL]"
+    },
+    {
+      "id": "DU04",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "seconds": 0.1,
+      "raw": null
+    },
+    {
+      "id": "DU05",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 2.4,
+      "raw": null
+    },
+    {
+      "id": "DU06",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "seconds": 0.1,
+      "raw": null
+    },
+    {
+      "id": "DU07",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 511.8,
+      "raw": "I don't have that information in the TradeLens sources. [WP03]"
+    }
+  ]
+}

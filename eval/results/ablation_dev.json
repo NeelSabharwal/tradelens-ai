@@ -1,18 +1,18 @@
 {
   "provenance": {
-    "config_hash": "0b957b8e2f2f59e0c259f5cc2d25906d299bbeca1c8438303136bf471d73c18a",
-    "git_commit": "875464364bc5fbe4922a28f1a3b6ea5954229605",
+    "config_hash": "a18d89f2cfb65f34fab3c692d5e3f04a091cc9dc4c6e086a40c3f7c3461f0ec8",
+    "git_commit": "e29bc5ae7e997067f3e57e7180e882a103127f7d",
     "dev_source": "eval/rag_dev.yaml"
   },
   "retrieval_refusal": [
     {
       "k": 2,
       "tau": "on",
-      "tau_value": 0.5225,
+      "tau_value": 1.15,
       "hits": 18,
       "n_answerable": 19,
       "mrr": 0.9473684210526315,
-      "false_refusals": 1,
+      "false_refusals": 0,
       "correct_refusals": 5,
       "n_unanswerable": 7
     },
@@ -24,17 +24,17 @@
       "n_answerable": 19,
       "mrr": 0.9473684210526315,
       "false_refusals": 0,
-      "correct_refusals": 0,
+      "correct_refusals": 5,
       "n_unanswerable": 7
     },
     {
       "k": 4,
       "tau": "on",
-      "tau_value": 0.5225,
-      "hits": 19,
+      "tau_value": 1.15,
+      "hits": 18,
       "n_answerable": 19,
-      "mrr": 0.9649122807017545,
-      "false_refusals": 1,
+      "mrr": 0.9473684210526315,
+      "false_refusals": 0,
       "correct_refusals": 5,
       "n_unanswerable": 7
     },
@@ -42,21 +42,21 @@
       "k": 4,
       "tau": "off",
       "tau_value": null,
-      "hits": 19,
+      "hits": 18,
       "n_answerable": 19,
-      "mrr": 0.9649122807017545,
+      "mrr": 0.9473684210526315,
       "false_refusals": 0,
-      "correct_refusals": 0,
+      "correct_refusals": 5,
       "n_unanswerable": 7
     },
     {
       "k": 6,
       "tau": "on",
-      "tau_value": 0.5225,
+      "tau_value": 1.15,
       "hits": 19,
       "n_answerable": 19,
-      "mrr": 0.9649122807017545,
-      "false_refusals": 1,
+      "mrr": 0.9578947368421052,
+      "false_refusals": 0,
       "correct_refusals": 5,
       "n_unanswerable": 7
     },
@@ -66,9 +66,9 @@
       "tau_value": null,
       "hits": 19,
       "n_answerable": 19,
-      "mrr": 0.9649122807017545,
+      "mrr": 0.9578947368421052,
       "false_refusals": 0,
-      "correct_refusals": 0,
+      "correct_refusals": 5,
       "n_unanswerable": 7
     }
   ],
@@ -103,6 +103,23 @@
         "no_valid_citations": 2
       },
       "median_seconds": 47.6
+    },
+    {
+      "model": "ollama-3B-q4-rerank",
+      "n_generated": 21,
+      "accepted": 16,
+      "rejections": {
+        "unsupported_number": 4,
+        "no_valid_citations": 1
+      },
+      "median_seconds": 384.8
+    },
+    {
+      "model": "ollama-7B-q4-rerank",
+      "n_generated": 20,
+      "accepted": 20,
+      "rejections": {},
+      "median_seconds": 208.1
     }
   ]
 }

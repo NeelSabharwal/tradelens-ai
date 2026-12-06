@@ -394,7 +394,8 @@ class Pipeline:
 
         answer = _normalise_llm_text(stage.raw_text)
         tool_text = next((text for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")), None)
-        if answer == DONT_KNOW:
+        bare = " ".join(_CITATION.sub(" ", answer).split()).rstrip(". ")
+        if answer == DONT_KNOW or bare == DONT_KNOW.rstrip("."):  # 7B dev run: "<don't know> [WP03]"
             if tool_text is not None:
                 return "extractive", self._extractive(stage), "dont_know"
             return "refused", DONT_KNOW, "dont_know"

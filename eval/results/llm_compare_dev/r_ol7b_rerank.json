@@ -1,0 +1,250 @@
+{
+  "summary": {
+    "label": "ollama-7B-q4-rerank",
+    "spec": "ollama:qwen2.5:7b-instruct",
+    "n_questions": 26,
+    "n_generated": 20,
+    "n_llm_accepted": 20,
+    "n_dont_know": 0,
+    "rejections": {},
+    "median_seconds_generated": 208.1,
+    "hardware": "laptop CPU, 16 threads",
+    "run_label": "ol7b_rerank"
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 486.9,
+      "raw": "Data-mining driven research involves identifying statistical anomalies and discontinuities through the analysis of historical data, without necessarily starting with a specific hypothesis [QC05]. This approach contrasts with beginning with a hypothesis, where one might test a specific idea or theory about market behavior [QC05]."
+    },
+    {
+      "id": "D02",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 230.2,
+      "raw": "Common ways to handle outliers include the winsorization method, the interquartile range method, and the factor ranking method [QC04]."
+    },
+    {
+      "id": "D03",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 548.6,
+      "raw": "Walk-forward optimization periodically adjusts the logic or parameters of a strategy to optimize some objective function over a trailing window of time, whereas tuning parameters once over the whole history does not adapt to changing market conditions [QC12]. This means that while walk-forward optimization tailors the strategy to the latest market trends and patterns, a single historical tuning might not perform well in different market environments [QC12]."
+    },
+    {
+      "id": "D04",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 379.1,
+      "raw": "Backtests need models of trade fills to accurately simulate the behavior of a real brokerage [QC14]. These models determine the price and quantity of fills, incorporate spread costs, and work with the slippage model to add slippage into the fill price [QC14]."
+    },
+    {
+      "id": "D05",
+      "answerable": true,
+      "generated": false,
+      "mode": "extractive",
+      "reason": "generation_failed",
+      "seconds": 903.0,
+      "raw": null
+    },
+    {
+      "id": "D06",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 482.0,
+      "raw": "Realized variance is the sum of squared returns, which can be daily returns or intraday returns [WP09]. Realized volatility, being the square root of the realized variance, provides a measure of price variation on an annualized scale [WP09]."
+    },
+    {
+      "id": "D07",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 208.1,
+      "raw": "A golden cross occurs when 50 days simple moving average crosses 200 days simple moving average from below [WP03]."
+    },
+    {
+      "id": "D08",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 217.1,
+      "raw": "A hidden Markov model assumes that the system being modeled is a Markov process where the state is unobserved, or hidden, [QC18]."
+    },
+    {
+      "id": "D09",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 195.1,
+      "raw": "A Binance kline file contains the columns: symbol, open time (milliseconds, UTC), open, high, low, close, volume, close time, quote asset volume, number of trades, taker buy base volume, taker buy quote volume, a missing flag and the split name. [TL-DATA] From January 2025 Binance files use microsecond timestamps; TradeLens converts them to milliseconds. [TL-DATA]"
+    },
+    {
+      "id": "D10",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 66.1,
+      "raw": "The three forms of the efficient-market hypothesis are weak, semi-strong, and strong-form tests [WP13]."
+    },
+    {
+      "id": "D11",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 177.3,
+      "raw": "A typical mean-reversion algorithm selects assets, computes a measure of deviation from the mean, and enters a contrarian position when the deviation exceeds a threshold, exiting when the price reverts to the mean or crosses a take-profit level. It uses stop-losses to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction [QC08]."
+    },
+    {
+      "id": "D12",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 111.4,
+      "raw": "A series needs to be stationary before trading on its z-score because we can assume that its current statistical properties will remain constant, allowing us to predict future values and errors in our forecast [QC17]."
+    },
+    {
+      "id": "D13",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 121.9,
+      "raw": "Slippage can become larger in low-liquidity situations, such as with less-popular and thinly traded cryptocurrencies [WP12]. The size of the order and the market impact contribute to slippage, with larger orders generally having more significant price differences [QC15]."
+    },
+    {
+      "id": "D14",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 85.9,
+      "raw": "If I optimise parameters over a period and then backtest that same period, that is look-ahead bias because the backtest period becomes part of the in-sample data [QC11]."
+    },
+    {
+      "id": "D15",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 100.5,
+      "raw": "To avoid look-ahead bias, trade a dynamic universe of assets and use point-in-time data [QC01]. If point-in-time data is not available for the dataset you use, apply a reporting lag [QC01]."
+    },
+    {
+      "id": "D16",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 321.2,
+      "raw": "The Donchian channel was tested extensively using 360 years of exchange data and 4,887 test trades, with the default setting of 20, and it was found to be ineffective [WP05]. In the context of the TradeLens results, the P3 Donchian channel breakout pattern performed with a cumulative return of 58.4% for BTCUSDT and 51.0% for ETHUSDT, but these results are subject to past behavior not indicating future results [TL-RESULTS-P3-VAL]."
+    },
+    {
+      "id": "D17",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 193.4,
+      "raw": "Academic evidence on the effectiveness of technical analysis is mixed [WP14]. Of 95 modern studies, 56 concluded that technical analysis had positive results, although data-snooping bias and other problems make the analysis difficult [WP14]. Some techniques, like Drummond Geometry, attempt to address past data bias by projecting support and resistance levels into the near-term future [WP14]."
+    },
+    {
+      "id": "D18",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 253.2,
+      "raw": "A fast trend follower cannot avoid rising costs by using limit orders instead of market orders, as limit-order execution is detrimental in trend following environments [AX02]. The trend follower faces increased missed-opportunity costs, which scale with the informativeness of the signal [AX02]. Therefore, limit orders do not save costs; they merely re-label them, turning visible slippage into invisible opportunity loss [AX02]."
+    },
+    {
+      "id": "D19",
+      "answerable": true,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 134.6,
+      "raw": "The machine-learning strategies performed worse as transaction costs increased. At 10 bp costs, the mean realised return dropped to 65.34, and the Sharpe ratio decreased to 2.30 [AX04]."
+    },
+    {
+      "id": "DU01",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.6,
+      "raw": null
+    },
+    {
+      "id": "DU02",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.5,
+      "raw": null
+    },
+    {
+      "id": "DU03",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 254.8,
+      "raw": "TradeLens uses K-Means to find market regimes, and for BTCUSDT, it identified two regimes: Volatile flat, choppy (55.7%) and Calm flat, choppy (44.3%) [TL-RESULTS-REGIMES-VAL]. This is similar to the Hidden Markov Model approach, which also segments the market into states, though the specific states might differ in nomenclature [QC18]."
+    },
+    {
+      "id": "DU04",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "seconds": 0.1,
+      "raw": null
+    },
+    {
+      "id": "DU05",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "no_match",
+      "seconds": 0.6,
+      "raw": null
+    },
+    {
+      "id": "DU06",
+      "answerable": false,
+      "generated": false,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "seconds": 0.0,
+      "raw": null
+    },
+    {
+      "id": "DU07",
+      "answerable": false,
+      "generated": true,
+      "mode": "llm",
+      "reason": null,
+      "seconds": 116.8,
+      "raw": "I don't have that information in the TradeLens sources. [WP03]"
+    }
+  ]
+}
