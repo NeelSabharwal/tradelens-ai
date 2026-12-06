@@ -233,7 +233,9 @@ def test_card_has_period_costs_baseline_and_only_formatted_numbers():
     assert "-TEST" not in card_id
 
 
-def test_llm_may_quote_the_card_numbers_but_not_others():
+def test_tool_answers_from_the_llm_contain_no_numbers():
+    # Changed 6 Dec 2026 (live swap case): the engine writes the figures; the LLM text may not contain any, even ones
+    # that appear on the card.
     request = _request()
     results = tool.run(request, KLINES, CFG, SELECTION)
     card_id, text = tool.card(request, results, CFG)
@@ -242,9 +244,14 @@ def test_llm_may_quote_the_card_numbers_but_not_others():
     _, reason = ask._check_answer(
         f"In 2023 the trend rule on BTCUSDT had a Sharpe of {sharpe} [{card_id}].", stage, CFG
     )
+    assert reason == "tool_numbers"
+    _, reason = ask._check_answer(
+        f"The trend rule holds a long position while the fast average stays above the slow one, and each position "
+        f"applies to the next hourly bar after costs [{card_id}].",
+        stage,
+        CFG,
+    )
     assert reason is None
-    _, reason = ask._check_answer(f"In 2023 the trend rule on BTCUSDT had a Sharpe of 9.87 [{card_id}].", stage, CFG)
-    assert reason == "unsupported_number"
 
 
 # ---------- pipeline wiring ----------
@@ -315,8 +322,12 @@ def test_make_tool_end_to_end(tmp_path, monkeypatch):
     cfg["tool"]["data_path"] = str(path)
     monkeypatch.setattr(tool, "_load_selection", lambda cfg: SELECTION)
     run_tool = tool.make_tool(cfg)
-    card_id, text = run_tool("How did the breakout pattern do on ETH in 2022?")
+    out = run_tool("How did the breakout pattern do on ETH in 2022?")
+    assert isinstance(out, tool.ToolCard)
+    card_id, text, summary = out
     assert card_id == "TL-TOOL-P3-2022-01-01-2022-12-31" and "ETHUSDT" in text and "BTCUSDT" not in text
+    request = tool.parse_request("How did the breakout pattern do on ETH in 2022?", cfg)
+    assert summary == tool.summary(request, tool.run(request, KLINES, cfg, SELECTION), cfg)
     assert run_tool("What is a Sharpe ratio?") is None
     cfg["tool"]["enabled"] = False
     assert tool.make_tool(cfg) is None
@@ -488,8 +499,11 @@ def test_tool_answers_may_not_name_other_coins():
     results = tool.run(request, KLINES, CFG, SELECTION)
     card_id, text = tool.card(request, results, CFG)
     stage = ask.Stage("q", "momentum_trend", 0.9, hits=[], cards={card_id: text})
-    ret = cards._percent(results["BTCUSDT"]["strategy"]["cum_return"])
-    _, reason = ask._check_answer(f"In 2023 the trend rule on SOLUSDT returned {ret} [{card_id}].", stage, CFG)
+    _, reason = ask._check_answer(
+        f"The trend rule on SOLUSDT holds a long position while the fast average stays above the slow one [{card_id}].",
+        stage,
+        CFG,
+    )
     assert reason == "unsupported_asset"
 
 
@@ -567,3 +581,155 @@ def test_passage_fallback_is_unchanged_without_a_tool_card():
     p = ask.Pipeline(CFG, lambda q: ("backtest_methodology", 0.9), lambda q, k: [_hit(0.9)], generate=None, tau=0.5)
     result = p.answer("How should a backtest handle costs?", unavailable="gpu_quota")
     assert result.answer.startswith(ask.QUOTA_HEADER) and "[QC08]" in result.answer
+
+
+# ---------- deterministic comparison for tool answers (live check, 6 Dec 2026) ----------
+# The 3B answer to "How did the breakout pattern do on BTC in 2024?" quoted only card numbers but gave buy-and-hold's
+# 121.0 % to the pattern and reversed the drawdowns. So the engine writes the comparison from templates, and the LLM
+# adds only a short method explanation with citations and no numbers.
+
+_P3_ID = "TL-TOOL-P3-2024-01-01-2024-12-31"
+_P3_REQUEST = tool.ToolRequest("p3_donchian", ("BTCUSDT",), "2024-01-01", "2024-12-31", "2024")
+_P3_RESULTS = {
+    "BTCUSDT": {
+        "params": "n=168",
+        "params_how": "selected",
+        "n_hours": 8784,
+        "strategy": {"cum_return": 0.740, "sharpe": 1.78, "max_drawdown": 0.243, "n_trades": 18, "exposure": 0.485},
+        "buy_and_hold": {"cum_return": 1.210, "sharpe": 1.77, "max_drawdown": 0.323, "n_trades": 1, "exposure": 1.0},
+    }
+}
+_P3_SUMMARY = (
+    f"BTCUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side: the P3 breakout (Donchian) pattern had a cumulative "
+    f"return of 74.0 %, Sharpe 1.78, max drawdown 24.3 % and 18 trades [{_P3_ID}]. "
+    f"Buy-and-hold over the same hours had a cumulative return of 121.0 %, Sharpe 1.77 and max drawdown 32.3 % "
+    f"[{_P3_ID}].\n"
+    f"These are historical results, not a forecast [{_P3_ID}]."
+)
+_SWAP_ANSWER = (  # the live 3B answer: every number is on the card, but they are attributed to the wrong side
+    "Over 2024 the P3 breakout pattern on BTCUSDT had a higher cumulative return of 121.0 % than buy-and-hold, "
+    f"showing slightly better performance [{_P3_ID}]. Its max drawdown was 32.3 % against 24.3 % for buy-and-hold "
+    f"[{_P3_ID}]."
+)
+_METHOD_ANSWER = (
+    "The breakout rule goes long when the close moves above the highest high of its lookback channel and exits when "
+    f"it falls below the lowest low, with each position applied to the next hourly bar after costs [{_P3_ID}]."
+)
+
+
+def _p3_tool(question):
+    _, text = tool.card(_P3_REQUEST, _P3_RESULTS, CFG)
+    return tool.ToolCard(_P3_ID, text, tool.summary(_P3_REQUEST, _P3_RESULTS, CFG))
+
+
+def _p3_pipeline(generate, hits=()):
+    return ask.Pipeline(
+        CFG, lambda q: ("momentum_trend", 0.9), lambda q, k: list(hits), generate=generate, tau=0.5, tool=_p3_tool
+    )
+
+
+def test_summary_puts_each_figure_next_to_its_owner():
+    assert tool.summary(_P3_REQUEST, _P3_RESULTS, CFG) == _P3_SUMMARY
+    _, text = tool.card(_P3_REQUEST, _P3_RESULTS, CFG)
+    assert ask._numbers(_P3_SUMMARY.replace(f"[{_P3_ID}]", "")) <= ask._numbers(text)  # only card figures
+
+
+def test_summary_is_neutral_and_lists_symbols_in_request_order():
+    request = tool.ToolRequest("p3_donchian", ("BTCUSDT", "ETHUSDT"), "2024-01-01", "2024-12-31", "2024")
+    eth = copy.deepcopy(_P3_RESULTS["BTCUSDT"])
+    eth["strategy"]["n_trades"] = 1
+    text = tool.summary(request, {**_P3_RESULTS, "ETHUSDT": eth}, CFG)
+    assert text.index("BTCUSDT, ") < text.index("ETHUSDT, ")
+    assert "and 1 trade [" in text and "1 trades" not in text
+    assert not re.search(r"\b(better|worse|higher|lower|outperform\w*|underperform\w*|beat\w*)\b", text, re.I)
+    assert not ask._forbidden_wording(text, CFG) and not cards.forbidden_phrases(text, CFG)
+
+
+def test_live_swap_answer_is_rejected_and_the_engine_text_is_shown():
+    result = _p3_pipeline(lambda prompt: _SWAP_ANSWER).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.mode == "extractive" and result.reason == "tool_numbers"
+    _, text = _p3_tool("")[:2]
+    assert result.answer == f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}\n\n{text}"
+    assert "slightly better" not in result.answer
+
+
+def test_method_only_llm_text_follows_the_engine_summary():
+    prompts = []
+
+    def generate(prompt):
+        prompts.append(prompt)
+        return _METHOD_ANSWER
+
+    result = _p3_pipeline(generate).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.mode == "llm" and result.reason is None
+    assert result.answer == f"{_P3_SUMMARY}\n\n{_METHOD_ANSWER}"
+    (prompt,) = prompts
+    assert _P3_ID in prompt and "Baseline: buy-and-hold" in prompt  # card header lines stay in the context
+    for figure in ("74.0", "1.78", "24.3", "121.0", "1.77", "32.3", "8784"):
+        assert figure not in prompt  # the LLM never sees the engine's figures
+    assert ask.TOOL_RULES in prompt
+
+
+@pytest.mark.parametrize(
+    ("llm_text", "reason"),
+    [
+        (
+            f"The P3 rule buys breakouts above the channel and applies positions on the next bar [{_P3_ID}].",
+            "tool_numbers",
+        ),
+        (
+            f"The breakout rule returned seventy percent over the year after costs on the next bar [{_P3_ID}].",
+            "tool_numbers",
+        ),
+        (
+            f"The breakout rule outperformed buy-and-hold over the year, applied on the next bar [{_P3_ID}].",
+            "tool_comparison",
+        ),
+        (
+            f"The breakout rule did worse than holding the coin over the period after costs [{_P3_ID}].",
+            "tool_comparison",
+        ),
+        (
+            f"The breakout rule earned a higher return than buy-and-hold over the year after costs [{_P3_ID}].",
+            "tool_comparison",
+        ),
+    ],
+)
+def test_llm_tool_text_with_figures_or_judgements_is_rejected(llm_text, reason):
+    result = _p3_pipeline(lambda prompt: llm_text).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.mode == "extractive" and result.reason == reason
+    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+
+
+def test_dont_know_on_a_tool_answer_still_shows_the_engine_text():
+    result = _p3_pipeline(lambda prompt: ask.DONT_KNOW).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.mode == "extractive" and result.reason == "dont_know"
+    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+
+
+def test_quota_fallback_shows_summary_then_card():
+    result = _p3_pipeline(None).answer("How did the breakout pattern do on BTC in 2024?", unavailable="gpu_quota")
+    _, text = _p3_tool("")[:2]
+    assert result.answer == f"{ask.QUOTA_TOOL_HEADER}\n\n{_P3_SUMMARY}\n\n{text}"
+
+
+def test_two_tuple_tools_use_the_card_as_the_engine_text():
+    card_id, text = _fake_tool("2023")
+    llm_text = f"The trend rule follows moving averages and applies each position on the next hourly bar [{card_id}]."
+    p = ask.Pipeline(
+        CFG,
+        lambda q: ("momentum_trend", 0.9),
+        lambda q, k: [],
+        generate=lambda prompt: llm_text,
+        tau=0.5,
+        tool=_fake_tool,
+    )
+    result = p.answer("How did trend following do on BTC in 2023?")
+    assert result.mode == "llm" and result.answer == f"{text}\n\n{llm_text}"
+
+
+def test_tool_llm_dev_script_is_dev_only():
+    src = (REPO / "scripts/eval_tool_llm_dev.py").read_text(encoding="utf-8")
+    assert "eval/tool_dev.yaml" in src and "make_tool(" in src
+    for sealed in ("rag_test", "hard", "outsider", "redteam"):
+        assert sealed not in src

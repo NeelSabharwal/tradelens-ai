@@ -633,3 +633,9 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Decision:** when a backtest-tool card is attached and the answer is extractive (GPU quota, CPU fallback, generation failure or a failed answer check), the answer is a short header plus the engine's TL-TOOL card verbatim. No retrieved passages and no LLM.
 - **Reason:** in the live check after #40, the quota/CPU fallback put unrelated excerpts ahead of the card. The card's numbers come from the deterministic engine, so they need no generation.
 - **Alternatives:** keep passages and move the card first (still noisy); run the LLM on CPU (too slow on CPU Basic).
+
+## 2026-12-06 — Tool answers: the engine writes the figures, the LLM explains the method
+- **Decision:** for tool-routed questions, the comparison sentences are templated from the engine result (pattern return, Sharpe, max drawdown and trades, then buy-and-hold, neutral wording). The LLM sees only the card's header lines plus retrieved passages and writes at most 3 sentences on the method. Any digit, %, "percent" or better/worse wording in its text rejects it (`tool_numbers`, `tool_comparison`), and the answer falls back to the summary plus the card.
+- **Reason:** in the live check after #41, the 3B answer quoted only card numbers but attributed buy-and-hold's 121.0 % to the pattern and reversed the drawdowns. The verbatim-number check cannot catch mis-attribution, and the project rule is that the LLM never computes or arranges numbers.
+- **Alternatives:** an attribution checker that parses LLM sentences (fragile); dropping the LLM for tool answers (loses the explanation); relying on the 7B alone (still unverifiable).
+- **Tests changed (standing approval 6 Dec):** `test_llm_may_quote_the_card_numbers_but_not_others` → `test_tool_answers_from_the_llm_contain_no_numbers`. The other-coin test no longer uses a number. The `make_tool` end-to-end test expects a 3-field `ToolCard`.
