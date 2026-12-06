@@ -1,164 +1,164 @@
 {
-  "answerable_kept": 17,
-  "balanced_accuracy": 0.8759398496240601,
+  "answerable_kept": 19,
+  "balanced_accuracy": 0.9285714285714286,
   "candidates": [
     {
       "answerable_kept": 19,
       "balanced_accuracy": 0.5714285714285714,
-      "tau": 0.3577287644147873,
+      "tau": -3.8056178092956543,
       "unanswerable_refused": 1
     },
     {
       "answerable_kept": 19,
       "balanced_accuracy": 0.6428571428571428,
-      "tau": 0.3904768079519272,
+      "tau": -2.7265485525131226,
       "unanswerable_refused": 2
     },
     {
       "answerable_kept": 19,
       "balanced_accuracy": 0.7142857142857143,
-      "tau": 0.417332261800766,
+      "tau": -1.3783731162548065,
       "unanswerable_refused": 3
     },
     {
-      "answerable_kept": 18,
-      "balanced_accuracy": 0.68796992481203,
-      "tau": 0.4626779109239578,
-      "unanswerable_refused": 3
-    },
-    {
-      "answerable_kept": 18,
-      "balanced_accuracy": 0.7593984962406015,
-      "tau": 0.4901963472366333,
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.7857142857142857,
+      "tau": -0.2245626002550125,
       "unanswerable_refused": 4
     },
     {
-      "answerable_kept": 17,
-      "balanced_accuracy": 0.7330827067669172,
-      "tau": 0.4964272975921631,
-      "unanswerable_refused": 4
-    },
-    {
-      "answerable_kept": 17,
-      "balanced_accuracy": 0.8045112781954887,
-      "tau": 0.504938542842865,
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.8571428571428572,
+      "tau": 0.7776492387056351,
       "unanswerable_refused": 5
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.9285714285714286,
+      "tau": 1.1499733328819275,
+      "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 18,
+      "balanced_accuracy": 0.9022556390977443,
+      "tau": 1.828092336654663,
+      "unanswerable_refused": 6
     },
     {
       "answerable_kept": 17,
       "balanced_accuracy": 0.8759398496240601,
-      "tau": 0.5224995613098145,
+      "tau": 2.5946648120880127,
       "unanswerable_refused": 6
     },
     {
       "answerable_kept": 16,
       "balanced_accuracy": 0.849624060150376,
-      "tau": 0.5373728573322296,
+      "tau": 2.831742763519287,
       "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 16,
+      "balanced_accuracy": 0.9210526315789473,
+      "tau": 3.0626364946365356,
+      "unanswerable_refused": 7
     },
     {
       "answerable_kept": 15,
-      "balanced_accuracy": 0.8233082706766917,
-      "tau": 0.5567604899406433,
-      "unanswerable_refused": 6
-    },
-    {
-      "answerable_kept": 14,
-      "balanced_accuracy": 0.7969924812030075,
-      "tau": 0.5751476883888245,
-      "unanswerable_refused": 6
+      "balanced_accuracy": 0.8947368421052632,
+      "tau": 3.325176954269409,
+      "unanswerable_refused": 7
     },
     {
       "answerable_kept": 14,
       "balanced_accuracy": 0.868421052631579,
-      "tau": 0.5830475389957428,
+      "tau": 3.6136375665664673,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 13,
       "balanced_accuracy": 0.8421052631578947,
-      "tau": 0.5934315919876099,
+      "tau": 4.08341121673584,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 12,
       "balanced_accuracy": 0.8157894736842105,
-      "tau": 0.6216437816619873,
+      "tau": 4.690732955932617,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 11,
       "balanced_accuracy": 0.7894736842105263,
-      "tau": 0.6451013386249542,
+      "tau": 5.039845943450928,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 10,
       "balanced_accuracy": 0.763157894736842,
-      "tau": 0.6495568454265594,
+      "tau": 5.191653251647949,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 9,
       "balanced_accuracy": 0.7368421052631579,
-      "tau": 0.6576413512229919,
+      "tau": 5.3932294845581055,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 8,
       "balanced_accuracy": 0.7105263157894737,
-      "tau": 0.6655535101890564,
+      "tau": 5.685323476791382,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 7,
       "balanced_accuracy": 0.6842105263157895,
-      "tau": 0.6730583310127258,
+      "tau": 5.955350399017334,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 6,
       "balanced_accuracy": 0.6578947368421053,
-      "tau": 0.6799995303153992,
+      "tau": 6.065330982208252,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 5,
       "balanced_accuracy": 0.631578947368421,
-      "tau": 0.6885923743247986,
+      "tau": 6.928773880004883,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 4,
       "balanced_accuracy": 0.6052631578947368,
-      "tau": 0.7113836407661438,
+      "tau": 7.859147071838379,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 3,
       "balanced_accuracy": 0.5789473684210527,
-      "tau": 0.7276432514190674,
+      "tau": 8.198016166687012,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 2,
       "balanced_accuracy": 0.5526315789473684,
-      "tau": 0.7744635343551636,
+      "tau": 8.548422813415527,
       "unanswerable_refused": 7
     },
     {
       "answerable_kept": 1,
       "balanced_accuracy": 0.5263157894736842,
-      "tau": 0.8579448461532593,
+      "tau": 8.712674617767334,
       "unanswerable_refused": 7
     }
   ],
   "dev_sha256": "49a68049d58455d2de16752026da2e8f7997fe2e49ac9ddd58595e16edf14752",
   "provenance": {
-    "config_hash": "449c04eb4a05607b78acdbda838cc9081b844a194964a7de429d38180dae26ea",
-    "git_commit": "26f0dba437d5462dc94b6bcbb5debbae283467a0"
+    "config_hash": "44699a7c0371d6f5c285ff3ad34068de232b548aac682b0d534f81bd02e92dde",
+    "git_commit": "c63722d230dd5afc10954f7bd9d40ab6ae5be236"
   },
   "source": "eval/rag_dev.yaml",
-  "tau": 0.5224995613098145,
+  "tau": 1.1499733328819275,
   "unanswerable_refused": 6
 }

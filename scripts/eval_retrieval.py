@@ -1,14 +1,11 @@
-"""Evaluate dense retrieval on the development questions."""
+"""Evaluate the configured retriever (`retrieval.mode`) on the development questions."""
 
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import pandas as pd
-from sentence_transformers import SentenceTransformer
-
+from tradelens import llm
 from tradelens.config import config_hash, git_commit, load_config
-from tradelens.index import Retriever, chunks_digest, load
 from tradelens.rag_eval import evaluate_retrieval, load_dev_questions
 
 
@@ -17,12 +14,13 @@ def main() -> int:
     questions, source = load_dev_questions(cfg)
     retrieval = cfg["retrieval"]
     model = cfg["models"]["embedding"]
-    chunks = pd.read_parquet(retrieval["chunks_path"])
-    index = load(retrieval["index_path"], chunks_digest(chunks))
-    retriever = Retriever(chunks, index, SentenceTransformer(model))
+    retrieve = llm.make_retriever(cfg)  # the app's retriever, so dev τ matches the deployed mode
+
+    def search(question, k):
+        return [(hit["chunk_id"], hit["doc_id"], hit["score"]) for hit in retrieve(question, k)]
 
     k = retrieval["k"]
-    report = evaluate_retrieval(questions, retriever.search, k)
+    report = evaluate_retrieval(questions, search, k)
     report["k"] = k
     report["hit_target"] = retrieval["hit_target"]
     report["provenance"] = {
@@ -30,6 +28,7 @@ def main() -> int:
         "git_commit": git_commit(),
         "questions_path": source,
         "embedding_model": model,
+        "mode": retrieval["mode"],
         "chunks_path": retrieval["chunks_path"],
         "index_path": retrieval["index_path"],
     }
