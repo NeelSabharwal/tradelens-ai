@@ -1,22 +1,23 @@
 {
   "class_counts": {
-    "backtest_methodology": 116,
-    "mean_reversion": 119,
-    "momentum_trend": 118,
-    "out_of_scope": 113,
-    "volatility_regime": 116,
-    "volume_orderflow": 119
+    "backtest_methodology": 234,
+    "mean_reversion": 258,
+    "momentum_trend": 248,
+    "out_of_scope": 212,
+    "volatility_regime": 236,
+    "volume_orderflow": 230
   },
-  "config_hash": "9d9db1e4474aec9d2a3d0d201ae3bd919ec406d7d0330be224e819dacbe912eb",
+  "config_hash": "c8b781b15aab83aa8e2a17d33153db18317f4b38d226302c5331247f0c3266e5",
   "dedup_cosine": 0.95,
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-  "git_commit": "1dbb58a3bfa1f178dd3811ed892da273cd1914b9",
-  "n_rows": 701,
-  "paraphraser": "rule-based templates + noise (no LLM)",
+  "git_commit": "9a2382ab22c20110028966178c9f310b7602367d",
+  "n_llm_rows": 717,
+  "n_rows": 1418,
+  "paraphraser": "rule-based templates + noise, plus local Qwen2.5-7B-Instruct paraphrases and hard negatives (Ollama qwen2.5:7b-instruct, EXT-F1)",
   "seed": 42,
   "split_counts": {
-    "test": 110,
-    "train": 481,
-    "val": 110
+    "test": 221,
+    "train": 976,
+    "val": 221
   }
 }
