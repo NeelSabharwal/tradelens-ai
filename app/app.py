@@ -7,21 +7,20 @@ import time
 import traceback
 from functools import cache
 from pathlib import Path
-from threading import Lock
 
 app_dir = Path(__file__).resolve().parent
 src = app_dir.parent / "src"
 if not (app_dir / "tradelens").is_dir() and src.is_dir():  # repo layout; the staged Space vendors tradelens/
     sys.path.insert(0, str(src))
 
-from tradelens import ask, llm, tool  # noqa: E402
+from tradelens import ask, cpu_worker, llm, tool  # noqa: E402
 from tradelens.config import _REPO_ROOT, load_config  # noqa: E402
 
 CFG = load_config()
 BACKEND = llm.configured_backend(CFG, os.environ)
 PIPELINE = None
 CLASSIFIER_NAME = None
-_cpu_pipeline_lock = Lock()
+CPU_FALLBACK = cpu_worker.CpuFallback()
 
 
 @cache
@@ -40,34 +39,11 @@ def _fallback_pipeline():
     )
 
 
-@cache
-def _cpu_pipeline() -> ask.Pipeline | None:
-    try:
-        return ask.Pipeline(
-            CFG,
-            llm.make_classifier(CFG, device="cpu")[0],
-            llm.make_retriever(CFG, device="cpu"),
-            generate=None,
-            tool=tool.make_tool(CFG),
-        )
-    except Exception as exc:
-        ask.log_exception("cpu_fallback", exc)
-        return None
-
-
 def _fallback_answer(question: str, unavailable: str) -> ask.AskResult:
-    # Serialize the first cache lookup so concurrent requests share one build attempt.
-    with _cpu_pipeline_lock:
-        pipeline = _cpu_pipeline()
-    if pipeline is not None:
-        try:
-            result = pipeline.answer(question, unavailable=unavailable)
-        except Exception as exc:
-            ask.log_exception("cpu_fallback", exc)
-        else:
-            if result.reason != "retrieval_unavailable":
-                return result
-    return _fallback_pipeline().answer(question, unavailable=unavailable)
+    result = CPU_FALLBACK.answer(question, unavailable)
+    if result is None or result.reason == "retrieval_unavailable":
+        return _fallback_pipeline().answer(question, unavailable=unavailable)
+    return result
 
 
 if BACKEND == "gpu":
