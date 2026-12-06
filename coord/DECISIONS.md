@@ -663,3 +663,10 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - whether 15 s is enough per call.
   The coordinator measures these on deploy.
 - **Alternatives:** keep the 3B (more rejections on dev); 7B with a longer GPU slot (uses more of each visitor's quota).
+
+## 2026-12-06 — The CPU fallback runs in a separate child process (live ZeroGPU fix)
+- **Cause (Space logs, 22:02 UTC):** after a visitor's `ZeroGPUQuotaExceeded`, the Q9 A fallback built and ran SetFit, MiniLM and the cross-encoder on CPU in the Space's main process. From then on, every `@spaces.GPU` call failed in ZeroGPU's `worker_init` ("No CUDA GPUs are available"), until a restart. This is the same failure as the 4 Dec smoke app: the main process must not run torch on ZeroGPU. The bug was latent since 5 Dec; it showed once the GPU path was tested after a quota fallback.
+- **Decision:** `tradelens.cpu_worker.CpuFallback` starts a fresh interpreter (`python -m tradelens.cpu_worker`) lazily, at the first fallback. The real CPU pipeline (classifier, dense_rerank retrieval, τ, tool) lives there, and the two sides exchange length-prefixed pickles over pipes. A timeout, crash or error returns None, and the pure-Python keyword pipeline answers (Q5). Q9 A is kept: the fallback still uses the real models, so refusals match the GPU path.
+- **Review, fix round 1:** the first version used `multiprocessing` spawn, which re-executes the launching script (`app.py` or Gradio's runner) in the worker. A test now launches a script and checks it ran once.
+- **Also:** the slow real-model fallback test built its comparison pipeline without the tool (added in #40), so DU07 (2019, refused by the tool) differed. Its main pipeline now carries the tool too.
+- **Alternatives:** keyword-only fallback on ZeroGPU (reverses Q9 A, which is the owner's); `multiprocessing` spawn (re-runs the launcher); forkserver (preloads `__main__` by default).
