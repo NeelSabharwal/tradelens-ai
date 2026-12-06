@@ -639,3 +639,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Reason:** in the live check after #41, the 3B answer quoted only card numbers but attributed buy-and-hold's 121.0 % to the pattern and reversed the drawdowns. The verbatim-number check cannot catch mis-attribution, and the project rule is that the LLM never computes or arranges numbers.
 - **Alternatives:** an attribution checker that parses LLM sentences (fragile); dropping the LLM for tool answers (loses the explanation); relying on the 7B alone (still unverifiable).
 - **Tests changed (standing approval 6 Dec):** `test_llm_may_quote_the_card_numbers_but_not_others` → `test_tool_answers_from_the_llm_contain_no_numbers`. The other-coin test no longer uses a number. The `make_tool` end-to-end test expects a 3-field `ToolCard`.
+
+## 2026-12-06 — Tool answers: a method-only prompt, and a not-found sentence counts as "don't know"
+- **Decision:** the tool route uses its own system prompt (`_TOOL_SYSTEM`). It says the engine has already answered the question, keeps `TOOL_RULES`, and no longer offers the "I don't have that information" reply. If a tool answer contains the don't-know or not-found sentence anyway, it is rejected (`dont_know`), and the reader sees the engine summary plus the card.
+- **Reason:** in the live check of #42, the LLM saw the question but no figures. It replied with the don't-know sentence plus a citation, which slipped past the exact-match check and was appended after the engine sentences.
+- **Alternatives:** a fixed engine-written method line per pattern. Deferred: it needs exact per-pattern wording that matches `patterns.py`. It can be added later if the 3B/7B dev runs still reject often.
