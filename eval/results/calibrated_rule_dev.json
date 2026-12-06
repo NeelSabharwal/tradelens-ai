@@ -2,7 +2,7 @@
   "provenance": {
     "config_hash": "4c0b0fa4a6e3a7b473c63b81f295693b74dac106f79ff66cd933e2388eb5cf21",
     "dev_source": "eval/rag_dev.yaml",
-    "git_commit": "bb487e39a7915d156a4464395440417af344468d"
+    "git_commit": "ec65478132dee2ac24786efa0542cc7da6bcbdcf"
   },
   "rows": [
     {

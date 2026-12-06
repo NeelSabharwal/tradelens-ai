@@ -548,3 +548,18 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Latency:** median 5.5 ms, p95 8.1 ms on CPU (DistilBERT: about 11 ms).
 - **Model card:** `docs/model_card_intent_setfit.md` replaces SetFit's auto-generated README in the upload, because the auto README lists training questions as label examples.
 - **Pin PR:** `intent_model.family` is committed as distilbert so CI stays green while `hub_revision` is null. The owner uploads the checkpoint, then one commit sets `family: setfit` and the revision.
+
+## 2026-12-06 — Calibrated refusal rule on in the app and the frozen run (owner)
+- **Owner, direct message, 6 Dec 2026 15:27 UTC:** "turn the calibrated refusal rule on".
+- **Change:**
+  - `classifier.calibration.apply: true`.
+  - `llm.make_classifier` loads the rule saved with the checkpoint (`tradelens_calibration.json`), so the app and the frozen RAG run (which uses `make_classifier`) score the same classifier. The frozen classifier run already applies it per seed when `apply` is true.
+  - If the rule is enabled but missing or invalid, the app falls back to keyword rules, the same as a failed provenance check. It never silently serves an uncalibrated model.
+- **Layer 1:**
+  - The app hands `predict` to the pipeline, so layer 1 still refuses `out_of_scope` at p ≥ 0.6 (AC6.1), on the scaled probabilities.
+  - SetFit's val threshold (0.654) is ≥ 0.6, so every rule refusal is also a layer-1 refusal. A test pins threshold ≥ `ask.refuse_p`.
+  - The dev check now builds its pipeline exactly like the app (`classifier.predict`). The rerun is unchanged: rule on gives 2/19 false refusals and 5/7 correct refusals; rule off gives 2/19 and 3/7.
+- **Tests changed with the owner's approval:**
+  - `test_app_does_not_load_the_rule_yet` is replaced by tests that the app loads the rule only when enabled and falls back when it is missing.
+  - `test_calibration_is_analysis_only` no longer covers `llm.py`. `app.py` and `ask.py` stay calibration-free.
+- **Ordering:** DistilBERT's saved threshold (0.072) is below 0.6, and its rule failed the dev limit. This PR therefore must merge only with the SetFit pin (family `setfit`), never while the app still selects DistilBERT.
