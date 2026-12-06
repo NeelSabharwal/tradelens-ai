@@ -473,3 +473,24 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - The OOS threshold chosen on val for recall ≥ 0.90 is 0.072 on the OOS probability: recall 0.90, precision 1.00 (n_oos = 40), also in-sample.
 - **Not deployed:** the app still uses argmax plus the existing fallback and refusal thresholds. The temperature and the OOS threshold are reported only. Using them in the app would change refusal behaviour, so the owner decides after the freeze.
 - **Files:** `artifacts/intents/calibration.json` (with config hash, git commit and dataset SHA-256) and `reliability_val.png`.
+
+## 2026-12-06 — EXT-F3b: calibrated decision rule built, off by default (dev check failed the false-refusal limit)
+- **Request:** the coordinator asked for the val-fitted temperature and OOS threshold to be wired into the classifier, for both the frozen run and the app's refusal. It was not to be used if dev false refusals went above the target-1 limit (≤ 2/19). The coordinator's "the plan says the val threshold replaces the fixed one" is not in the repo (SPEC E2 and TASKS EXT-F3 only report it), so the owner decides on turning it on.
+- **Built:**
+  - `calibrate_classifier.py` writes `tradelens_calibration.json` (T, OOS threshold, seed, dataset SHA-256) into each calibrated checkpoint dir, so the rule travels with the checkpoint.
+  - The rule: `softmax(logits / T)`; `out_of_scope` when its probability ≥ the threshold, otherwise argmax with the usual 0.5 fallback (`intent_models.apply_calibrated_rule`).
+  - `IntentClassifier.set_rule`.
+  - `ask.Pipeline`'s layer 1 uses a classifier's own `refuse_p` if it has one.
+  - The frozen classifier run applies the saved rule per seed when `classifier.calibration.apply` is true, and records `summary["calibration_rule"]`.
+  - `scripts/check_calibrated_rule.py` compares rule on and off (dev and val only) → `eval/results/calibrated_rule_dev.json`.
+- **Dev check (seed-42 F1 checkpoint, dense retrieval, τ 0.5225):**
+
+  | Rule | False refusals | Correct refusals | Val macro-F1 | Val OOS recall |
+  |---|---|---|---|---|
+  | Off | 2/19 | 5/7 | 0.792 | 0.75 |
+  | On | 3/19 | 5/7 | 0.816 | 0.90 |
+
+  - The val gains are in-sample: T and the threshold were fitted on the same rows.
+  - With the rule on, D09 (answerable) becomes an OOS refusal (p_oos 0.14 ≥ 0.072) and DU04 (unanswerable) becomes an OOS refusal instead of a τ refusal. So the count of correct refusals doesn't change, while false refusals go up.
+- **Decision:** `classifier.calibration.apply: false`. Nothing changes in the app or the frozen run. The app wiring in `llm.make_classifier` is left out, and `test_calibration_is_analysis_only` is unchanged. Turning the rule on, in the app or in the frozen run, needs the owner.
+- **Flag (dev, rule off):** the F1 checkpoint gives 5/7 correct dev refusals, below the target-1 bar of 6/7. DU03 and DU07 are classified in-scope with p ≈ 0.98 and pass τ. Earlier dev figures (6/7) were probably measured with the keyword-rules classifier, because of the checkpoint-hash bug fixed in #33. Target 1 is scored on the held-out questions at the freeze. No τ change was made.

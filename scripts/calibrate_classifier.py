@@ -1,4 +1,4 @@
-"""Fit the seed-42 checkpoint's temperature on validation rows and report reliability."""
+"""Fit a rule for each available checkpoint on validation rows and report seed-42 reliability."""
 
 import json
 
@@ -13,38 +13,57 @@ def main() -> int:
     settings = cfg["classifier"]
     options = settings["calibration"]
     provenance = im.results_provenance(cfg)
-    checkpoint = _REPO_ROOT / settings["model_dir"]
-    im.check_checkpoint_meta(checkpoint, cfg, provenance["dataset_sha256"])
-    classifier = im.IntentClassifier.load(checkpoint)
-    logits = classifier.logits_batch(val["text"])
-    labels = [classifier.classes.index(label) for label in val["label"]]
-
-    temperature = calibration.fit_temperature(logits, labels, options["temperature_bounds"])
-    raw = calibration.softmax(logits, 1.0)
-    scaled = calibration.softmax(logits, temperature)
-    n_bins = options["n_bins"]
-    threshold = calibration.choose_oos_threshold(scaled, labels, classifier.classes, options["oos_target_recall"])
-    payload = {
-        "temperature": temperature,
-        "ece_raw": calibration.ece(raw, labels, n_bins),
-        "ece_temperature": calibration.ece(scaled, labels, n_bins),
-        **threshold,
-        "checkpoint": settings["model_dir"],
-        "dataset_sha256": provenance["dataset_sha256"],
-        "config_hash": provenance["config_hash"],
-        "git_commit": provenance["git_commit"],
-    }
-
+    metadata = {key: provenance[key] for key in ("dataset_sha256", "config_hash", "git_commit")}
+    base = _REPO_ROOT / settings["model_dir"]
     out_dir = _REPO_ROOT / settings["out_dir"]
-    out_dir.mkdir(parents=True, exist_ok=True)
-    calibration.reliability_plot(
-        out_dir / "reliability_val.png",
-        calibration.reliability_table(raw, labels, n_bins),
-        calibration.reliability_table(scaled, labels, n_bins),
-    )
-    report = json.dumps(payload, indent=2, sort_keys=True)
-    (out_dir / "calibration.json").write_text(report + "\n", encoding="utf-8")
-    print(report)
+    n_bins = options["n_bins"]
+    per_seed = []
+    payload = None
+    for seed in settings["seeds"]:
+        checkpoint = im.checkpoint_path(base, seed)
+        if not (checkpoint / "config.json").is_file():
+            continue
+        im.check_checkpoint_meta(checkpoint, cfg, metadata["dataset_sha256"], seed=seed)
+        classifier = im.IntentClassifier.load(checkpoint)
+        logits = classifier.logits_batch(val["text"])
+        labels = [classifier.classes.index(label) for label in val["label"]]
+
+        temperature = calibration.fit_temperature(logits, labels, options["temperature_bounds"])
+        raw = calibration.softmax(logits, 1.0)
+        scaled = calibration.softmax(logits, temperature)
+        threshold = calibration.choose_oos_threshold(scaled, labels, classifier.classes, options["oos_target_recall"])
+        scores = {
+            "temperature": temperature,
+            "ece_raw": calibration.ece(raw, labels, n_bins),
+            "ece_temperature": calibration.ece(scaled, labels, n_bins),
+        }
+        per_seed.append({"seed": seed, "threshold": threshold["threshold"], **scores})
+        im.write_calibration(
+            checkpoint,
+            {
+                **metadata,
+                **scores,
+                "seed": seed,
+                "oos_threshold": threshold["threshold"],
+                "recall": threshold["recall"],
+                "precision": threshold["precision"],
+                "n_oos": threshold["n_oos"],
+            },
+        )
+        if seed == im.CHECKPOINT_SEED:
+            payload = {**scores, **threshold, **metadata, "checkpoint": settings["model_dir"]}
+            out_dir.mkdir(parents=True, exist_ok=True)
+            calibration.reliability_plot(
+                out_dir / "reliability_val.png",
+                calibration.reliability_table(raw, labels, n_bins),
+                calibration.reliability_table(scaled, labels, n_bins),
+            )
+
+    if payload is not None:
+        payload["per_seed"] = per_seed
+        report = json.dumps(payload, indent=2, sort_keys=True)
+        (out_dir / "calibration.json").write_text(report + "\n", encoding="utf-8")
+        print(report)
     return 0
 
 

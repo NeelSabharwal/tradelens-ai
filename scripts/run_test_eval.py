@@ -171,6 +171,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         if fitted.get("dataset_sha256") == dataset_sha256:
             temperature = fitted["temperature"]
     calibration_summary = None
+    calibration_rule = {} if settings["calibration"].get("apply") else None
 
     def score_calibration(classifier, temperature):
         logits = classifier.logits_batch(hard["text"].tolist())
@@ -183,20 +184,27 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             "n": len(hard),
         }
 
-    def predict_checkpoint(path, texts):
+    def predict_checkpoint(path, rule, texts):
         nonlocal calibration_summary
         classifier = im.IntentClassifier.load(path)
+        if rule is not None:
+            classifier.set_rule(rule)
         labels, _ = classifier.predict_batch(texts)
         if path == base and temperature is not None:
             calibration_summary = score_calibration(classifier, temperature)
         return labels
 
     for seed in settings["seeds"]:
-        path = base if seed == im.CHECKPOINT_SEED else base.with_name(f"{base.name}-seed-{seed}")
+        path = im.checkpoint_path(base, seed)
         if (path / "config.json").is_file():
             im.check_checkpoint_meta(path, cfg, dataset_sha256, seed=seed)
             name = f"FT {seed}"
-            models[name] = partial(predict_checkpoint, path)
+            rule = None
+            if calibration_rule is not None:
+                fitted = im.read_calibration(path, dataset_sha256)
+                rule = {key: fitted[key] for key in ("temperature", "oos_threshold")}
+                calibration_rule[seed] = rule
+            models[name] = partial(predict_checkpoint, path, rule)
             checkpoints[name] = _relative(path)
 
     predictions = {}
@@ -250,6 +258,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             "n_outsider_either": len(outsider_either),
             "ft_seed_mean_sd": seed_stats,
             "calibration": calibration_summary,
+            "calibration_rule": calibration_rule,
         },
         "t2_note": "The owner's question set is empty." if hard.empty else None,
         "checkpoints": checkpoints,

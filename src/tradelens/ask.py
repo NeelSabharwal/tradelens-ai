@@ -234,7 +234,10 @@ class Pipeline:
         intent, prob = self.classify(question)
         confidence = float(prob)
         settings = self.cfg["ask"]
-        if intent == "out_of_scope" and confidence >= settings["refuse_p"]:
+        refuse_p = getattr(self.classify, "refuse_p", None)
+        if refuse_p is None:
+            refuse_p = settings["refuse_p"]
+        if intent == "out_of_scope" and confidence >= refuse_p:
             return Stage(question, intent, confidence, refusal="out_of_scope")
 
         try:
