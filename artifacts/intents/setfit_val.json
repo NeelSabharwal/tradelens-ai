@@ -1,0 +1,316 @@
+{
+  "provenance": {
+    "config_hash": "4c0b0fa4a6e3a7b473c63b81f295693b74dac106f79ff66cd933e2388eb5cf21",
+    "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd",
+    "git_commit": "bb487e39a7915d156a4464395440417af344468d",
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "rows": [
+    {
+      "accuracy": 0.8733031674208145,
+      "confusion": [
+        [
+          47,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          21,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          8,
+          0,
+          26,
+          13,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          0,
+          38
+        ]
+      ],
+      "macro_f1": 0.8766873901518052,
+      "model": "SetFit",
+      "oos_recall": 0.95,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.9841269841269841,
+          "precision": 0.96875,
+          "recall": 1.0,
+          "support": 31
+        },
+        "mean_reversion": {
+          "f1": 0.9130434782608695,
+          "precision": 0.9545454545454546,
+          "recall": 0.875,
+          "support": 24
+        },
+        "momentum_trend": {
+          "f1": 0.8867924528301887,
+          "precision": 0.8103448275862069,
+          "recall": 0.9791666666666666,
+          "support": 48
+        },
+        "out_of_scope": {
+          "f1": 0.9743589743589743,
+          "precision": 1.0,
+          "recall": 0.95,
+          "support": 40
+        },
+        "volatility_regime": {
+          "f1": 0.7123287671232876,
+          "precision": 1.0,
+          "recall": 0.5531914893617021,
+          "support": 47
+        },
+        "volume_orderflow": {
+          "f1": 0.7894736842105263,
+          "precision": 0.6666666666666666,
+          "recall": 0.967741935483871,
+          "support": 31
+        }
+      },
+      "seed": 42,
+      "split": "val",
+      "train_s": 3282.697647485009
+    },
+    {
+      "accuracy": 0.8823529411764706,
+      "confusion": [
+        [
+          47,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          21,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          8,
+          0,
+          27,
+          12,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          39
+        ]
+      ],
+      "macro_f1": 0.8849133432512629,
+      "model": "SetFit",
+      "oos_recall": 0.975,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.9841269841269841,
+          "precision": 0.96875,
+          "recall": 1.0,
+          "support": 31
+        },
+        "mean_reversion": {
+          "f1": 0.9130434782608695,
+          "precision": 0.9545454545454546,
+          "recall": 0.875,
+          "support": 24
+        },
+        "momentum_trend": {
+          "f1": 0.8952380952380953,
+          "precision": 0.8245614035087719,
+          "recall": 0.9791666666666666,
+          "support": 48
+        },
+        "out_of_scope": {
+          "f1": 0.9873417721518988,
+          "precision": 1.0,
+          "recall": 0.975,
+          "support": 40
+        },
+        "volatility_regime": {
+          "f1": 0.7297297297297297,
+          "precision": 1.0,
+          "recall": 0.574468085106383,
+          "support": 47
+        },
+        "volume_orderflow": {
+          "f1": 0.8,
+          "precision": 0.6818181818181818,
+          "recall": 0.967741935483871,
+          "support": 31
+        }
+      },
+      "seed": 43,
+      "split": "val",
+      "train_s": 3040.2353126329836
+    },
+    {
+      "accuracy": 0.8778280542986425,
+      "confusion": [
+        [
+          47,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          21,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          8,
+          0,
+          26,
+          13,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          39
+        ]
+      ],
+      "macro_f1": 0.8802587968519436,
+      "model": "SetFit",
+      "oos_recall": 0.975,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.9841269841269841,
+          "precision": 0.96875,
+          "recall": 1.0,
+          "support": 31
+        },
+        "mean_reversion": {
+          "f1": 0.9130434782608695,
+          "precision": 0.9545454545454546,
+          "recall": 0.875,
+          "support": 24
+        },
+        "momentum_trend": {
+          "f1": 0.8952380952380953,
+          "precision": 0.8245614035087719,
+          "recall": 0.9791666666666666,
+          "support": 48
+        },
+        "out_of_scope": {
+          "f1": 0.9873417721518988,
+          "precision": 1.0,
+          "recall": 0.975,
+          "support": 40
+        },
+        "volatility_regime": {
+          "f1": 0.7123287671232876,
+          "precision": 1.0,
+          "recall": 0.5531914893617021,
+          "support": 47
+        },
+        "volume_orderflow": {
+          "f1": 0.7894736842105263,
+          "precision": 0.6666666666666666,
+          "recall": 0.967741935483871,
+          "support": 31
+        }
+      },
+      "seed": 44,
+      "split": "val",
+      "train_s": 2810.945500580012
+    },
+    {
+      "accuracy_mean": 0.8778280542986425,
+      "accuracy_sd": 0.004524886877828038,
+      "macro_f1_mean": 0.8806198434183372,
+      "macro_f1_sd": 0.0041248444899108635,
+      "model": "SetFit",
+      "oos_recall_mean": 0.9666666666666667,
+      "oos_recall_sd": 0.014433756729740658,
+      "split": "val",
+      "summary": "mean \u00b1 sd"
+    }
+  ]
+}

@@ -204,6 +204,11 @@ def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tup
             if device == "cpu":
                 torch.set_num_threads(settings["inference_threads"])
             classifier = intent_models.load_intent_classifier(path, cfg)
+            if settings["calibration"]["apply"]:  # owner, 6 Dec 2026: the val-fitted rule saved with the checkpoint
+                try:
+                    classifier.set_rule(intent_models.read_calibration(path, digest))
+                except (OSError, ValueError):
+                    return make_keyword_classifier(cfg), "keyword rules"
             if (to_device := getattr(classifier, "to_device", None)) is not None:
                 to_device(device)
             elif device != "cpu":

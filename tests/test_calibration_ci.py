@@ -1,7 +1,8 @@
 """EXT-F3 and EXT-M1 (owner, 5 Dec 2026; SPEC §1.1 E2 and the interval rule).
 
 F3: a temperature fitted on val only (NLL), expected calibration error with 10 equal-width bins, a reliability table,
-and a val-chosen out_of_scope threshold. It is an analysis only; the app's classifier and refusal rule are unchanged.
+and a val-chosen out_of_scope threshold. The app loads the saved rule through llm.make_classifier only when
+`classifier.calibration.apply` is true (owner, 6 Dec 2026); the pipeline and app entry point stay calibration-free.
 M1: Wilson intervals for proportions, percentile bootstrap intervals for macro-F1, and McNemar's exact test.
 Fixtures only: no model download, never a sealed file.
 """
@@ -75,7 +76,7 @@ def test_oos_threshold_meets_the_recall_target_on_val():
 
 
 def test_calibration_is_analysis_only():
-    for path in [REPO / "app/app.py", REPO / "src/tradelens/ask.py", REPO / "src/tradelens/llm.py"]:
+    for path in [REPO / "app/app.py", REPO / "src/tradelens/ask.py"]:  # llm.py loads the rule (owner, 6 Dec 2026)
         assert "calibration" not in path.read_text(encoding="utf-8"), path
 
 

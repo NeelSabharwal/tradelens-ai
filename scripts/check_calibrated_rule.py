@@ -33,7 +33,8 @@ def main() -> int:
         classifier = im.load_intent_classifier(checkpoint, cfg)
         if rule == "on":
             classifier.set_rule(im.read_calibration(checkpoint, dataset_sha256))
-        pipeline = ask.Pipeline(cfg, classifier, retrieve_passages, generate=None)
+        # classifier.predict, exactly as llm.make_classifier hands it to the app and the frozen run
+        pipeline = ask.Pipeline(cfg, classifier.predict, retrieve_passages, generate=None)
         outcomes = [(item["answerable"], pipeline.stage(item["question"]).refusal) for item in questions]
         labels, _ = classifier.predict_batch(val["text"])
         scores = im.metrics(val["label"], labels, cfg["intents"]["classes"])

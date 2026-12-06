@@ -145,11 +145,64 @@ def test_layer1_refusal_uses_the_classifiers_own_threshold():
     assert plain.stage("what's a good pasta recipe").refusal != "out_of_scope"  # 0.10 < ask.refuse_p
 
 
-def test_app_does_not_load_the_rule_yet():
-    """Dev check (rule on: 3/19 false refusals, limit 2) keeps the rule out of the app; wiring needs the owner."""
-    src = (REPO / "src/tradelens/llm.py").read_text(encoding="utf-8")
-    assert "read_calibration(" not in src and "set_rule(" not in src
-    assert CFG["classifier"]["calibration"]["apply"] is False
+class _FakeLoaded:
+    def __init__(self):
+        self.rules = []
+
+    def set_rule(self, rule):
+        self.rules.append(rule)
+
+    def predict(self, text):
+        return "momentum_trend", 0.9
+
+
+def _make_classifier(tmp_path, monkeypatch, apply, calibration_error=None):
+    """Run llm.make_classifier against a fake checkpoint (owner, 6 Dec 2026: rule on in the app)."""
+    from tradelens import llm
+
+    cfg = copy.deepcopy(CFG)
+    cfg["classifier"]["calibration"]["apply"] = apply
+    (tmp_path / im.target_settings(cfg)["model_dir"]).mkdir(parents=True)
+    dataset = tmp_path / cfg["intents"]["dataset"]
+    dataset.parent.mkdir(parents=True, exist_ok=True)
+    dataset.with_name(f"{dataset.name}.sha256").write_text("ab" * 32 + "\n", encoding="utf-8")
+    loaded = _FakeLoaded()
+
+    def fake_read(path, sha):
+        if calibration_error is not None:
+            raise calibration_error
+        assert sha == "ab" * 32
+        return {"temperature": 1.07, "oos_threshold": 0.65}
+
+    monkeypatch.setattr(llm, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(im, "check_intent_checkpoint", lambda path, cfg, sha: None)
+    monkeypatch.setattr(im, "load_intent_classifier", lambda path, cfg: loaded)
+    monkeypatch.setattr(im, "read_calibration", fake_read)
+    classify, name = llm.make_classifier(cfg)
+    return loaded, classify, name
+
+
+def test_app_loads_the_rule_only_when_enabled(tmp_path, monkeypatch):
+    """Owner, 6 Dec 2026: "turn the calibrated refusal rule on" (SetFit dev check: 2/19 false, 5/7 correct refusals)."""
+    assert CFG["classifier"]["calibration"]["apply"] is True
+    loaded, classify, name = _make_classifier(tmp_path / "on", monkeypatch, apply=True)
+    assert loaded.rules == [{"temperature": 1.07, "oos_threshold": 0.65}] and name != "keyword rules"
+    assert classify("q") == ("momentum_trend", 0.9)
+    off, _, _ = _make_classifier(tmp_path / "off", monkeypatch, apply=False)
+    assert off.rules == []
+
+
+def test_app_falls_back_to_keywords_when_the_enabled_rule_is_missing(tmp_path, monkeypatch):
+    """The app must run what was evaluated: no silently uncalibrated model when the rule is on."""
+    _, _, name = _make_classifier(tmp_path, monkeypatch, apply=True, calibration_error=FileNotFoundError("none"))
+    assert name == "keyword rules"
+
+
+def test_saved_oos_threshold_is_not_below_layer1_refuse_p():
+    """The app hands `predict` to the pipeline, so layer 1 refuses `out_of_scope` at ask.refuse_p (AC6.1, p >= 0.6).
+    With a rule threshold >= refuse_p, every rule refusal is also a layer-1 refusal, as in the dev check."""
+    saved = json.loads((REPO / CFG["classifier"]["out_dir"] / "calibration.json").read_text(encoding="utf-8"))
+    assert saved["threshold"] >= CFG["ask"]["refuse_p"]
 
 
 # ---------- config, calibration script, frozen run, dev check ----------

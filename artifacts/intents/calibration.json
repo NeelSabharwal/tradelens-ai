@@ -1,22 +1,36 @@
 {
-  "checkpoint": "models/intent-distilbert",
-  "config_hash": "80aae4d240d7c7adbcb5d116d7e6fb91f311c3b1557126e4782eb292c250c9b9",
+  "checkpoint": "models/intent-setfit",
+  "config_hash": "4c0b0fa4a6e3a7b473c63b81f295693b74dac106f79ff66cd933e2388eb5cf21",
   "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd",
-  "ece_raw": 0.15082668743765312,
-  "ece_temperature": 0.10344053137916677,
-  "git_commit": "9edc67ffcc1c37afa72cb6a3b3b620507c702a21",
+  "ece_raw": 0.05868582748513651,
+  "ece_temperature": 0.04161222878938279,
+  "git_commit": "bb487e39a7915d156a4464395440417af344468d",
   "n_oos": 40,
   "per_seed": [
     {
-      "ece_raw": 0.15082668743765312,
-      "ece_temperature": 0.10344053137916677,
+      "ece_raw": 0.05868582748513651,
+      "ece_temperature": 0.04161222878938279,
       "seed": 42,
-      "temperature": 1.519985635951588,
-      "threshold": 0.0719516958080775
+      "temperature": 1.0674974868993294,
+      "threshold": 0.6536478470136103
+    },
+    {
+      "ece_raw": 0.05440023935021333,
+      "ece_temperature": 0.03981468468679528,
+      "seed": 43,
+      "temperature": 0.8578970089995029,
+      "threshold": 0.7501735671049243
+    },
+    {
+      "ece_raw": 0.06261738313497474,
+      "ece_temperature": 0.05021719141978901,
+      "seed": 44,
+      "temperature": 0.9853349795342722,
+      "threshold": 0.791785312837675
     }
   ],
   "precision": 1.0,
   "recall": 0.9,
-  "temperature": 1.519985635951588,
-  "threshold": 0.0719516958080775
+  "temperature": 1.0674974868993294,
+  "threshold": 0.6536478470136103
 }
