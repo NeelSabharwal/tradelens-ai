@@ -644,3 +644,22 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Decision:** the tool route uses its own system prompt (`_TOOL_SYSTEM`). It says the engine has already answered the question, keeps `TOOL_RULES`, and no longer offers the "I don't have that information" reply. If a tool answer contains the don't-know or not-found sentence anyway, it is rejected (`dont_know`), and the reader sees the engine summary plus the card.
 - **Reason:** in the live check of #42, the LLM saw the question but no figures. It replied with the don't-know sentence plus a citation, which slipped past the exact-match check and was appended after the engine sentences.
 - **Alternatives:** a fixed engine-written method line per pattern. Deferred: it needs exact per-pattern wording that matches `patterns.py`. It can be added later if the 3B/7B dev runs still reject often.
+
+## 2026-12-06 — Space generator: Qwen2.5-7B-Instruct (owner approval, standing approval to 9 Dec)
+- **Owner:** Atul, 6 Dec 16:44 UTC: "go ahead with the 7B generator, the reranker and the live backtest tool, including the SPEC changes".
+- **Dev evidence:** the 26 dev questions were run with the deployed retrieval (`dense_rerank`), via Ollama 4-bit on the laptop CPU (`scripts/compare_gen_models.py`, `eval/results/llm_compare_dev/r_ol{3b,7b}_rerank.json`).
+  - 7B: 20/20 generated answers passed the post-check.
+  - 3B: 16/21 (4 `unsupported_number`, 1 `no_valid_citations`).
+  - One 7B question (D05) hit the 900 s client timeout while a second Ollama job shared the CPU, and is counted as not generated.
+  - The labels in those two summaries were renamed to `ollama-3B-q4-rerank` / `ollama-7B-q4-rerank` so the ablation table sorts them by size; the original labels are kept as `run_label`.
+- **Change:**
+  - `llm.gpu_model: Qwen/Qwen2.5-7B-Instruct`.
+  - `cpu_model` (0.5B) and `gpu_duration_s` (15 s, owner 5 Dec) are unchanged. The live run time is logged (`tradelens: gpu_stage seconds=`), and the duration is to be revisited only if it runs out.
+  - The Space runs bf16 weights, not the 4-bit used on dev.
+- **Also fixed:** the 7B answered the unanswerable DU07 with "I don't have that information … [WP03]". A don't-know sentence carrying citations now counts as `dont_know` (a refusal) on every route; before, only the exact sentence did.
+- **Risks for the live check:**
+  - first start-up downloads ~15 GB of weights;
+  - model RAM before the move to `cuda`;
+  - whether 15 s is enough per call.
+  The coordinator measures these on deploy.
+- **Alternatives:** keep the 3B (more rejections on dev); 7B with a longer GPU slot (uses more of each visitor's quota).

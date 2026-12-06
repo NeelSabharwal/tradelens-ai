@@ -16,7 +16,7 @@ def test_config_has_required_settings():
     assert cfg["project"]["hours_per_year"] == 8760
     assert cfg["models"]["embedding"] == "sentence-transformers/all-MiniLM-L6-v2"
     assert cfg["llm"]["cpu_model"] == "Qwen/Qwen2.5-0.5B-Instruct"
-    assert cfg["llm"]["gpu_model"] == "Qwen/Qwen2.5-3B-Instruct"  # owner, 5 Dec 2026 (dev comparison)
+    assert cfg["llm"]["gpu_model"] == "Qwen/Qwen2.5-7B-Instruct"  # owner, 6 Dec 2026 (7B approved; dev comparison)
 
 
 def test_split_dates_match_doc02_a3():
