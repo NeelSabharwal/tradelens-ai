@@ -1,4 +1,4 @@
-"""Parse historical backtest requests and build evidence cards from the quant engine."""
+"""Parse historical backtest requests and format figures from the engine. The LLM only explains the method."""
 
 import json
 import math
@@ -7,6 +7,7 @@ from calendar import monthrange
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -29,6 +30,12 @@ class ToolRequest:
 class ToolRefusal:
     reason: str
     message: str
+
+
+class ToolCard(NamedTuple):
+    card_id: str
+    text: str
+    summary: str
 
 
 REFUSALS: dict[str, str] = {
@@ -217,11 +224,15 @@ def run(request: ToolRequest, klines: pd.DataFrame, cfg: dict, selection: dict) 
     return results
 
 
+def _card_id(request: ToolRequest) -> str:
+    pattern_id = _PATTERN_LABELS[request.pattern].split()[0]
+    return f"TL-TOOL-{pattern_id}-{request.start}-{request.end}"
+
+
 def card(request: ToolRequest, results: dict[str, dict], cfg: dict) -> tuple[str, str]:
     """Format the engine's results for the answer pipeline."""
     pattern = _PATTERN_LABELS[request.pattern]
-    pattern_id = pattern.split()[0]
-    card_id = f"TL-TOOL-{pattern_id}-{request.start}-{request.end}"
+    card_id = _card_id(request)
     cost = cfg["backtest"]["base_cost_bps"]
     selection_split = cfg["backtest"]["selection_split"]
     selection_dates = cfg["splits"][selection_split]
@@ -264,12 +275,35 @@ def card(request: ToolRequest, results: dict[str, dict], cfg: dict) -> tuple[str
     return card_id, "\n".join(lines)
 
 
+def summary(request: ToolRequest, results: dict[str, dict], cfg: dict) -> str:
+    """Write the historical results alongside their buy-and-hold baseline."""
+    pattern = _PATTERN_LABELS[request.pattern]
+    card_id = _card_id(request)
+    cost = cfg["backtest"]["base_cost_bps"]
+    lines = []
+    for symbol in request.symbols:
+        result = results[symbol]
+        strategy, hold = result["strategy"], result["buy_and_hold"]
+        trades = strategy["n_trades"]
+        trade_label = "trade" if trades == 1 else "trades"
+        lines.append(
+            f"{symbol}, {request.start} to {request.end}, costs {cost} bps per side: "
+            f"the {pattern} pattern had a cumulative return of {_percent(strategy['cum_return'])}, "
+            f"Sharpe {_ratio(strategy['sharpe'])}, max drawdown {_percent(strategy['max_drawdown'])} "
+            f"and {trades} {trade_label} [{card_id}]. "
+            f"Buy-and-hold over the same hours had a cumulative return of {_percent(hold['cum_return'])}, "
+            f"Sharpe {_ratio(hold['sharpe'])} and max drawdown {_percent(hold['max_drawdown'])} [{card_id}]."
+        )
+    lines.append(f"These are historical results, not a forecast [{card_id}].")
+    return "\n".join(lines)
+
+
 def _load_selection(cfg: dict) -> dict:
     path = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | tuple[str, str] | None] | None:
+def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | ToolCard | None] | None:
     """Load prepared inputs once for the lifetime of the tool callable."""
     settings = cfg.get("tool", {})
     if not settings.get("enabled"):
@@ -287,7 +321,7 @@ def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | tuple[str, str] | None
         ask.log_exception("tool inputs", exc)
         return None
 
-    def run_tool(question: str) -> ToolRefusal | tuple[str, str] | None:
+    def run_tool(question: str) -> ToolRefusal | ToolCard | None:
         try:
             request = parse_request(question, cfg)
         except Exception:
@@ -299,6 +333,6 @@ def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | tuple[str, str] | None
         except Exception as exc:
             ask.log_exception("tool", exc)
             return ToolRefusal("unavailable", REFUSALS["unavailable"])
-        return card(request, results, cfg)
+        return ToolCard(*card(request, results, cfg), summary(request, results, cfg))
 
     return run_tool
