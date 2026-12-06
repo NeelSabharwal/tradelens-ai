@@ -32,11 +32,16 @@ QUOTA_TOOL_HEADER = (
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 _RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
+USE_ALL_SOURCES = (  # live check 6 Dec 2026: answers quoted only the top chunk
+    "Use every context block that helps answer the question, not only the first, and cite each one you use."
+)
 TOOL_RULES = (
     "The figures are computed by the backtest engine and shown to the reader separately. "
     "Explain in at most 3 sentences how the pattern and the backtest method work. "
-    "Write no numbers, digits or percentages, and do not compare the pattern with buy-and-hold."
+    "Write no numbers, digits or percentages (no years, dates, window lengths, parameter values or pattern codes "
+    "such as P1), and do not compare the pattern with buy-and-hold."
 )
+ENGINE_TOOL_HEADER = "Here is the backtest computed by the TradeLens engine:"
 
 _SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
 Answer ONLY from the context. Each context block starts with its ID in brackets.
@@ -45,6 +50,7 @@ After every sentence that uses the context, cite the ID like [QC08] or [TL-RESUL
 Never predict future prices or give buy/sell advice.
 If the context does not answer the question, reply exactly:
 "{DONT_KNOW}"
+{USE_ALL_SOURCES}
 Maximum 5 sentences."""
 
 _TOOL_SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
@@ -397,7 +403,7 @@ class Pipeline:
         bare = " ".join(_CITATION.sub(" ", answer).split()).rstrip(". ")
         if answer == DONT_KNOW or bare == DONT_KNOW.rstrip("."):  # 7B dev run: "<don't know> [WP03]"
             if tool_text is not None:
-                return "extractive", self._extractive(stage), "dont_know"
+                return "extractive", self._extractive(stage, rejected=True), "dont_know"
             return "refused", DONT_KNOW, "dont_know"
         answer, reason = _check_answer(answer, stage, self.cfg)
         if reason is None:
@@ -405,12 +411,14 @@ class Pipeline:
                 summary = stage.tool_summary if stage.tool_summary is not None else tool_text
                 answer = f"{summary}\n\n{answer}"
             return "llm", answer, None
-        return "extractive", self._extractive(stage), reason
+        return "extractive", self._extractive(stage, rejected=True), reason
 
-    def _extractive(self, stage: Stage, *, unavailable: str | None = None) -> str:
+    def _extractive(self, stage: Stage, *, unavailable: str | None = None, rejected: bool = False) -> str:
         tool_cards = [text.rstrip() for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
         if tool_cards:
             header = QUOTA_TOOL_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_TOOL_HEADER
+            if rejected:  # the LLM ran but its text failed a check: generation was not unavailable
+                header = ENGINE_TOOL_HEADER
             if stage.tool_summary is not None and stage.tool_summary.rstrip() not in tool_cards:
                 return "\n\n".join([header, stage.tool_summary, *tool_cards])
             return "\n\n".join([header, *tool_cards])

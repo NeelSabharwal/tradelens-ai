@@ -79,7 +79,7 @@ def test_ask_handler_outputs(app_ui):
     answer, badge, intent, sources, cards = app_ui.ask_handler("How do I test mean reversion?", _fake_pipeline())
     assert badge == "Extractive"
     assert "mean_reversion" in intent and "0.90" in intent
-    assert list(sources.columns) == ["ID", "Title", "Source", "Licence", "Link", "Score"]
+    assert list(sources.columns) == ["ID", "Title", "Source", "Licence", "Link", "Score", "Passages"]
     assert sources.iloc[0]["ID"] == "QC08" and sources.iloc[0]["Score"] == pytest.approx(0.70, abs=1e-3)
     assert "TL-RESULTS-P2-VAL" in cards
     assert "in-sample" in cards  # val cards are labelled as in-sample for parameter selection
@@ -404,3 +404,29 @@ def test_gpu_stage_time_is_logged_without_visitor_text():
     assert out.returncode == 0, out.stderr[-2000:]
     assert re.search(r"tradelens: gpu_stage seconds=\d+\.\d", out.stderr), out.stderr[-1000:]
     assert "secret-visitor-question" not in out.stderr
+
+
+def test_sources_table_has_one_row_per_document(app_ui):
+    # Live 6 Dec 2026: AX04 was listed three times (one row per retrieved chunk).
+    def hit(chunk, doc, score):
+        return {
+            "chunk_id": chunk,
+            "doc_id": doc,
+            "title": f"{doc} title",
+            "source": "arXiv",
+            "url": f"https://example.org/{doc}",
+            "licence": "CC-BY-4.0",
+            "text": "Costs include spread and slippage; test the cost sensitivity.",
+            "score": score,
+        }
+
+    hits = [hit("QC16-000", "QC16", 2.1), hit("AX04-003", "AX04", 1.9), hit("AX04-001", "AX04", 2.4)]
+    hits.append(hit("AX04-007", "AX04", 1.2))
+    pipeline = ask.Pipeline(
+        CFG, classify=lambda q: ("backtest_methodology", 0.9), retrieve=lambda q, k: hits, generate=None, tau=1.0
+    )
+    *_, sources, _ = app_ui.ask_handler("How should a backtest handle transaction costs?", pipeline)
+    assert list(sources["ID"]) == ["QC16", "AX04"]  # retrieval order, one row each
+    ax04 = sources.set_index("ID").loc["AX04"]
+    assert ax04["Score"] == pytest.approx(2.4) and ax04["Passages"] == 3  # best score, chunk count
+    assert sources.set_index("ID").loc["QC16"]["Passages"] == 1
