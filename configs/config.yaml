@@ -170,10 +170,11 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
-  calibration:                               # EXT-F3 (SPEC §1.1 E2): temperature fitted on val only; analysis, not used by the app
+  calibration:                               # EXT-F3 (SPEC §1.1 E2): fitted on val only; the frozen run applies the saved rule only if apply is true
+    apply: false                             # EXT-F3b dev check (6 Dec): on raises dev false refusals to 3/19 (limit 2); off. Turning it on in the app needs the owner
     n_bins: 10
     temperature_bounds: [0.05, 20.0]
-    oos_target_recall: 0.90                  # val-chosen out_of_scope probability threshold reported next to the default
+    oos_target_recall: 0.90                  # recall target for the val-chosen out_of_scope probability threshold
   significance: {n_boot: 2000, seed: 42, level: 0.95}   # EXT-M1: Wilson and bootstrap intervals, McNemar exact test
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)

@@ -1,11 +1,20 @@
 {
   "checkpoint": "models/intent-distilbert",
-  "config_hash": "e46f4bb90cdd5aa990648d8762f0c71dc3dfd7cd3e6be494019593731704ea5f",
+  "config_hash": "80aae4d240d7c7adbcb5d116d7e6fb91f311c3b1557126e4782eb292c250c9b9",
   "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd",
   "ece_raw": 0.15082668743765312,
   "ece_temperature": 0.10344053137916677,
-  "git_commit": "ea960f7e0295875eefb3eff95f57fbb2cb53d59c",
+  "git_commit": "9edc67ffcc1c37afa72cb6a3b3b620507c702a21",
   "n_oos": 40,
+  "per_seed": [
+    {
+      "ece_raw": 0.15082668743765312,
+      "ece_temperature": 0.10344053137916677,
+      "seed": 42,
+      "temperature": 1.519985635951588,
+      "threshold": 0.0719516958080775
+    }
+  ],
   "precision": 1.0,
   "recall": 0.9,
   "temperature": 1.519985635951588,
