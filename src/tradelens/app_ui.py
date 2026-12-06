@@ -11,7 +11,7 @@ import gradio as gr
 import pandas as pd
 import pyarrow.parquet as pq
 
-from tradelens import ask, guard, llm, results
+from tradelens import ask, corpus_map, explain, guard, llm, results
 from tradelens.config import _REPO_ROOT
 
 FOOTER = (
@@ -65,6 +65,11 @@ def mode_badge(mode, backend):
 
 
 def ask_handler(question, pipeline):
+    _, outputs = _answer_outputs(question, pipeline)
+    return outputs
+
+
+def _answer_outputs(question, pipeline):
     try:
         result = pipeline.answer(question)
         badge = mode_badge(result.mode, getattr(pipeline, "backend", "cpu"))
@@ -74,19 +79,33 @@ def ask_handler(question, pipeline):
         cards = "\n\n".join(text.rstrip() for text in result.cards.values())
         if any(card_id.endswith("-VAL") for card_id in result.cards):
             cards = f"{cards}\n\n{_VAL_NOTE}"
-        return result.answer, badge, intent, sources, cards
+        return result, (result.answer, badge, intent, sources, cards)
     except Exception as exc:
         # Keep the stack and exception type while excluding messages that may contain visitor input.
         print("Traceback (most recent call last):", file=sys.stderr)
         traceback.print_tb(exc.__traceback__, file=sys.stderr)
         print(type(exc).__name__, file=sys.stderr)
-        return (
+        return None, (
             "Something went wrong while answering. Please try again.",
             "Extractive",
             "—",
             pd.DataFrame(columns=list(_SCORE_FIELDS.values())),
             "",
         )
+
+
+def explain_outputs(result, probabilities, map_df):
+    markdown = explain.decision_markdown(result, probabilities)
+    figure = corpus_map.map_figure(map_df, result.sources) if map_df is not None else None
+    return markdown, figure
+
+
+@cache
+def _load_corpus_map(path):
+    try:
+        return pd.read_parquet(_REPO_ROOT / path)
+    except FileNotFoundError:
+        return None
 
 
 def split_choices():
@@ -179,13 +198,21 @@ def sources_licence_table(cfg):
 
 
 class _AppPipeline:
-    def __init__(self, backend, pipeline, classifier_name):
+    def __init__(self, backend, pipeline, classifier_name, load_classifier=None):
         self.backend = backend
         self.pipeline = pipeline
         self.classifier_name = classifier_name
+        self.load_classifier = load_classifier
 
     def answer(self, question):
         return self.pipeline.answer(question)
+
+    def probabilities(self, question):
+        classifier = self.load_classifier() if self.load_classifier is not None else self.pipeline.classify
+        # The model-backed classifier is returned as a bound predict method.
+        classifier = getattr(classifier, "__self__", classifier)
+        probabilities = getattr(classifier, "probabilities", None)
+        return probabilities(question.strip()) if probabilities is not None else None
 
     def status(self):
         return f"Backend: {self.backend} · Classifier: {self.classifier_name}"
@@ -218,11 +245,11 @@ def make_app_pipeline(cfg, backend):
         return load_generator()(prompt)
 
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate if backend != "extractive" else None)
-    app_pipeline = _AppPipeline(backend, pipeline, "DistilBERT or keyword rules")
+    app_pipeline = _AppPipeline(backend, pipeline, "DistilBERT or keyword rules", load_classifier)
     return app_pipeline
 
 
-def _ask_tab(pipeline):
+def _ask_tab(pipeline, cfg):
     with gr.Tab("Ask TradeLens"):
         status = gr.Markdown(pipeline.status())
         question = gr.Textbox(label="Question")
@@ -235,15 +262,29 @@ def _ask_tab(pipeline):
         sources = gr.Dataframe(headers=list(_SCORE_FIELDS.values()), label="Sources", interactive=False)
         with gr.Accordion("Attached results cards", open=False):
             cards = gr.Markdown()
+        with gr.Accordion("How it decided", open=False):
+            decision = gr.Markdown()
+        with gr.Accordion("Corpus map", open=False):
+            plot = gr.Plot()
 
         def on_ask(text):
-            return (*ask_handler(text, pipeline), pipeline.status())
+            result, outputs = _answer_outputs(text, pipeline)
+            if result is None:
+                return (*outputs, pipeline.status(), "", None)
+            probabilities = None
+            if result.intent is not None:
+                try:
+                    probabilities = pipeline.probabilities(text)
+                except Exception:
+                    pass
+            markdown, figure = explain_outputs(result, probabilities, _load_corpus_map(cfg["corpus_map"]["path"]))
+            return (*outputs, pipeline.status(), markdown, figure)
 
         gr.on(
             [question.submit, submit.click],
             fn=on_ask,
             inputs=question,
-            outputs=[answer, badge, intent, sources, cards, status],
+            outputs=[answer, badge, intent, sources, cards, status, decision, plot],
             concurrency_limit=1,
         )
         gr.Markdown(FOOTER)
@@ -289,7 +330,7 @@ def build_demo(cfg, pipeline=None, backend=None, classifier_name=None) -> gr.Blo
     else:
         app_pipeline = _AppPipeline(backend, pipeline, classifier_name or "provided classifier")
     with gr.Blocks(title="TradeLens", analytics_enabled=False) as demo:
-        _ask_tab(app_pipeline)
+        _ask_tab(app_pipeline, cfg)
         _patterns_tab(cfg)
         with gr.Tab("About & limits"):
             gr.Markdown(_ABOUT)

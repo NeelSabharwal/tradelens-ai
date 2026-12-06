@@ -637,4 +637,9 @@ class IntentClassifier:
         labels, scores = self.predict_batch([text])
         return labels[0], scores[0]
 
+    def probabilities(self, text) -> dict[str, float]:
+        temperature = self.rule["temperature"] if self.rule is not None else 1.0
+        scores = calibration.softmax(self.logits_batch([text]), temperature)
+        return dict(zip(self.classes, scores[0].tolist(), strict=True))
+
     __call__ = predict

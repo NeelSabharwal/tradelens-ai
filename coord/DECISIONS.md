@@ -499,3 +499,15 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Owner:** Atul uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
 - **Decision:** `classifier.hub_revision` is now 93bd5840bcb8f59d40190a509b2789216074d680. The uploaded `model.safetensors` is byte-identical to the local checkpoint. `check_checkpoint_meta` passes against main's config and dataset. Loaded from the Hub with no local copy, `llm.make_classifier` returns "fine-tuned DistilBERT", not keyword rules, so the silent fallback that ran from #20 on ends once this is deployed.
 - **Also uploaded:** `tradelens_calibration.json` (T 1.52, OOS threshold 0.072). It is unused while `classifier.calibration.apply` is false (#34).
+
+## 2026-12-06 — D1 "How it decided" panel and D3 corpus map (plan items, built before the freeze, deploy after)
+- **Source:** the owner-approved extension plan lists D1–D3 under "After freeze". The coordinator asked for them to be built early on a branch. They will not be deployed before the freeze.
+- **D1:** an accordion under each answer.
+  - It shows the guard that fired, the intent with its confidence, and every class probability. The probabilities come from one extra classifier pass; if that fails or isn't available, only the intent is shown.
+  - It also lists each retrieved chunk's dense score against τ.
+  - When the top class falls below the confidence threshold, a note explains the fallback routing.
+  - It reads the existing `AskResult`. The one change there: each source also carries `chunk_id`. Answer text and refusals are unchanged.
+- **D3:** an accordion with a 2-D UMAP map of all authorised chunk embeddings, coloured by source. It is precomputed by `scripts/build_corpus_map.py` (seed 42, cosine) into `artifacts/corpus_map.parquet`, with sealed `-TEST` cards excluded.
+  - The query is placed at the score-weighted mean of its retrieved passages, and the figure caption says so. UMAP never runs at request time.
+  - `matplotlib` is added to the Space requirements; it is free.
+- **Alternatives:** UMAP `transform` of the query at request time (needs the fitted reducer in the Space, plus `umap-learn` and numba there); a PCA map (UMAP separates the sources better).

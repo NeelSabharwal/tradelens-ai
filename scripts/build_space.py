@@ -92,6 +92,10 @@ def build_space(cfg, out: Path) -> None:
         dataset,
     ]
 
+    map_path = cfg["corpus_map"]["path"]
+    if (root / map_path).exists():
+        prepared.append(map_path)
+
     files = {Path(name): root / "app" / name for name in ("app.py", "requirements.txt", "README.md")}
     files.update({Path("tradelens", path.name): path for path in (root / "src" / "tradelens").glob("*.py")})
     for path in map(Path, ["configs/config.yaml", *prepared]):
