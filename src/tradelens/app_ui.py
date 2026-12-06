@@ -36,6 +36,7 @@ _PATTERNS = [
 ]
 _SOURCE_FIELDS = {"id": "ID", "title": "Title", "source": "Source", "licence": "Licence", "url": "Link"}
 _SCORE_FIELDS = _SOURCE_FIELDS | {"score": "Score"}
+_TABLE_FIELDS = _SCORE_FIELDS | {"passages": "Passages"}
 _METRICS = {
     "sharpe": "Sharpe",
     "cum_return": "Cumulative return",
@@ -65,13 +66,21 @@ def mode_badge(mode, backend):
     return {"llm": f"LLM ({backend})", "extractive": "Extractive", "refused": "Refused"}[mode]
 
 
+def sources_table(rows):
+    """One row per document in retrieval order: its best score and how many of its passages were retrieved."""
+    frame = pd.DataFrame(rows, columns=list(_SCORE_FIELDS))
+    grouped = frame.groupby("id", sort=False)
+    table = grouped.first().assign(score=grouped["score"].max(), passages=grouped.size()).reset_index()
+    table = table[[*_SCORE_FIELDS, "passages"]].rename(columns=_TABLE_FIELDS)
+    return table.round({"Score": 3})
+
+
 def ask_handler(question, pipeline):
     try:
         result = pipeline.answer(question)
         badge = mode_badge(result.mode, getattr(pipeline, "backend", "cpu"))
         intent = f"{result.intent} ({result.confidence:.2f})" if result.confidence is not None else "—"
-        sources = pd.DataFrame(result.sources, columns=list(_SCORE_FIELDS)).rename(columns=_SCORE_FIELDS)
-        sources = sources.round({"Score": 3})
+        sources = sources_table(result.sources)
         cards = "\n\n".join(text.rstrip() for text in result.cards.values())
         if any(card_id.endswith("-VAL") for card_id in result.cards):
             cards = f"{cards}\n\n{_VAL_NOTE}"
@@ -235,7 +244,7 @@ def _ask_tab(pipeline):
             badge = gr.Label(label="Mode")
             intent = gr.Textbox(label="Intent and confidence", interactive=False)
         answer = gr.Textbox(label="Answer", interactive=False)
-        sources = gr.Dataframe(headers=list(_SCORE_FIELDS.values()), label="Sources", interactive=False)
+        sources = gr.Dataframe(headers=list(_TABLE_FIELDS.values()), label="Sources", interactive=False)
         with gr.Accordion("Attached results cards", open=False):
             cards = gr.Markdown()
 
