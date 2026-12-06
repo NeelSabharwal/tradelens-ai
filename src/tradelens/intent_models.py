@@ -317,6 +317,20 @@ def latency_queries(df, n, seed) -> list[str]:
     return queries
 
 
+def class_weights(labels, classes) -> list[float]:
+    """Return balanced cross-entropy weights in configured class order."""
+    counts = Counter(labels)
+    n = counts.total()
+    k_present = len(counts)
+    return [n / (k_present * counts[label]) if counts[label] else 0.0 for label in classes]
+
+
+def resolve_curve_sizes(sizes, n_train) -> list[int]:
+    """Resolve the full training size and keep distinct, available sizes in ascending order."""
+    resolved = {n_train if size == "all" else size for size in sizes}
+    return sorted(size for size in resolved if size <= n_train)
+
+
 def subsample_groups(df, n, seed):
     """Select whole groups in a seeded round-robin across their intent labels."""
     if n == "all":
@@ -352,7 +366,7 @@ _RUNTIME_ONLY_KEYS = {
 def training_config_hash(cfg):
     """Hash only the settings that change the trained weights (runtime/benchmark settings are excluded)."""
     relevant = {
-        "intents": cfg["intents"],
+        "intents": {k: v for k, v in cfg["intents"].items() if k not in intents.EVAL_ONLY_KEYS},
         "classifier": {k: v for k, v in cfg["classifier"].items() if k not in _RUNTIME_ONLY_KEYS},
     }
     return config_hash(relevant)
@@ -461,13 +475,23 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None):
     steps = len(batches) * settings["epochs"]
     scheduler = get_linear_schedule_with_warmup(optimizer, int(steps * settings["warmup_ratio"]), steps)
     classifier = IntentClassifier(model, tokenizer, device)
+    loss_fn = None
+    if settings.get("class_weights") == "balanced":
+        weights = torch.tensor(class_weights(train_df["label"], classes), dtype=torch.float32, device=device)
+        loss_fn = torch.nn.CrossEntropyLoss(weight=weights)
     history = []
     best_f1 = -1.0
     for epoch in range(1, settings["epochs"] + 1):
         model.train()
         for batch in batches:
             optimizer.zero_grad(set_to_none=True)
-            model(**batch.to(device)).loss.backward()
+            batch = batch.to(device)
+            if loss_fn is None:
+                loss = model(**batch).loss
+            else:
+                targets = batch.pop("labels")
+                loss = loss_fn(model(**batch).logits, targets)
+            loss.backward()
             optimizer.step()
             scheduler.step()
 
