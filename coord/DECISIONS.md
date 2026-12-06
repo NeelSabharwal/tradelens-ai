@@ -571,3 +571,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - the mean-reversion question → `mean_reversion` 0.97;
   - the ETH price question → `out_of_scope` 0.94;
   - the lasagna question → `out_of_scope` 0.68.
+
+## 2026-12-06 — Q12 A: keyword-fallback test follows the selected model (owner)
+- Owner: "Q12 answer A". `test_ask.py::test_classifier_falls_back_to_keyword_rules` now also makes the selected (SetFit) model unavailable: a missing `intent_model.model_dir` and no pinned Hub revision.
+- The revision line is needed too. Otherwise a machine with the SetFit snapshot in its HF cache serves it even offline, so the test never reached the fallback. CI has no cache.
+- The assertions are unchanged, and the Hub-failure path is still covered by `test_space.py::test_hub_classifier_download_is_pinned_to_a_commit`.
