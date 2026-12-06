@@ -1,0 +1,13 @@
+{
+  "checkpoint": "models/intent-distilbert",
+  "config_hash": "e46f4bb90cdd5aa990648d8762f0c71dc3dfd7cd3e6be494019593731704ea5f",
+  "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd",
+  "ece_raw": 0.15082668743765312,
+  "ece_temperature": 0.10344053137916677,
+  "git_commit": "ea960f7e0295875eefb3eff95f57fbb2cb53d59c",
+  "n_oos": 40,
+  "precision": 1.0,
+  "recall": 0.9,
+  "temperature": 1.519985635951588,
+  "threshold": 0.0719516958080775
+}

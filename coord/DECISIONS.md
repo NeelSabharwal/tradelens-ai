@@ -466,3 +466,10 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Known issue:** a spot check of the generated rows found some label noise. Example: a hard negative about backtesting was labelled `momentum_trend`. Rows were not hand-edited after generation, so the build stays reproducible from the committed CSV.
 - **Alternatives:** more rule-based templates (they would add little lexical variety); a hosted LLM (costs money); hand-written rows (no owner time before the freeze).
 - **Checkpoint hash (added 6 Dec):** `training_config_hash` now ignores the sealed evaluation-set keys in `intents` (`intents.EVAL_ONLY_KEYS`), because those keys never change the trained weights. Before this fix, adding the hard-ambiguous (#20) and outsider (#25) paths invalidated the published checkpoint, and the app fell back to keyword rules without an error (logged in `notes/ai_log.md`). The F1 seed-42 checkpoint's `tradelens_meta.json` was rewritten with the new hash. Its training-relevant settings are identical under the new definition: the pre-merge and post-merge configs give the same hash, 4f2db1….
+
+## 2026-12-06 — EXT-F3 calibration on val (merged F1 checkpoint, seed 42)
+- **Result:** the temperature is fitted on val (T = 1.52). ECE (10 bins) goes from 0.151 raw to 0.103 scaled; the E2 target is ≤ 0.10 on test, scored at the freeze.
+  - The fit and the ECE use the same val rows, so the scaled figure is in-sample.
+  - The OOS threshold chosen on val for recall ≥ 0.90 is 0.072 on the OOS probability: recall 0.90, precision 1.00 (n_oos = 40), also in-sample.
+- **Not deployed:** the app still uses argmax plus the existing fallback and refusal thresholds. The temperature and the OOS threshold are reported only. Using them in the app would change refusal behaviour, so the owner decides after the freeze.
+- **Files:** `artifacts/intents/calibration.json` (with config hash, git commit and dataset SHA-256) and `reliability_val.png`.

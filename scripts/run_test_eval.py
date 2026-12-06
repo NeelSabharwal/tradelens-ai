@@ -137,7 +137,7 @@ def _redteam(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
 def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     import torch
 
-    from tradelens import classifier_eval, intents
+    from tradelens import calibration, classifier_eval, intents, significance
     from tradelens import intent_models as im
     from tradelens.data import sha256_file
 
@@ -163,12 +163,32 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     base = _REPO_ROOT / settings["model_dir"]
     checkpoints = {}
     dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
-    first_predictions = []
+    out_dir = _REPO_ROOT / settings["out_dir"]
+    calibration_path = out_dir / "calibration.json"
+    temperature = None
+    if not hard.empty and calibration_path.is_file():
+        fitted = json.loads(calibration_path.read_text(encoding="utf-8"))
+        if fitted.get("dataset_sha256") == dataset_sha256:
+            temperature = fitted["temperature"]
+    calibration_summary = None
 
-    def predict_checkpoint(path, first, texts):
-        labels, _ = im.IntentClassifier.load(path).predict_batch(texts)
-        if first:
-            first_predictions.extend(labels[len(t1) : len(t1) + len(hard)])
+    def score_calibration(classifier, temperature):
+        logits = classifier.logits_batch(hard["text"].tolist())
+        gold = [classifier.classes.index(label) for label in hard["label"]]
+        n_bins = settings["calibration"]["n_bins"]
+        return {
+            "temperature": temperature,
+            "ece_raw": calibration.ece(calibration.softmax(logits, 1.0), gold, n_bins),
+            "ece_temperature": calibration.ece(calibration.softmax(logits, temperature), gold, n_bins),
+            "n": len(hard),
+        }
+
+    def predict_checkpoint(path, texts):
+        nonlocal calibration_summary
+        classifier = im.IntentClassifier.load(path)
+        labels, _ = classifier.predict_batch(texts)
+        if path == base and temperature is not None:
+            calibration_summary = score_calibration(classifier, temperature)
         return labels
 
     for seed in settings["seeds"]:
@@ -176,11 +196,17 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         if (path / "config.json").is_file():
             im.check_checkpoint_meta(path, cfg, dataset_sha256, seed=seed)
             name = f"FT {seed}"
-            models[name] = partial(predict_checkpoint, path, not checkpoints)
+            models[name] = partial(predict_checkpoint, path)
             checkpoints[name] = _relative(path)
 
+    predictions = {}
+
+    def record_predictions(name, predict, texts):
+        predictions[name] = list(predict(texts))
+        return predictions[name]
+
     table = classifier_eval.classifier_table(
-        models,
+        {name: partial(record_predictions, name, predict) for name, predict in models.items()},
         t1,
         hard,
         classes,
@@ -188,21 +214,34 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         outsider=None if outsider.empty else outsider,
         outsider_either=None if outsider_either.empty else outsider_either,
     )
+    if temperature is not None and calibration_summary is None and (base / "config.json").is_file():
+        im.check_checkpoint_meta(base, cfg, dataset_sha256)
+        calibration_summary = score_calibration(im.IntentClassifier.load(base), temperature)
     # Represent unavailable metrics with JSON null.
     rows = table.astype(object).where(table.notna(), None).to_dict("records")
     ft_rows = [row for row in rows if row["model"] in checkpoints]
     score_columns = ["t1_accuracy", "t1_macro_f1", "t2_macro_f1", "t3_oos_recall"]
     seed_stats = {key: im.mean_sd(ft_rows, key) for key in score_columns if ft_rows and ft_rows[0][key] is not None}
+    reference = next(iter(checkpoints), None)
+    intervals = []
     error_path = None
-    if not hard.empty and ft_rows:
-        path = _REPO_ROOT / cfg["eval"]["grades_dir"] / "classifier_errors.csv"
-        classifier_eval.write_error_sheet(hard, first_predictions, path)
-        error_path = _relative(path)
+    if not hard.empty:
+        hard_rows = slice(len(t1), len(t1) + len(hard))
+        hard_preds = {name: labels[hard_rows] for name, labels in predictions.items()}
+        interval_table = significance.classifier_intervals(
+            hard["label"], hard_preds, reference=reference, **settings["significance"]
+        )
+        intervals = interval_table.astype(object).where(interval_table.notna(), None).to_dict("records")
+        if reference is not None:
+            path = _REPO_ROOT / cfg["eval"]["grades_dir"] / "classifier_errors.csv"
+            classifier_eval.write_error_sheet(hard, hard_preds[reference], path)
+            error_path = _relative(path)
 
-    latency_path = _REPO_ROOT / settings["out_dir"] / "latency.json"
+    latency_path = out_dir / "latency.json"
     latency = json.loads(latency_path.read_text(encoding="utf-8")) if latency_path.is_file() else None
     return {
         "table": rows,
+        "intervals": intervals,
         "summary": {
             "n_t1": len(t1),
             "n_t2": len(hard),
@@ -210,6 +249,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
             "n_outsider": len(outsider),
             "n_outsider_either": len(outsider_either),
             "ft_seed_mean_sd": seed_stats,
+            "calibration": calibration_summary,
         },
         "t2_note": "The owner's question set is empty." if hard.empty else None,
         "checkpoints": checkpoints,
