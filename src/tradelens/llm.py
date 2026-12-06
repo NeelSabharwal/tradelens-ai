@@ -177,12 +177,13 @@ def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tup
     from tradelens.data import sha256_file
 
     settings = cfg["classifier"]
-    path = _REPO_ROOT / settings["model_dir"]
-    if not path.exists() and (hub_id := settings.get("hub_id")):
+    target = intent_models.target_settings(cfg)
+    path = _REPO_ROOT / target["model_dir"]
+    if not path.exists() and target["hub_id"] and target["hub_revision"]:
         from huggingface_hub import snapshot_download
 
         try:
-            path = Path(snapshot_download(repo_id=hub_id, revision=settings.get("hub_revision"), token=False))
+            path = Path(snapshot_download(repo_id=target["hub_id"], revision=target["hub_revision"], token=False))
         except OSError:
             return make_keyword_classifier(cfg), "keyword rules"
 
@@ -194,7 +195,7 @@ def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tup
             else:
                 digest_path = dataset_path.with_name(f"{dataset_path.name}.sha256")
                 digest = digest_path.read_text(encoding="ascii").strip()
-            intent_models.check_checkpoint_meta(path, cfg, digest)
+            intent_models.check_intent_checkpoint(path, cfg, digest)
         except (OSError, ValueError):
             pass
         else:
@@ -202,11 +203,13 @@ def make_classifier(cfg: dict, device: str = "cpu") -> tuple[Callable[[str], tup
 
             if device == "cpu":
                 torch.set_num_threads(settings["inference_threads"])
-            classifier = intent_models.IntentClassifier.load(path)
-            if device != "cpu":
+            classifier = intent_models.load_intent_classifier(path, cfg)
+            if (to_device := getattr(classifier, "to_device", None)) is not None:
+                to_device(device)
+            elif device != "cpu":
                 classifier.model.to(device)
                 classifier.device = device
-            return classifier.predict, "fine-tuned DistilBERT"
+            return classifier.predict, target["name"]
 
     return make_keyword_classifier(cfg), "keyword rules"
 

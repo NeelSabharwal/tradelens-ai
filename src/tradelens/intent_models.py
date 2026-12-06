@@ -396,25 +396,92 @@ def checkpoint_path(base: Path, seed: int) -> Path:
     return base if seed == CHECKPOINT_SEED else base.with_name(f"{base.name}-seed-{seed}")
 
 
+def setfit_training_hash(cfg):
+    """Hash the settings that change SetFit weights: intents data settings, `classifier.setfit` and the base model."""
+    relevant = {
+        "intents": {k: v for k, v in cfg["intents"].items() if k not in intents.EVAL_ONLY_KEYS},
+        "setfit": cfg["classifier"]["setfit"],
+        "base": cfg["intent_model"]["base"],
+    }
+    return config_hash(relevant)
+
+
+def setfit_checkpoint_meta(cfg, dataset_sha256, seed):
+    return {
+        "config_hash": setfit_training_hash(cfg),
+        "dataset_sha256": dataset_sha256,
+        "family": "setfit",
+        "seed": seed,
+    }
+
+
+def target_settings(cfg):
+    """Return the checkpoint settings for the configured intent classifier."""
+    intent_model = cfg.get("intent_model", {})
+    if intent_model.get("family") == "setfit":
+        settings = intent_model
+        family, name = "setfit", "fine-tuned SetFit (MiniLM)"
+    else:
+        settings = cfg["classifier"]
+        family, name = "distilbert", "fine-tuned DistilBERT"
+    return {
+        "family": family,
+        "model_dir": settings["model_dir"],
+        "hub_id": settings.get("hub_id"),
+        "hub_revision": settings.get("hub_revision"),
+        "name": name,
+    }
+
+
 def write_checkpoint_meta(dir, meta):
     path = Path(dir) / _CHECKPOINT_META_FILENAME
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def check_checkpoint_meta(dir, cfg, dataset_sha256, *, seed=CHECKPOINT_SEED):
-    """Check that the checkpoint was trained with the current config, dataset, and saved seed."""
-    path = Path(dir) / _CHECKPOINT_META_FILENAME
+def _read_checkpoint_meta(path):
     try:
         meta = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ValueError(f"Missing or invalid checkpoint metadata at {path}") from error
     if not isinstance(meta, dict):
         raise ValueError(f"Invalid checkpoint metadata at {path}")
-    if meta.get("dataset_sha256") != dataset_sha256:
+    return meta
+
+
+def _check_checkpoint_meta(path, meta, expected):
+    if meta.get("dataset_sha256") != expected["dataset_sha256"]:
         raise ValueError(f"Checkpoint dataset SHA-256 differs at {path}")
-    if meta != checkpoint_meta(cfg, dataset_sha256, seed) or type(meta.get("seed")) is not int:
+    if meta != expected or type(meta.get("seed")) is not int:
         raise ValueError(f"Checkpoint metadata differs from the expected config or seed at {path}")
+
+
+def check_checkpoint_meta(dir, cfg, dataset_sha256, *, seed=CHECKPOINT_SEED):
+    """Check that the DistilBERT checkpoint matches the config, dataset, and saved seed."""
+    path = Path(dir) / _CHECKPOINT_META_FILENAME
+    meta = _read_checkpoint_meta(path)
+    _check_checkpoint_meta(path, meta, checkpoint_meta(cfg, dataset_sha256, seed))
+
+
+def checkpoint_family(dir):
+    """Identify SetFit checkpoints and treat legacy metadata as DistilBERT."""
+    meta = _read_checkpoint_meta(Path(dir) / _CHECKPOINT_META_FILENAME)
+    return "setfit" if meta.get("family") == "setfit" else "distilbert"
+
+
+def check_intent_checkpoint(dir, cfg, dataset_sha256, *, seed=CHECKPOINT_SEED):
+    """Validate checkpoint provenance using its model family's training settings."""
+    path = Path(dir) / _CHECKPOINT_META_FILENAME
+    try:
+        meta = _read_checkpoint_meta(path)
+    except ValueError:
+        meta = {}  # missing/invalid: let the DistilBERT check raise its usual error
+    if meta.get("family") == "setfit":
+        _check_checkpoint_meta(path, meta, setfit_checkpoint_meta(cfg, dataset_sha256, seed))
+    elif seed == CHECKPOINT_SEED:
+        check_checkpoint_meta(dir, cfg, dataset_sha256)  # same call shape as before the SetFit switch
+    else:
+        check_checkpoint_meta(dir, cfg, dataset_sha256, seed=seed)
 
 
 def write_calibration(dir, payload):
@@ -505,9 +572,13 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None, base=None):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     base = settings["base"] if base is None else base
     tokenizer = AutoTokenizer.from_pretrained(base)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        base, num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
-    ).float().to(device)  # some bases (e.g. DeBERTa-v3) ship fp16 weights; train in fp32 like DistilBERT
+    model = (
+        AutoModelForSequenceClassification.from_pretrained(
+            base, num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
+        )
+        .float()
+        .to(device)
+    )  # some bases (e.g. DeBERTa-v3) ship fp16 weights; train in fp32 like DistilBERT
     model.config.intent_max_length = settings["max_length"]
     model.config.intent_fallback_threshold = settings["fallback_threshold"]
     model.config.intent_fallback_label = settings["fallback_label"]
@@ -570,7 +641,19 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None, base=None):
     return {"history": history, "best_epoch": select_epoch(history), "val_metrics": best_metrics}
 
 
-class IntentClassifier:
+class _IntentPredictor:
+    def set_rule(self, rule):
+        self.rule = {key: rule[key] for key in ("temperature", "oos_threshold")}
+        self.refuse_p = self.rule["oos_threshold"]
+
+    def predict(self, text):
+        labels, scores = self.predict_batch([text])
+        return labels[0], scores[0]
+
+    __call__ = predict
+
+
+class IntentClassifier(_IntentPredictor):
     def __init__(self, model, tokenizer, device="cpu"):
         self.model = model
         self.tokenizer = tokenizer
@@ -606,10 +689,6 @@ class IntentClassifier:
                 logits.append(self.model(**tokens).logits.cpu().numpy())
         return np.concatenate(logits) if logits else np.empty((0, len(self.classes)), dtype=np.float32)
 
-    def set_rule(self, rule):
-        self.rule = {key: rule[key] for key in ("temperature", "oos_threshold")}
-        self.refuse_p = self.rule["oos_threshold"]
-
     def predict_batch(self, texts):
         import torch
 
@@ -636,8 +715,63 @@ class IntentClassifier:
                 scores.extend(batch_scores.tolist())
         return labels, scores
 
-    def predict(self, text):
-        labels, scores = self.predict_batch([text])
-        return labels[0], scores[0]
 
-    __call__ = predict
+class SetFitIntentClassifier(_IntentPredictor):
+    def __init__(self, model, cfg):
+        self.model = model
+        self.classes = list(model.labels)
+        # predict_proba columns follow the sklearn head's classes_; training uses integer ids in `labels` order
+        head_classes = getattr(getattr(model, "model_head", None), "classes_", None)
+        if head_classes is not None and list(head_classes) != list(range(len(self.classes))):
+            raise ValueError("SetFit head classes do not match the label order")
+        settings = cfg["classifier"]
+        self.threshold = settings["fallback_threshold"]
+        self.fallback_label = settings["fallback_label"]
+        self.rule = None
+
+    @classmethod
+    def load(cls, path, cfg):
+        """Load a local SetFit checkpoint for CPU inference."""
+        from setfit import SetFitModel
+
+        model = SetFitModel.from_pretrained(str(path), local_files_only=True, device="cpu")
+        return cls(model, cfg)
+
+    def to_device(self, device):
+        if str(device) != "cpu":
+            self.model.to(device)
+
+    def _probabilities_batch(self, texts):
+        texts = list(texts)
+        if not texts:
+            return np.empty((0, len(self.classes)))
+        return self.model.predict_proba(texts, as_numpy=True)
+
+    def logits_batch(self, texts):
+        return np.log(np.clip(self._probabilities_batch(texts), 1e-12, 1.0))
+
+    def predict_batch(self, texts):
+        if self.rule is None:
+            labels, scores = apply_fallback(
+                self._probabilities_batch(texts), self.classes, self.threshold, self.fallback_label
+            )
+        else:
+            labels, scores = apply_calibrated_rule(
+                self.logits_batch(texts),
+                self.classes,
+                fallback_threshold=self.threshold,
+                fallback_label=self.fallback_label,
+                **self.rule,
+            )
+        return labels.tolist(), scores.tolist()
+
+    def probabilities(self, text):
+        temperature = 1.0 if self.rule is None else self.rule["temperature"]
+        probs = calibration.softmax(self.logits_batch([text]), temperature)
+        return dict(zip(self.classes, probs[0].tolist(), strict=True))
+
+
+def load_intent_classifier(path, cfg):
+    if checkpoint_family(path) == "setfit":
+        return SetFitIntentClassifier.load(path, cfg)
+    return IntentClassifier.load(path)

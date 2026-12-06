@@ -14,17 +14,18 @@ def main() -> int:
     options = settings["calibration"]
     provenance = im.results_provenance(cfg)
     metadata = {key: provenance[key] for key in ("dataset_sha256", "config_hash", "git_commit")}
-    base = _REPO_ROOT / settings["model_dir"]
+    target = im.target_settings(cfg)
+    base = _REPO_ROOT / target["model_dir"]
     out_dir = _REPO_ROOT / settings["out_dir"]
     n_bins = options["n_bins"]
     per_seed = []
     payload = None
     for seed in settings["seeds"]:
         checkpoint = im.checkpoint_path(base, seed)
-        if not (checkpoint / "config.json").is_file():
+        if not checkpoint.is_dir():
             continue
-        im.check_checkpoint_meta(checkpoint, cfg, metadata["dataset_sha256"], seed=seed)
-        classifier = im.IntentClassifier.load(checkpoint)
+        im.check_intent_checkpoint(checkpoint, cfg, metadata["dataset_sha256"], seed=seed)
+        classifier = im.load_intent_classifier(checkpoint, cfg)
         logits = classifier.logits_batch(val["text"])
         labels = [classifier.classes.index(label) for label in val["label"]]
 
@@ -51,7 +52,7 @@ def main() -> int:
             },
         )
         if seed == im.CHECKPOINT_SEED:
-            payload = {**scores, **threshold, **metadata, "checkpoint": settings["model_dir"]}
+            payload = {**scores, **threshold, **metadata, "checkpoint": target["model_dir"]}
             out_dir.mkdir(parents=True, exist_ok=True)
             calibration.reliability_plot(
                 out_dir / "reliability_val.png",

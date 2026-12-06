@@ -3,6 +3,8 @@ gradio==6.33.0
 spaces
 transformers==5.26.0
 sentence-transformers==6.3.0
+setfit==1.2.0
+datasets==5.2.0
 faiss-cpu==1.16.0
 numpy==2.5.5
 pandas==3.1.2

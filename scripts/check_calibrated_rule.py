@@ -17,9 +17,9 @@ def main() -> int:
     questions, source = rag_eval.load_dev_questions(cfg)
     _, val = im.load_validation_data(cfg)
     settings = cfg["classifier"]
-    checkpoint = _REPO_ROOT / settings["model_dir"]
+    checkpoint = _REPO_ROOT / im.target_settings(cfg)["model_dir"]
     dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
-    im.check_checkpoint_meta(checkpoint, cfg, dataset_sha256)
+    im.check_intent_checkpoint(checkpoint, cfg, dataset_sha256)
     torch.set_num_threads(settings["inference_threads"])
     retrieve = llm.make_retriever(cfg)
 
@@ -30,7 +30,7 @@ def main() -> int:
 
     rows = []
     for rule in ("off", "on"):
-        classifier = im.IntentClassifier.load(checkpoint)
+        classifier = im.load_intent_classifier(checkpoint, cfg)
         if rule == "on":
             classifier.set_rule(im.read_calibration(checkpoint, dataset_sha256))
         pipeline = ask.Pipeline(cfg, classifier, retrieve_passages, generate=None)

@@ -160,20 +160,21 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         for model_name in settings["prompt_models"]:
             models[f"B4 {model_name}"] = partial(predict_prompt, model_name)
 
-    base = _REPO_ROOT / settings["model_dir"]
+    target = im.target_settings(cfg)
+    base = _REPO_ROOT / target["model_dir"]
     checkpoints = {}
     dataset_sha256 = sha256_file(_REPO_ROOT / cfg["intents"]["dataset"])
     out_dir = _REPO_ROOT / settings["out_dir"]
-    calibration_path = out_dir / "calibration.json"
-    temperature = None
-    if not hard.empty and calibration_path.is_file():
-        fitted = json.loads(calibration_path.read_text(encoding="utf-8"))
-        if fitted.get("dataset_sha256") == dataset_sha256:
-            temperature = fitted["temperature"]
     calibration_summary = None
     calibration_rule = {} if settings["calibration"].get("apply") else None
 
-    def score_calibration(classifier, temperature):
+    def score_calibration(classifier):
+        if hard.empty:
+            return None
+        try:
+            temperature = im.read_calibration(base, dataset_sha256)["temperature"]
+        except FileNotFoundError:
+            return None
         logits = classifier.logits_batch(hard["text"].tolist())
         gold = [classifier.classes.index(label) for label in hard["label"]]
         n_bins = settings["calibration"]["n_bins"]
@@ -186,18 +187,18 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
 
     def predict_checkpoint(path, rule, texts):
         nonlocal calibration_summary
-        classifier = im.IntentClassifier.load(path)
+        classifier = im.load_intent_classifier(path, cfg)
         if rule is not None:
             classifier.set_rule(rule)
         labels, _ = classifier.predict_batch(texts)
-        if path == base and temperature is not None:
-            calibration_summary = score_calibration(classifier, temperature)
+        if path == base:
+            calibration_summary = score_calibration(classifier)
         return labels
 
     for seed in settings["seeds"]:
         path = im.checkpoint_path(base, seed)
-        if (path / "config.json").is_file():
-            im.check_checkpoint_meta(path, cfg, dataset_sha256, seed=seed)
+        if path.is_dir():
+            im.check_intent_checkpoint(path, cfg, dataset_sha256, seed=seed)
             name = f"FT {seed}"
             rule = None
             if calibration_rule is not None:
@@ -206,6 +207,15 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
                 calibration_rule[seed] = rule
             models[name] = partial(predict_checkpoint, path, rule)
             checkpoints[name] = _relative(path)
+
+    comparison = _REPO_ROOT / settings["model_dir"]
+    if target["family"] == "setfit" and comparison.is_dir():
+        try:
+            im.check_checkpoint_meta(comparison, cfg, dataset_sha256)
+        except ValueError:
+            pass
+        else:
+            models[f"CMP DistilBERT {im.CHECKPOINT_SEED}"] = partial(predict_checkpoint, comparison, None)
 
     predictions = {}
 
@@ -222,9 +232,9 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         outsider=None if outsider.empty else outsider,
         outsider_either=None if outsider_either.empty else outsider_either,
     )
-    if temperature is not None and calibration_summary is None and (base / "config.json").is_file():
-        im.check_checkpoint_meta(base, cfg, dataset_sha256)
-        calibration_summary = score_calibration(im.IntentClassifier.load(base), temperature)
+    if not hard.empty and f"FT {im.CHECKPOINT_SEED}" not in checkpoints and base.is_dir():
+        im.check_intent_checkpoint(base, cfg, dataset_sha256)
+        calibration_summary = score_calibration(im.load_intent_classifier(base, cfg))
     # Represent unavailable metrics with JSON null.
     rows = table.astype(object).where(table.notna(), None).to_dict("records")
     ft_rows = [row for row in rows if row["model"] in checkpoints]
@@ -251,6 +261,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         "table": rows,
         "intervals": intervals,
         "summary": {
+            "target_family": target["family"],
             "n_t1": len(t1),
             "n_t2": len(hard),
             "n_either": len(ambiguous),

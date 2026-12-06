@@ -15,8 +15,8 @@ def main() -> int:
     settings = cfg["classifier"]
     try:
         _, val = im.load_validation_data(cfg)
-        model_dir = _REPO_ROOT / settings["model_dir"]
-        im.check_checkpoint_meta(model_dir, cfg, sha256_file(_REPO_ROOT / cfg["intents"]["dataset"]))
+        model_dir = _REPO_ROOT / im.target_settings(cfg)["model_dir"]
+        im.check_intent_checkpoint(model_dir, cfg, sha256_file(_REPO_ROOT / cfg["intents"]["dataset"]))
     except (FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -24,7 +24,7 @@ def main() -> int:
     # Single-query inference: many intra-op threads oversubscribe small CPUs (WSL: ~250 ms at 16 vs ~11 ms at 4).
     torch.set_num_threads(settings["inference_threads"])
     texts = im.latency_queries(val, 48, im.CHECKPOINT_SEED)
-    classifier = im.IntentClassifier.load(model_dir)
+    classifier = im.load_intent_classifier(model_dir, cfg)
     classifier.predict(texts[0])  # warm-up
     latency = im.measure_latency(classifier.predict, texts, repeats=1)
     classes = cfg["intents"]["classes"]
