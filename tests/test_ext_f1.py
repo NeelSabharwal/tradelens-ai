@@ -221,3 +221,18 @@ def test_checkpoint_hash_ignores_sealed_eval_set_paths():
     trained["intents"]["hard_negatives_per_seed"] += 1
     assert im.training_config_hash(trained) != base
     assert set(intents.EVAL_ONLY_KEYS) <= set(CFG["intents"])
+
+
+def test_config_still_matches_the_deployed_checkpoint():
+    """The app silently falls back to keyword rules when the training hash drifts (#20, #25, and nearly #31).
+
+    `tests/fixtures/deployed_checkpoint_meta.json` is the `tradelens_meta.json` of the pinned Hub revision. A config
+    change that alters it needs a retrain, an owner upload and a `hub_revision` bump, then this fixture is updated.
+    """
+    import json
+
+    from tradelens.data import sha256_file
+
+    deployed = json.loads((REPO / "tests/fixtures/deployed_checkpoint_meta.json").read_text(encoding="utf-8"))
+    dataset_sha = sha256_file(REPO / CFG["intents"]["dataset"])
+    assert intent_models.checkpoint_meta(CFG, dataset_sha, 42) == deployed

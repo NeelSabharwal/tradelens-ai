@@ -105,8 +105,8 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 |---|---|---|---|---|
 | EXT-F1 | LLM paraphrases (local Qwen2.5-7B via Ollama) + hard negatives, class weights, longer learning curve | — | critical | done (PR pending review) |
 | EXT-M4 | Score the sealed outsider sets (macro-F1, OOS recall, either-label accuracy) | E1 | critical | done (#25) |
-| EXT-F2 | Model comparison table: DistilBERT vs MiniLM+LR vs SetFit vs DeBERTa-v3-small, 3 seeds | — | routine | in progress (#31, run after F1) |
-| EXT-F3 | Reliability diagram, temperature scaling, OOS threshold on val | E2 | critical | in progress (#32, calibrate after F1) |
+| EXT-F2 | Model comparison table: DistilBERT vs MiniLM+LR vs SetFit vs DeBERTa-v3-small, 3 seeds | — | routine | done (#31) |
+| EXT-F3 | Reliability diagram, temperature scaling, OOS threshold on val | E2 | critical | done (#32); F3b rule built, off by default (owner) |
 | EXT-R1 | BM25 + dense fusion, cross-encoder reranker behind a config switch; τ re-picked on dev | E3 | critical | done (#26) |
 | EXT-Q1 | Regression layer: ridge/lasso next-24 h volatility vs persistence; logistic next-hour direction AUC | E4, E5 | critical | done (#28) |
 | EXT-Q2 | Regimes v2: PCA scree/loadings, K-Means vs GMM vs Ward vs HDBSCAN, silhouette, DB, bootstrap ARI | E6 | critical | done (#29) |

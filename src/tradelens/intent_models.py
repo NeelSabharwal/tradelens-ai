@@ -4,8 +4,10 @@ import json
 import re
 from collections import Counter
 from itertools import batched, chain, zip_longest
+from math import isfinite
 from pathlib import Path
 from statistics import mean, stdev
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
@@ -16,12 +18,13 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from tradelens import intents
+from tradelens import calibration, intents
 from tradelens.config import _REPO_ROOT, config_hash, git_commit
 from tradelens.data import sha256_file
 
 CHECKPOINT_SEED = 42
 _CHECKPOINT_META_FILENAME = "tradelens_meta.json"
+_CALIBRATION_FILENAME = "tradelens_calibration.json"
 
 # Keep these definitions in sync with the intent labeling guide.
 _DEFINITIONS = {
@@ -279,6 +282,15 @@ def apply_fallback(probs, classes, threshold, fallback_label):
     return np.where(max_prob < threshold, fallback_label, labels), max_prob
 
 
+def apply_calibrated_rule(logits, classes, temperature, oos_threshold, fallback_threshold, fallback_label):
+    """Route using scaled probabilities and give the OOS threshold precedence."""
+    probs = calibration.softmax(logits, temperature)
+    oos_scores = probs[:, list(classes).index("out_of_scope")]
+    refuse = oos_scores >= oos_threshold
+    labels, scores = apply_fallback(probs, classes, fallback_threshold, fallback_label)
+    return np.where(refuse, "out_of_scope", labels), np.where(refuse, oos_scores, scores)
+
+
 def select_epoch(history):
     return min(history, key=lambda row: (-row["val_macro_f1"], row["epoch"]))["epoch"]
 
@@ -351,7 +363,11 @@ def subsample_groups(df, n, seed):
     return df.loc[df["group_id"].isin(chosen)]
 
 
-_RUNTIME_ONLY_KEYS = {
+_RUNTIME_ONLY_KEYS = {  # settings that never change the deployed checkpoint's weights
+    "compare_models",
+    "setfit",
+    "calibration",
+    "significance",
     "hub_id",
     "hub_revision",
     "inference_threads",
@@ -376,8 +392,13 @@ def checkpoint_meta(cfg, dataset_sha256, seed):
     return {"config_hash": training_config_hash(cfg), "dataset_sha256": dataset_sha256, "seed": seed}
 
 
+def checkpoint_path(base: Path, seed: int) -> Path:
+    return base if seed == CHECKPOINT_SEED else base.with_name(f"{base.name}-seed-{seed}")
+
+
 def write_checkpoint_meta(dir, meta):
     path = Path(dir) / _CHECKPOINT_META_FILENAME
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
@@ -394,6 +415,40 @@ def check_checkpoint_meta(dir, cfg, dataset_sha256, *, seed=CHECKPOINT_SEED):
         raise ValueError(f"Checkpoint dataset SHA-256 differs at {path}")
     if meta != checkpoint_meta(cfg, dataset_sha256, seed) or type(meta.get("seed")) is not int:
         raise ValueError(f"Checkpoint metadata differs from the expected config or seed at {path}")
+
+
+def write_calibration(dir, payload):
+    path = Path(dir) / _CALIBRATION_FILENAME
+    with TemporaryDirectory(dir=path.parent) as temp_dir:
+        staged = Path(temp_dir) / path.name
+        staged.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        staged.replace(path)
+
+
+def read_calibration(dir, dataset_sha256) -> dict:
+    """Read a fitted rule for the checkpoint's dataset and seed."""
+    path = Path(dir) / _CALIBRATION_FILENAME
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or payload.get("dataset_sha256") != dataset_sha256:
+        raise ValueError(f"Invalid calibration or dataset SHA-256 differs at {path}")
+
+    meta = json.loads((path.parent / _CHECKPOINT_META_FILENAME).read_text(encoding="utf-8"))
+    seed = payload.get("seed")
+    checkpoint_seed = meta.get("seed") if isinstance(meta, dict) else None
+    if type(seed) is not int or type(checkpoint_seed) is not int or seed != checkpoint_seed:
+        raise ValueError(f"Calibration seed differs from checkpoint metadata at {path}")
+
+    for key in ("temperature", "oos_threshold"):
+        value = payload.get(key)
+        try:
+            valid = type(value) in (float, int) and isfinite(value)
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError(f"Invalid calibration {key} at {path}")
+    if payload["temperature"] <= 0:
+        raise ValueError(f"Calibration temperature must be positive at {path}")
+    return payload
 
 
 def load_splits(cfg, splits):
@@ -526,6 +581,7 @@ class IntentClassifier:
         self.fallback_label = settings.intent_fallback_label
         self.max_length = settings.intent_max_length
         self.batch_size = settings.intent_batch_size
+        self.rule = None
 
     @classmethod
     def load(cls, dir):
@@ -539,6 +595,21 @@ class IntentClassifier:
         model = AutoModelForSequenceClassification.from_pretrained(path, local_files_only=True).cpu().eval()
         return cls(model, tokenizer)
 
+    def logits_batch(self, texts) -> np.ndarray:
+        """Return raw logits in checkpoint class order."""
+        import torch
+
+        logits = []
+        with torch.no_grad():
+            for batch in batched(texts, self.batch_size):
+                tokens = _tokenize(self.tokenizer, batch, self.max_length).to(self.device)
+                logits.append(self.model(**tokens).logits.cpu().numpy())
+        return np.concatenate(logits) if logits else np.empty((0, len(self.classes)), dtype=np.float32)
+
+    def set_rule(self, rule):
+        self.rule = {key: rule[key] for key in ("temperature", "oos_threshold")}
+        self.refuse_p = self.rule["oos_threshold"]
+
     def predict_batch(self, texts):
         import torch
 
@@ -547,8 +618,20 @@ class IntentClassifier:
         with torch.no_grad():
             for batch in batched(texts, self.batch_size):
                 tokens = _tokenize(self.tokenizer, batch, self.max_length).to(self.device)
-                probs = self.model(**tokens).logits.softmax(dim=-1).cpu().numpy()
-                batch_labels, batch_scores = apply_fallback(probs, self.classes, self.threshold, self.fallback_label)
+                logits = self.model(**tokens).logits
+                if self.rule is None:
+                    probs = logits.softmax(dim=-1).cpu().numpy()
+                    batch_labels, batch_scores = apply_fallback(
+                        probs, self.classes, self.threshold, self.fallback_label
+                    )
+                else:
+                    batch_labels, batch_scores = apply_calibrated_rule(
+                        logits.cpu().numpy(),
+                        self.classes,
+                        fallback_threshold=self.threshold,
+                        fallback_label=self.fallback_label,
+                        **self.rule,
+                    )
                 labels.extend(batch_labels.tolist())
                 scores.extend(batch_scores.tolist())
         return labels, scores
@@ -556,3 +639,5 @@ class IntentClassifier:
     def predict(self, text):
         labels, scores = self.predict_batch([text])
         return labels[0], scores[0]
+
+    __call__ = predict

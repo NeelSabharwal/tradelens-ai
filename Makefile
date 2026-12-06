@@ -99,7 +99,7 @@ app-data:
 intents:
 	$(PY) scripts/build_intents.py
 
-.PHONY: intent-baselines classifier intent-report
+.PHONY: intent-baselines classifier intent-report calibrate
 intent-baselines:
 	$(PY) scripts/run_intent_baselines.py
 
@@ -109,6 +109,9 @@ classifier:
 .PHONY: compare-intent-models
 compare-intent-models:
 	PYTHONPATH=$(CURDIR)/src $(PY) scripts/compare_intent_models.py
+
+calibrate:
+	$(PY) scripts/calibrate_classifier.py
 
 .PHONY: classifier-latency
 classifier-latency:

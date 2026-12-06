@@ -466,3 +466,59 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Known issue:** a spot check of the generated rows found some label noise. Example: a hard negative about backtesting was labelled `momentum_trend`. Rows were not hand-edited after generation, so the build stays reproducible from the committed CSV.
 - **Alternatives:** more rule-based templates (they would add little lexical variety); a hosted LLM (costs money); hand-written rows (no owner time before the freeze).
 - **Checkpoint hash (added 6 Dec):** `training_config_hash` now ignores the sealed evaluation-set keys in `intents` (`intents.EVAL_ONLY_KEYS`), because those keys never change the trained weights. Before this fix, adding the hard-ambiguous (#20) and outsider (#25) paths invalidated the published checkpoint, and the app fell back to keyword rules without an error (logged in `notes/ai_log.md`). The F1 seed-42 checkpoint's `tradelens_meta.json` was rewritten with the new hash. Its training-relevant settings are identical under the new definition: the pre-merge and post-merge configs give the same hash, 4f2db1….
+
+## 2026-12-06 — EXT-F3 calibration on val (merged F1 checkpoint, seed 42)
+- **Result:** the temperature is fitted on val (T = 1.52). ECE (10 bins) goes from 0.151 raw to 0.103 scaled; the E2 target is ≤ 0.10 on test, scored at the freeze.
+  - The fit and the ECE use the same val rows, so the scaled figure is in-sample.
+  - The OOS threshold chosen on val for recall ≥ 0.90 is 0.072 on the OOS probability: recall 0.90, precision 1.00 (n_oos = 40), also in-sample.
+- **Not deployed:** the app still uses argmax plus the existing fallback and refusal thresholds. The temperature and the OOS threshold are reported only. Using them in the app would change refusal behaviour, so the owner decides after the freeze.
+- **Files:** `artifacts/intents/calibration.json` (with config hash, git commit and dataset SHA-256) and `reliability_val.png`.
+
+## 2026-12-06 — EXT-F3b: calibrated decision rule built, off by default (dev check failed the false-refusal limit)
+- **Request:** the coordinator asked for the val-fitted temperature and OOS threshold to be wired into the classifier, for both the frozen run and the app's refusal. It was not to be used if dev false refusals went above the target-1 limit (≤ 2/19). The coordinator's "the plan says the val threshold replaces the fixed one" is not in the repo (SPEC E2 and TASKS EXT-F3 only report it), so the owner decides on turning it on.
+- **Built:**
+  - `calibrate_classifier.py` writes `tradelens_calibration.json` (T, OOS threshold, seed, dataset SHA-256) into each calibrated checkpoint dir, so the rule travels with the checkpoint.
+  - The rule: `softmax(logits / T)`; `out_of_scope` when its probability ≥ the threshold, otherwise argmax with the usual 0.5 fallback (`intent_models.apply_calibrated_rule`).
+  - `IntentClassifier.set_rule`.
+  - `ask.Pipeline`'s layer 1 uses a classifier's own `refuse_p` if it has one.
+  - The frozen classifier run applies the saved rule per seed when `classifier.calibration.apply` is true, and records `summary["calibration_rule"]`.
+  - `scripts/check_calibrated_rule.py` compares rule on and off (dev and val only) → `eval/results/calibrated_rule_dev.json`.
+- **Dev check (seed-42 F1 checkpoint, dense retrieval, τ 0.5225):**
+
+  | Rule | False refusals | Correct refusals | Val macro-F1 | Val OOS recall |
+  |---|---|---|---|---|
+  | Off | 2/19 | 5/7 | 0.792 | 0.75 |
+  | On | 3/19 | 5/7 | 0.816 | 0.90 |
+
+  - The val gains are in-sample: T and the threshold were fitted on the same rows.
+  - With the rule on, D09 (answerable) becomes an OOS refusal (p_oos 0.14 ≥ 0.072) and DU04 (unanswerable) becomes an OOS refusal instead of a τ refusal. So the count of correct refusals doesn't change, while false refusals go up.
+- **Decision:** `classifier.calibration.apply: false`. Nothing changes in the app or the frozen run. The app wiring in `llm.make_classifier` is left out, and `test_calibration_is_analysis_only` is unchanged. Turning the rule on, in the app or in the frozen run, needs the owner.
+- **Flag (dev, rule off):** the F1 checkpoint gives 5/7 correct dev refusals, below the target-1 bar of 6/7. DU03 and DU07 are classified in-scope with p ≈ 0.98 and pass τ. Earlier dev figures (6/7) were probably measured with the keyword-rules classifier, because of the checkpoint-hash bug fixed in #33. Target 1 is scored on the held-out questions at the freeze. No τ change was made.
+
+## 2026-12-06 — Pin the EXT-F1 checkpoint on the Hub
+- **Owner:** Atul uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
+- **Decision:** `classifier.hub_revision` is now 93bd5840bcb8f59d40190a509b2789216074d680. The uploaded `model.safetensors` is byte-identical to the local checkpoint. `check_checkpoint_meta` passes against main's config and dataset. Loaded from the Hub with no local copy, `llm.make_classifier` returns "fine-tuned DistilBERT", not keyword rules, so the silent fallback that ran from #20 on ends once this is deployed.
+- **Also uploaded:** `tradelens_calibration.json` (T 1.52, OOS threshold 0.072). It is unused while `classifier.calibration.apply` is false (#34).
+
+## 2026-12-06 — EXT-F2: intent model comparison on val (table only; DistilBERT stays the target-2 model)
+- **Setup:** the F1 dataset (train 976 / val 221), 3 seeds each.
+  - Fine-tuning for DistilBERT and DeBERTa-v3-small uses the AC4.6 settings and class weights.
+  - MiniLM + logistic regression uses frozen sentence embeddings.
+  - SetFit on MiniLM uses 5 contrastive pairs per row, 1 epoch and max length 64. 20 pairs per row would have taken about 3.3 h per seed on this CPU.
+  - Results are in `reports/tables/model_compare_val.md`.
+
+  | Model | Macro-F1 (mean ± sd) | OOS recall | Train time per seed |
+  |---|---|---|---|
+  | SetFit-MiniLM | 0.881 ± 0.004 | 0.97 | ~51 min |
+  | MiniLM + LR | 0.838 ± 0 | 0.975 | 17 s |
+  | DeBERTa-v3-small | 0.807 ± 0.033 | 0.71 | ~23 min |
+  | DistilBERT | 0.803 ± 0.016 | 0.70 | ~15 min |
+
+  - DistilBERT reproduces the F1 run exactly.
+  - MiniLM + LR is deterministic, so its sd is 0.
+- **Decision:** reported only. DistilBERT stays the deployed model and the target-2 model (owner). Switching models would need a retrain, an owner upload and a new pin, and that is the owner's call after the freeze.
+- **Fixes found while running:**
+  - DeBERTa-v3's Hub weights are fp16, so `finetune` now casts to fp32. This is a no-op for DistilBERT.
+  - The SetFit argument is named `num_epochs`.
+  - `compare_intent_models.py` now saves each finished (family, seed) and resumes. Two crashes cost about 5 h before this.
+- **Hash guard:** `compare_models` and `setfit` sat inside `classifier`, so merging F2 would have changed the training hash. The app would then have fallen back to keyword rules again, as after #20. Both keys are now runtime-only. A new test pins the current config to the deployed checkpoint's meta (`tests/fixtures/deployed_checkpoint_meta.json`, copied from Hub revision 93bd584), so any future drift fails CI.
