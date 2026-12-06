@@ -1,0 +1,148 @@
+{
+  "rows": [
+    {
+      "family": "setfit_minilm",
+      "seed": 42,
+      "macro_f1": 0.8766873901518052,
+      "accuracy": 0.8733031674208145,
+      "oos_recall": 0.95,
+      "train_s": 3146.2213587749866
+    },
+    {
+      "family": "setfit_minilm",
+      "seed": 43,
+      "macro_f1": 0.8849133432512629,
+      "accuracy": 0.8823529411764706,
+      "oos_recall": 0.975,
+      "train_s": 3035.3630424369476
+    },
+    {
+      "family": "setfit_minilm",
+      "seed": 44,
+      "macro_f1": 0.8802587968519436,
+      "accuracy": 0.8778280542986425,
+      "oos_recall": 0.975,
+      "train_s": 3050.065333144972
+    },
+    {
+      "family": "minilm_lr",
+      "seed": 42,
+      "macro_f1": 0.8379027621796399,
+      "accuracy": 0.8416289592760181,
+      "oos_recall": 0.975,
+      "train_s": 17.20287790900329
+    },
+    {
+      "family": "minilm_lr",
+      "seed": 43,
+      "macro_f1": 0.8379027621796399,
+      "accuracy": 0.8416289592760181,
+      "oos_recall": 0.975,
+      "train_s": 17.066207400057465
+    },
+    {
+      "family": "minilm_lr",
+      "seed": 44,
+      "macro_f1": 0.8379027621796399,
+      "accuracy": 0.8416289592760181,
+      "oos_recall": 0.975,
+      "train_s": 16.62818966899067
+    },
+    {
+      "family": "deberta_v3_small",
+      "seed": 42,
+      "macro_f1": 0.8238873667290596,
+      "accuracy": 0.8235294117647058,
+      "oos_recall": 0.725,
+      "train_s": 1384.8793805860332
+    },
+    {
+      "family": "deberta_v3_small",
+      "seed": 43,
+      "macro_f1": 0.8279569344734411,
+      "accuracy": 0.8280542986425339,
+      "oos_recall": 0.675,
+      "train_s": 1406.5090063670068
+    },
+    {
+      "family": "deberta_v3_small",
+      "seed": 44,
+      "macro_f1": 0.7686087511799656,
+      "accuracy": 0.7692307692307693,
+      "oos_recall": 0.725,
+      "train_s": 1406.91249822604
+    },
+    {
+      "family": "distilbert",
+      "seed": 42,
+      "macro_f1": 0.7924494861914068,
+      "accuracy": 0.7963800904977375,
+      "oos_recall": 0.75,
+      "train_s": 913.5383650790318
+    },
+    {
+      "family": "distilbert",
+      "seed": 43,
+      "macro_f1": 0.7958318213176,
+      "accuracy": 0.8009049773755657,
+      "oos_recall": 0.65,
+      "train_s": 912.0068348560017
+    },
+    {
+      "family": "distilbert",
+      "seed": 44,
+      "macro_f1": 0.8211818805460339,
+      "accuracy": 0.8280542986425339,
+      "oos_recall": 0.7,
+      "train_s": 907.7647577599855
+    }
+  ],
+  "table": [
+    {
+      "family": "setfit_minilm",
+      "n_seeds": 3,
+      "macro_f1_mean": 0.8806198434183372,
+      "macro_f1_sd": 0.004124844489910863,
+      "accuracy_mean": 0.8778280542986425,
+      "oos_recall_mean": 0.9666666666666667,
+      "train_s_mean": 3077.2165781189688
+    },
+    {
+      "family": "minilm_lr",
+      "n_seeds": 3,
+      "macro_f1_mean": 0.8379027621796399,
+      "macro_f1_sd": 0.0,
+      "accuracy_mean": 0.8416289592760181,
+      "oos_recall_mean": 0.975,
+      "train_s_mean": 16.96575832601714
+    },
+    {
+      "family": "deberta_v3_small",
+      "n_seeds": 3,
+      "macro_f1_mean": 0.8068176841274889,
+      "macro_f1_sd": 0.03315240961299447,
+      "accuracy_mean": 0.8069381598793363,
+      "oos_recall_mean": 0.7083333333333334,
+      "train_s_mean": 1399.4336283930268
+    },
+    {
+      "family": "distilbert",
+      "n_seeds": 3,
+      "macro_f1_mean": 0.8031543960183468,
+      "macro_f1_sd": 0.015703588651116214,
+      "accuracy_mean": 0.8084464555052789,
+      "oos_recall_mean": 0.7000000000000001,
+      "train_s_mean": 911.103319231673
+    }
+  ],
+  "provenance": {
+    "config_hash": "48f730e87da1aa32fb5ec366e6c226e1f62732a1e05eb72da093d2bd9cd381b5",
+    "git_commit": "583b2224dd47427ffdffe4a914e1ffb982982d7d",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd"
+  }
+}

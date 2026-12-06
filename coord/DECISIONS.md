@@ -499,3 +499,26 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Owner:** Atul uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
 - **Decision:** `classifier.hub_revision` is now 93bd5840bcb8f59d40190a509b2789216074d680. The uploaded `model.safetensors` is byte-identical to the local checkpoint. `check_checkpoint_meta` passes against main's config and dataset. Loaded from the Hub with no local copy, `llm.make_classifier` returns "fine-tuned DistilBERT", not keyword rules, so the silent fallback that ran from #20 on ends once this is deployed.
 - **Also uploaded:** `tradelens_calibration.json` (T 1.52, OOS threshold 0.072). It is unused while `classifier.calibration.apply` is false (#34).
+
+## 2026-12-06 — EXT-F2: intent model comparison on val (table only; DistilBERT stays the target-2 model)
+- **Setup:** the F1 dataset (train 976 / val 221), 3 seeds each.
+  - Fine-tuning for DistilBERT and DeBERTa-v3-small uses the AC4.6 settings and class weights.
+  - MiniLM + logistic regression uses frozen sentence embeddings.
+  - SetFit on MiniLM uses 5 contrastive pairs per row, 1 epoch and max length 64. 20 pairs per row would have taken about 3.3 h per seed on this CPU.
+  - Results are in `reports/tables/model_compare_val.md`.
+
+  | Model | Macro-F1 (mean ± sd) | OOS recall | Train time per seed |
+  |---|---|---|---|
+  | SetFit-MiniLM | 0.881 ± 0.004 | 0.97 | ~51 min |
+  | MiniLM + LR | 0.838 ± 0 | 0.975 | 17 s |
+  | DeBERTa-v3-small | 0.807 ± 0.033 | 0.71 | ~23 min |
+  | DistilBERT | 0.803 ± 0.016 | 0.70 | ~15 min |
+
+  - DistilBERT reproduces the F1 run exactly.
+  - MiniLM + LR is deterministic, so its sd is 0.
+- **Decision:** reported only. DistilBERT stays the deployed model and the target-2 model (owner). Switching models would need a retrain, an owner upload and a new pin, and that is the owner's call after the freeze.
+- **Fixes found while running:**
+  - DeBERTa-v3's Hub weights are fp16, so `finetune` now casts to fp32. This is a no-op for DistilBERT.
+  - The SetFit argument is named `num_epochs`.
+  - `compare_intent_models.py` now saves each finished (family, seed) and resumes. Two crashes cost about 5 h before this.
+- **Hash guard:** `compare_models` and `setfit` sat inside `classifier`, so merging F2 would have changed the training hash. The app would then have fallen back to keyword rules again, as after #20. Both keys are now runtime-only. A new test pins the current config to the deployed checkpoint's meta (`tests/fixtures/deployed_checkpoint_meta.json`, copied from Hub revision 93bd584), so any future drift fails CI.

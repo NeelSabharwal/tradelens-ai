@@ -170,6 +170,12 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
+  compare_models:                            # EXT-F2: val comparison table only; DistilBERT stays the target-2 model
+    distilbert: distilbert/distilbert-base-uncased
+    deberta_v3_small: microsoft/deberta-v3-small
+    minilm_lr: sentence-transformers/all-MiniLM-L6-v2
+    setfit_minilm: sentence-transformers/all-MiniLM-L6-v2
+  setfit: {num_iterations: 5, num_epochs: 1, batch_size: 16, max_length: 64}   # setfit.TrainingArguments names; 5 pairs/row and length 64 (as DistilBERT) keep CPU time ~15 min/seed
   calibration:                               # EXT-F3 (SPEC §1.1 E2): fitted on val only; the frozen run applies the saved rule only if apply is true
     apply: false                             # EXT-F3b dev check (6 Dec): on raises dev false refusals to 3/19 (limit 2); off. Turning it on in the app needs the owner
     n_bins: 10

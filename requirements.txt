@@ -16,6 +16,9 @@ tokenizers==0.23.3
 safetensors==0.8.0
 huggingface-hub==2.5.0
 sentence-transformers==6.3.0
+setfit==1.2.0
+sentencepiece==0.2.3
+protobuf==7.36.2
 faiss-cpu==1.16.0
 gradio==6.33.0
 pytest==9.2.0

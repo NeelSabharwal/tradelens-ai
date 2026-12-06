@@ -363,7 +363,9 @@ def subsample_groups(df, n, seed):
     return df.loc[df["group_id"].isin(chosen)]
 
 
-_RUNTIME_ONLY_KEYS = {
+_RUNTIME_ONLY_KEYS = {  # settings that never change the deployed checkpoint's weights
+    "compare_models",
+    "setfit",
     "calibration",
     "significance",
     "hub_id",
@@ -484,8 +486,8 @@ def write_results_table(rows, cfg, name):
     return path
 
 
-def finetune(train_df, val_df, cfg, seed, out_dir=None):
-    """Fine-tune DistilBERT and optionally save the best validation epoch."""
+def finetune(train_df, val_df, cfg, seed, out_dir=None, base=None):
+    """Fine-tune an encoder and optionally save the best validation epoch."""
     import torch
     from torch.utils.data import DataLoader
     from transformers import (
@@ -501,10 +503,11 @@ def finetune(train_df, val_df, cfg, seed, out_dir=None):
     torch.manual_seed(seed)
     set_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    tokenizer = AutoTokenizer.from_pretrained(settings["base"])
+    base = settings["base"] if base is None else base
+    tokenizer = AutoTokenizer.from_pretrained(base)
     model = AutoModelForSequenceClassification.from_pretrained(
-        settings["base"], num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
-    ).to(device)
+        base, num_labels=len(classes), id2label=dict(enumerate(classes)), label2id=label2id
+    ).float().to(device)  # some bases (e.g. DeBERTa-v3) ship fp16 weights; train in fp32 like DistilBERT
     model.config.intent_max_length = settings["max_length"]
     model.config.intent_fallback_threshold = settings["fallback_threshold"]
     model.config.intent_fallback_label = settings["fallback_label"]

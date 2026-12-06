@@ -106,6 +106,10 @@ intent-baselines:
 classifier:
 	$(PY) scripts/train_classifier.py
 
+.PHONY: compare-intent-models
+compare-intent-models:
+	PYTHONPATH=$(CURDIR)/src $(PY) scripts/compare_intent_models.py
+
 calibrate:
 	$(PY) scripts/calibrate_classifier.py
 
