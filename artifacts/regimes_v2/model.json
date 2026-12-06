@@ -1,0 +1,50 @@
+{
+  "config_hash": "5e85e684e7ad2f175f155449532f80e9640d20871f48e4cf0492e23d7ad4f3c1",
+  "git_commit": "1cca692a4212823a1fb04f2b053004ee7dccf442",
+  "k": 2,
+  "method": "kmeans",
+  "methods": [
+    {
+      "ari_bootstrap": 0.9705398801651516,
+      "davies_bouldin": 1.4469783052304939,
+      "eligible": true,
+      "method": "kmeans",
+      "min_share": 0.44564145894944374,
+      "n_clusters": 2.0,
+      "noise_share": 0.0,
+      "silhouette": 0.2420451383557135
+    },
+    {
+      "ari_bootstrap": 0.9713988897994204,
+      "davies_bouldin": 2.117018217119698,
+      "eligible": true,
+      "method": "gmm",
+      "min_share": 0.4569778904379665,
+      "n_clusters": 2.0,
+      "noise_share": 0.0,
+      "silhouette": 0.17051923065661947
+    },
+    {
+      "ari_bootstrap": 0.6035219493117616,
+      "davies_bouldin": 1.283107222631579,
+      "eligible": false,
+      "method": "ward",
+      "min_share": 0.2692578510069004,
+      "n_clusters": 2.0,
+      "noise_share": 0.0,
+      "silhouette": 0.25044772710179247
+    },
+    {
+      "ari_bootstrap": null,
+      "davies_bouldin": null,
+      "eligible": false,
+      "method": "hdbscan",
+      "min_share": null,
+      "n_clusters": null,
+      "noise_share": null,
+      "silhouette": null
+    }
+  ],
+  "n_train_rows": 42606,
+  "seed": 42
+}

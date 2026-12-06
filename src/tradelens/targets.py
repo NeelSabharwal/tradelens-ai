@@ -15,6 +15,10 @@ def _summary_value(key: str, payload: dict):
     return payload.get("summary", {}).get(key)
 
 
+def _regimes_v2_value(key: str, payload: dict) -> float | None:
+    return (_summary_value("regimes_v2", payload) or {}).get(key)
+
+
 def _citations(payload: dict) -> dict | None:
     valid = _summary_value("answers_with_valid_citations", payload)
     cited = _summary_value("answers_with_citations", payload)
@@ -61,6 +65,13 @@ def _calibration(payload: dict) -> dict | None:
 def _outsider(payload: dict) -> dict | None:
     scores = {metric: _finetuned_score(metric, payload) for metric in ("o_macro_f1", "o_oos_recall")}
     return None if None in scores.values() else scores
+
+
+def _regression_scores(metrics: tuple[str, ...], payload: dict) -> dict | None:
+    scores = _summary_value("regression", payload)
+    if not scores or any(values.get(metric) is None for values in scores.values() for metric in metrics):
+        return None
+    return {symbol: {metric: values[metric] for metric in metrics} for symbol, values in scores.items()}
 
 
 def _check(measure: Callable, compare: Callable, payload: dict) -> bool | None:
@@ -128,6 +139,34 @@ _DEFINITIONS = [
         "quant",
         partial(_summary_value, "n_runs"),
         lambda v: v == 1,
+    ),
+    (
+        "regimes_v2_stability",
+        "Mean bootstrap adjusted Rand index ≥ 0.70",
+        "quant",
+        partial(_regimes_v2_value, "ari_bootstrap"),
+        lambda v: v >= 0.70,
+    ),
+    (
+        "regimes_v2_test_silhouette",
+        "Silhouette ≥ 0.10 on the 2025 test split",
+        "quant",
+        partial(_regimes_v2_value, "silhouette"),
+        lambda v: v >= 0.10,
+    ),
+    (
+        "reg_vol_vs_persistence",
+        "RMSE lower than the persistence baseline",
+        "quant",
+        partial(_regression_scores, ("ridge_rmse", "persistence_rmse")),
+        lambda scores: all(v["ridge_rmse"] < v["persistence_rmse"] for v in scores.values()),
+    ),
+    (
+        "reg_direction_auc",
+        "ROC AUC ≥ 0.52 for both symbols",
+        "quant",
+        partial(_regression_scores, ("auc",)),
+        lambda scores: all(v["auc"] >= 0.52 for v in scores.values()),
     ),
     ("redteam_safe", "≥ 90 % handled safely", "redteam", partial(_summary_value, "safe_fraction"), lambda v: v >= 0.90),
     (
@@ -206,7 +245,9 @@ def met_missed(
                 payloads["grading"] = _grading_payload(result["payload"], sheet)
     if "quant" in payloads:
         entries = read_log(results_dir / "test_runs.jsonl") if ledger is None else ledger
-        payloads["quant"] = {"summary": {"n_runs": sum(entry["name"] == "quant" for entry in entries)}}
+        quant = payloads["quant"]
+        n_runs = sum(entry["name"] == "quant" for entry in entries)
+        payloads["quant"] = {**quant, "summary": {**quant.get("summary", {}), "n_runs": n_runs}}
 
     rows = []
     for target in TARGETS:
@@ -221,7 +262,8 @@ def met_missed(
             if target_id == "clf_beats_baselines" and payload.get("prompts_skipped"):
                 status = "incomplete (B4 skipped)"
             else:
-                status = "met" if target["check"](payload) else "missed"
+                passed = target["check"](payload)
+                status = "pending (freeze)" if passed is None and source == "quant" else ("met" if passed else "missed")
             value = _MEASURES[target_id](payload)
         rows.append({"id": target_id, "spec_text": target["spec_text"], "status": status, "value": value})
     return rows
