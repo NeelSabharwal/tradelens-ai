@@ -73,9 +73,10 @@ def _quant_cards(cfg: dict) -> Path:
 
 
 def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
-    from tradelens import chunking, index, llm
+    from tradelens import chunking, index, llm, tool
 
     source = _quant_cards(cfg)
+    run_tool = tool.make_tool(cfg)
     cfg = archive_cfg(cfg, run)
     shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"])
     cfg["ask"]["card_split"] = "test"
@@ -87,7 +88,7 @@ def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.P
     classify, classifier_name = llm.make_classifier(cfg)
     retrieve = llm.make_retriever(cfg)
     generate = llm.make_generate(cfg, backend, device)
-    pipeline = ask.Pipeline(cfg, classify, retrieve, generate)
+    pipeline = ask.Pipeline(cfg, classify, retrieve, generate, tool=run_tool)
     return pipeline, {
         "backend": backend,
         "classifier": classifier_name,

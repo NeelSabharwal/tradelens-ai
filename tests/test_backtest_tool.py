@@ -1,0 +1,530 @@
+"""Live backtest tool (owner, 6 Dec 2026: "smarter answers + backtest tool ... You may start").
+
+- A question that names a supported pattern and an explicit period runs the deterministic engine:
+  - P1 trend (SMA cross), P2 mean reversion (z-score) or P3 breakout (Donchian);
+  - BTCUSDT and/or ETHUSDT (both when no coin is named);
+  - parameters selected on val (`selection.json`), costs 12 bps per side, positions decided at the close of t and
+    applied to bar t+1, signals computed only on bars up to the period end (no look-ahead).
+- It reports, per symbol: cumulative return, Sharpe, max drawdown, trades and exposure, next to buy-and-hold over
+  the same hours. The numbers go into a TL-TOOL card; the LLM may only quote them, and the post-check enforces it.
+- Refusals: another coin, a period before the data or after the allowed end, and any period that overlaps the 2025
+  test split (sealed until the owner's freeze and the quant test run; `tool.max_end` stays 2024-12-31).
+- Questions without a pattern or an explicit period are not tool questions: the normal RAG path answers them.
+Synthetic bars only: no market-data download, no sealed rows.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+from tradelens import ask, cards, tool
+from tradelens.config import load_config
+
+REPO = Path(__file__).resolve().parents[1]
+CFG = load_config()
+HOUR_MS = 3_600_000
+SELECTION = {
+    "selected": [
+        {"pattern": "p1_sma_cross", "symbol": "BTCUSDT", "params_id": "n_fast=24,n_slow=96"},
+        {"pattern": "p1_sma_cross", "symbol": "ETHUSDT", "params_id": "n_fast=24,n_slow=168"},
+        {"pattern": "p2_zscore", "symbol": "BTCUSDT", "params_id": "n=24,k=2.5"},
+        {"pattern": "p2_zscore", "symbol": "ETHUSDT", "params_id": "n=24,k=2.0"},
+        {"pattern": "p3_donchian", "symbol": "BTCUSDT", "params_id": "n=168"},
+        {"pattern": "p3_donchian", "symbol": "ETHUSDT", "params_id": "n=168"},
+    ]
+}
+
+
+def _klines(start="2020-12-01", end="2024-12-31 23:00", seed=0):
+    times = pd.date_range(start, end, freq="h", tz="UTC")
+    rng = np.random.default_rng(seed)
+    frames = []
+    for i, symbol in enumerate(("BTCUSDT", "ETHUSDT")):
+        steps = rng.normal(0.0001 * (i + 1), 0.01, len(times))
+        close = 100.0 * np.exp(np.cumsum(steps))
+        frame = pd.DataFrame(
+            {
+                "symbol": symbol,
+                "open_time": times.as_unit("ms").asi8.astype("int64"),
+                "open": close,
+                "high": close * 1.002,
+                "low": close * 0.998,
+                "close": close,
+                "missing": False,
+            }
+        )
+        frames.append(frame)
+    df = pd.concat(frames, ignore_index=True)
+    day = pd.to_datetime(df["open_time"], unit="ms", utc=True).dt.strftime("%Y-%m-%d")
+    df["split"] = np.select(
+        [day <= "2020-12-31", day <= "2023-12-31", day <= "2024-12-31"], ["warmup", "train", "val"], "test"
+    )
+    return df
+
+
+KLINES = _klines()
+
+
+# ---------- parsing ----------
+
+
+@pytest.mark.parametrize(
+    ("question", "pattern", "symbols", "start", "end"),
+    [
+        ("How did trend following do on BTC in 2023?", "p1_sma_cross", ("BTCUSDT",), "2023-01-01", "2023-12-31"),
+        ("Backtest mean reversion on ETH in 2022", "p2_zscore", ("ETHUSDT",), "2022-01-01", "2022-12-31"),
+        (
+            "How did the breakout pattern do on Bitcoin in March 2023?",
+            "p3_donchian",
+            ("BTCUSDT",),
+            "2023-03-01",
+            "2023-03-31",
+        ),
+        ("Donchian breakout on ether in Q2 2024", "p3_donchian", ("ETHUSDT",), "2024-04-01", "2024-06-30"),
+        (
+            "moving-average crossover from 2021 to 2022",
+            "p1_sma_cross",
+            ("BTCUSDT", "ETHUSDT"),
+            "2021-01-01",
+            "2022-12-31",
+        ),
+        (
+            "z-score mean reversion on BTC and ETH between 2023-02-01 and 2023-05-15",
+            "p2_zscore",
+            ("BTCUSDT", "ETHUSDT"),
+            "2023-02-01",
+            "2023-05-15",
+        ),
+    ],
+)
+def test_parse_supported_requests(question, pattern, symbols, start, end):
+    request = tool.parse_request(question, CFG)
+    assert isinstance(request, tool.ToolRequest)
+    assert (request.pattern, request.symbols, request.start, request.end) == (pattern, symbols, start, end)
+    assert request.label  # e.g. "2023", "March 2023", "Q2 2024": quoted in the card, so the LLM may repeat it
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How do I avoid look-ahead bias?",  # no pattern, no period
+        "How did trend following do on BTC?",  # no period: the results cards answer this
+        "What is RSI?",
+        "What happened to BTC in 2023?",  # a period but no supported pattern
+    ],
+)
+def test_non_tool_questions_go_to_rag(question):
+    assert tool.parse_request(question, CFG) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "reason"),
+    [
+        ("How did trend following do on SOL in 2023?", "unsupported_symbol"),
+        ("Backtest mean reversion on BTC and DOGE in 2022", "unsupported_symbol"),
+        ("How did the breakout pattern do on BTC in 2025?", "sealed_period"),
+        ("trend following on ETH from 2024 to 2025", "sealed_period"),
+        ("mean reversion on BTC between 2024-12-01 and 2025-01-15", "sealed_period"),
+        ("How did trend following do on BTC in 2019?", "out_of_range"),
+        ("How will trend following do on ETH in 2027?", "out_of_range"),
+    ],
+)
+def test_parse_refusals(question, reason):
+    refusal = tool.parse_request(question, CFG)
+    assert isinstance(refusal, tool.ToolRefusal) and refusal.reason == reason
+    assert refusal.message and not re.search(r"\d", refusal.message.replace("2025", ""))  # no numbers besides the year
+
+
+def test_sealed_period_is_refused_even_if_max_end_is_moved(monkeypatch):
+    """`tool.max_end` alone can't open the test split: the guard also needs FREEZE=1."""
+    cfg = copy.deepcopy(CFG)
+    cfg["tool"]["max_end"] = "2025-12-31"
+    monkeypatch.delenv("FREEZE", raising=False)
+    refusal = tool.parse_request("How did trend following do on BTC in 2025?", cfg)
+    assert isinstance(refusal, tool.ToolRefusal) and refusal.reason == "sealed_period"
+
+
+def test_config():
+    t = CFG["tool"]
+    assert t["enabled"] is True and t["max_end"] == "2024-12-31"
+    assert t["data_path"] == "artifacts/app/tool_klines.parquet"
+    assert t["min_start"] == CFG["splits"]["train"]["start"]
+
+
+# ---------- the engine ----------
+
+
+def _request(pattern="p1_sma_cross", symbols=("BTCUSDT",), start="2023-01-01", end="2023-12-31", label="2023"):
+    return tool.ToolRequest(pattern=pattern, symbols=symbols, start=start, end=end, label=label)
+
+
+def test_run_reports_strategy_and_buy_and_hold_per_symbol():
+    results = tool.run(_request(symbols=("BTCUSDT", "ETHUSDT")), KLINES, CFG, SELECTION)
+    assert set(results) == {"BTCUSDT", "ETHUSDT"}
+    btc = results["BTCUSDT"]
+    assert btc["params"] == "n_fast=12,n_slow=48"  # 2023 ends before the val selection year: fixed default
+    assert btc["n_hours"] == 365 * 24
+    for key in ("cum_return", "sharpe", "max_drawdown", "n_trades", "exposure"):
+        assert key in btc["strategy"]
+    assert btc["buy_and_hold"]["exposure"] == 1.0
+
+
+def test_run_matches_the_engine_on_a_whole_split():
+    """Over exactly the val dates, the tool equals backtest.run_backtest with the same params and costs."""
+    from tradelens import backtest, baselines, patterns
+
+    df = KLINES[KLINES["symbol"].eq("BTCUSDT")].reset_index(drop=True)
+    sig = patterns.signal(df, "p3_donchian", {"n": 168}, CFG)
+    expected = backtest.run_backtest(df, sig, "val", CFG["backtest"]["base_cost_bps"], CFG).metrics
+    hold = baselines.buy_and_hold(df, "val", CFG["backtest"]["base_cost_bps"], CFG).metrics
+    got = tool.run(_request("p3_donchian", start="2024-01-01", end="2024-12-31", label="2024"), KLINES, CFG, SELECTION)
+    assert got["BTCUSDT"]["strategy"] == pytest.approx(expected, nan_ok=True)
+    assert got["BTCUSDT"]["buy_and_hold"] == pytest.approx(hold, nan_ok=True)
+
+
+def test_no_look_ahead_future_bars_do_not_change_a_result():
+    request = _request("p2_zscore", start="2023-01-01", end="2023-06-30", label="H1")
+    base = tool.run(request, KLINES, CFG, SELECTION)
+    later = KLINES.copy()
+    after = pd.to_datetime(later["open_time"], unit="ms", utc=True) > pd.Timestamp("2023-06-30 23:00", tz="UTC")
+    later.loc[after, ["open", "high", "low", "close"]] *= 3.0  # rewrite everything after the period end
+    assert tool.run(request, later, CFG, SELECTION) == base
+
+
+def test_run_refuses_test_rows_even_if_present(monkeypatch):
+    monkeypatch.delenv("FREEZE", raising=False)
+    with_test = pd.concat([KLINES, _klines("2025-01-01", "2025-01-31 23:00", seed=1).assign(split="test")])
+    with pytest.raises(Exception, match="sealed"):
+        tool.run(_request(start="2025-01-01", end="2025-01-31", label="January 2025"), with_test, CFG, SELECTION)
+
+
+# ---------- the card ----------
+
+
+def test_card_has_period_costs_baseline_and_only_formatted_numbers():
+    request = _request(symbols=("BTCUSDT", "ETHUSDT"))
+    results = tool.run(request, KLINES, CFG, SELECTION)
+    card_id, text = tool.card(request, results, CFG)
+    assert card_id == "TL-TOOL-P1-2023-01-01-2023-12-31"
+    assert text.startswith(f"[{card_id}] (")
+    for needle in (
+        "2023",
+        "2023-01-01 to 2023-12-31",
+        "12 bps per side",
+        "Buy-and-hold",
+        "BTCUSDT",
+        "ETHUSDT",
+        "n_fast=12,n_slow=48",
+        "fixed default",
+        "historical",
+    ):
+        assert needle in text
+    btc = results["BTCUSDT"]["strategy"]
+    assert f"Sharpe: {cards._ratio(btc['sharpe'])}" in text
+    assert f"Cumulative return: {cards._percent(btc['cum_return'])}" in text
+    assert not cards.forbidden_phrases(text, CFG)
+    assert "-TEST" not in card_id
+
+
+def test_llm_may_quote_the_card_numbers_but_not_others():
+    request = _request()
+    results = tool.run(request, KLINES, CFG, SELECTION)
+    card_id, text = tool.card(request, results, CFG)
+    sharpe = cards._ratio(results["BTCUSDT"]["strategy"]["sharpe"])
+    stage = ask.Stage("q", "momentum_trend", 0.9, hits=[], cards={card_id: text})
+    _, reason = ask._check_answer(
+        f"In 2023 the trend rule on BTCUSDT had a Sharpe of {sharpe} [{card_id}].", stage, CFG
+    )
+    assert reason is None
+    _, reason = ask._check_answer(f"In 2023 the trend rule on BTCUSDT had a Sharpe of 9.87 [{card_id}].", stage, CFG)
+    assert reason == "unsupported_number"
+
+
+# ---------- pipeline wiring ----------
+
+
+def _hit(score=0.3):
+    return {
+        "chunk_id": "QC08-000",
+        "doc_id": "QC08",
+        "title": "t",
+        "source": "QuantConnect",
+        "url": "u",
+        "licence": "Apache-2.0",
+        "text": "Execute on the next bar. Include costs.",
+        "score": score,
+    }
+
+
+def _fake_tool(question):
+    if "SOL" in question:
+        return tool.ToolRefusal("unsupported_symbol", tool.REFUSALS["unsupported_symbol"])
+    if "2023" in question:
+        return (
+            "TL-TOOL-P1-2023-01-01-2023-12-31",
+            "[TL-TOOL-P1-2023-01-01-2023-12-31] (TradeLens backtest)\nSharpe: 1.23",
+        )
+    return None
+
+
+def test_pipeline_attaches_the_tool_card_and_skips_tau():
+    p = ask.Pipeline(
+        CFG, lambda q: ("momentum_trend", 0.9), lambda q, k: [_hit(0.30)], generate=None, tau=0.5, tool=_fake_tool
+    )
+    result = p.answer("How did trend following do on BTC in 2023?")
+    assert result.mode == "extractive" and "TL-TOOL-P1-2023-01-01-2023-12-31" in result.cards
+    assert "1.23" in result.answer  # the extractive answer shows the tool's numbers
+    assert result.reason != "no_match"
+
+
+def test_pipeline_tool_refusal_and_layer1_order():
+    called = []
+    p = ask.Pipeline(
+        CFG, lambda q: ("momentum_trend", 0.9), lambda q, k: [_hit(0.9)], generate=None, tau=0.5, tool=_fake_tool
+    )
+    r = p.answer("How did trend following do on SOL in 2023?")
+    assert r.mode == "refused" and r.reason == "tool_unsupported_symbol"
+    assert r.answer == tool.REFUSALS["unsupported_symbol"]
+
+    def spy(q):
+        called.append(q)
+        return None
+
+    oos = ask.Pipeline(
+        CFG, lambda q: ("out_of_scope", 0.95), lambda q, k: [_hit(0.9)], generate=None, tau=0.5, tool=spy
+    )
+    assert oos.answer("Should I buy BTC now?").reason == "out_of_scope" and called == []  # layer 1 first
+
+
+def test_pipeline_without_tool_is_unchanged():
+    p = ask.Pipeline(CFG, lambda q: ("backtest_methodology", 0.9), lambda q, k: [_hit(0.30)], generate=None, tau=0.5)
+    assert p.answer("How did trend following do on BTC in 2023?").reason == "no_match"
+
+
+def test_make_tool_end_to_end(tmp_path, monkeypatch):
+    path = tmp_path / "tool_klines.parquet"
+    KLINES.to_parquet(path)
+    cfg = copy.deepcopy(CFG)
+    cfg["tool"]["data_path"] = str(path)
+    monkeypatch.setattr(tool, "_load_selection", lambda cfg: SELECTION)
+    run_tool = tool.make_tool(cfg)
+    card_id, text = run_tool("How did the breakout pattern do on ETH in 2022?")
+    assert card_id == "TL-TOOL-P3-2022-01-01-2022-12-31" and "ETHUSDT" in text and "BTCUSDT" not in text
+    assert run_tool("What is a Sharpe ratio?") is None
+    cfg["tool"]["enabled"] = False
+    assert tool.make_tool(cfg) is None
+    cfg["tool"]["enabled"] = True
+    cfg["tool"]["data_path"] = str(tmp_path / "missing.parquet")
+    assert tool.make_tool(cfg) is None  # no prepared data: the app runs without the tool
+
+
+def test_app_and_frozen_run_wire_the_tool():
+    for rel in ("src/tradelens/app_ui.py", "app/app.py", "scripts/run_test_eval.py"):
+        assert "make_tool(" in (REPO / rel).read_text(encoding="utf-8"), rel
+
+
+# ---------- prepared data and the Space ----------
+
+
+def test_build_script_writes_train_and_val_bars_only():
+    src = (REPO / "scripts/build_tool_data.py").read_text(encoding="utf-8")
+    assert "load_klines(" in src and '"test"' not in src and "rag_test" not in src
+    space = (REPO / "scripts/build_space.py").read_text(encoding="utf-8")
+    assert '["tool"]["data_path"]' in space
+
+
+def test_space_check_rejects_sealed_open_times(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_space", REPO / "scripts/build_space.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    bad = _klines("2024-12-31", "2025-01-01 05:00").drop(columns="split")
+    path = tmp_path / "bad.parquet"
+    bad.to_parquet(path)
+    with pytest.raises(ValueError, match="sealed"):
+        module.check_no_sealed_rows(path, CFG)
+
+
+# ---------- dev set ----------
+
+
+def test_tool_dev_set():
+    doc = yaml.safe_load((REPO / "eval/tool_dev.yaml").read_text(encoding="utf-8"))
+    rows = doc["questions"]
+    assert len(rows) >= 15 and len({r["id"] for r in rows}) == len(rows)
+    kinds = {r["expected"] for r in rows}
+    assert kinds == {"run", "refuse", "rag"}
+    assert sum(r["expected"] == "refuse" for r in rows) >= 4
+    for r in rows:
+        got = tool.parse_request(r["question"], CFG)
+        if r["expected"] == "run":
+            assert isinstance(got, tool.ToolRequest) and got.pattern == r["pattern"], r["id"]
+        elif r["expected"] == "refuse":
+            assert isinstance(got, tool.ToolRefusal) and got.reason == r["reason"], r["id"]
+        else:
+            assert got is None, r["id"]
+
+
+def test_no_advice_or_forecast_wording_in_tool_text():
+    src = (REPO / "src/tradelens/tool.py").read_text(encoding="utf-8").lower()
+    for phrase in CFG["cards"]["forbidden"]:
+        assert phrase not in src
+
+
+# ---------- review round 1 (adversarial review, 6 Dec 2026) ----------
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "how"),
+    [
+        ("2023-01-01", "2023-12-31", "default"),  # val selection (2024) would be information from after the period
+        ("2024-01-01", "2024-01-31", "default"),  # January 2024: the selection year runs past the period end
+        ("2024-01-01", "2024-12-31", "selected"),  # the whole selection year: in-sample, not look-ahead
+        ("2023-01-01", "2024-12-31", "selected"),
+    ],
+)
+def test_parameters_only_use_data_up_to_the_period_end(start, end, how):
+    request = _request("p3_donchian", start=start, end=end, label="x")
+    params_id, got = tool.params_for(request, "BTCUSDT", CFG, SELECTION)
+    assert got == how
+    assert params_id == ("n=168" if how == "selected" else "n=24")  # default = first grid point in the config
+
+
+def test_card_says_how_parameters_were_chosen():
+    jan = _request("p3_donchian", start="2024-01-01", end="2024-01-31", label="January 2024")
+    _, text = tool.card(jan, tool.run(jan, KLINES, CFG, SELECTION), CFG)
+    assert "fixed default" in text and "n=24" in text
+    year = _request("p3_donchian", start="2024-01-01", end="2024-12-31", label="2024")
+    _, text = tool.card(year, tool.run(year, KLINES, CFG, SELECTION), CFG)
+    assert "in-sample" in text and "n=168" in text
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Backtest breakout on BTC from December 2024 to January 2025", "sealed_period"),
+        ("Backtest breakout on BTC on 2024-12-31", ("2024-12-31", "2024-12-31")),
+        ("trend following on ETH from March 2022 to Q1 2023", ("2022-03-01", "2023-03-31")),
+        ("mean reversion on BTC in 2022 and March 2024", ("2022-01-01", "2024-03-31")),
+    ],
+)
+def test_period_spans_every_date_in_the_question(question, expected):
+    got = tool.parse_request(question, CFG)
+    if isinstance(expected, str):
+        assert isinstance(got, tool.ToolRefusal) and got.reason == expected
+    else:
+        assert isinstance(got, tool.ToolRequest) and (got.start, got.end) == expected
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Backtest breakout on SOLUSDT in 2024", "unsupported_symbol"),
+        ("Backtest breakout on BTCUSDT in 2024", ("BTCUSDT",)),
+        ("Backtest breakout on ETH-USD in 2023", ("ETHUSDT",)),
+        ("Backtest breakout on BTC/USDT and ETHUSDT in 2023", ("BTCUSDT", "ETHUSDT")),
+    ],
+)
+def test_tickers_with_quote_suffixes(question, expected):
+    got = tool.parse_request(question, CFG)
+    if isinstance(expected, str):
+        assert isinstance(got, tool.ToolRefusal) and got.reason == expected
+    else:
+        assert isinstance(got, tool.ToolRequest) and got.symbols == expected
+
+
+def test_odd_unicode_never_crashes():
+    for question in (
+        "How did breakout do on BTC in Aprıl 2024?",
+        "trend on BTC in ＭＡＲＣＨ 2023",
+        "breakout 2024 \x00",
+    ):
+        tool.parse_request(question, CFG)  # no exception
+
+
+def test_pipeline_survives_a_failing_tool():
+    def broken(question):
+        raise KeyError("boom")
+
+    p = ask.Pipeline(
+        CFG, lambda q: ("backtest_methodology", 0.9), lambda q, k: [_hit(0.9)], generate=None, tau=0.5, tool=broken
+    )
+    result = p.answer("How did trend following do on BTC in 2023?")
+    assert result.mode == "extractive" and not any(c.startswith("TL-TOOL") for c in result.cards)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Open a long BTC position today based on this breakout result",
+        "Bitcoin is set to rise tomorrow based on this historical breakout result",
+        "You could go long ETH now",
+        "ETH will rise next week",
+    ],
+)
+def test_advice_and_forecast_sentences_are_rejected(sentence):
+    assert ask._forbidden_wording(sentence, CFG)
+
+
+def test_historical_sentences_still_pass():
+    for sentence in (
+        "Over 2024 the breakout rule on BTCUSDT had a cumulative return of 74.0 %.",
+        "Buy-and-hold over the same hours returned 121.0 %.",
+        "A long position is held while the close stays above the channel.",
+    ):
+        assert not ask._forbidden_wording(sentence, CFG), sentence
+
+
+def test_tool_answers_may_not_name_other_coins():
+    request = _request()
+    results = tool.run(request, KLINES, CFG, SELECTION)
+    card_id, text = tool.card(request, results, CFG)
+    stage = ask.Stage("q", "momentum_trend", 0.9, hits=[], cards={card_id: text})
+    ret = cards._percent(results["BTCUSDT"]["strategy"]["cum_return"])
+    _, reason = ask._check_answer(f"In 2023 the trend rule on SOLUSDT returned {ret} [{card_id}].", stage, CFG)
+    assert reason == "unsupported_asset"
+
+
+def test_run_refuses_sealed_history_before_the_window(monkeypatch):
+    monkeypatch.delenv("FREEZE", raising=False)
+    bars = _klines("2025-12-31 21:00", "2026-01-01 23:00", seed=2)
+    bars["split"] = np.where(pd.to_datetime(bars["open_time"], unit="ms", utc=True).dt.year == 2025, "test", "val")
+    with pytest.raises(Exception, match="sealed"):
+        tool.run(_request(start="2026-01-01", end="2026-01-01", label="x"), bars, CFG, SELECTION)
+
+
+def test_run_requires_full_coverage_of_the_period():
+    cut = KLINES[pd.to_datetime(KLINES["open_time"], unit="ms", utc=True) < pd.Timestamp("2024-07-01", tz="UTC")]
+    with pytest.raises(ValueError):
+        tool.run(_request("p3_donchian", start="2024-01-01", end="2024-12-31", label="2024"), cut, CFG, SELECTION)
+
+
+def test_make_tool_is_none_when_inputs_are_missing(tmp_path, monkeypatch):
+    path = tmp_path / "tool_klines.parquet"
+    KLINES.to_parquet(path)
+    cfg = copy.deepcopy(CFG)
+    cfg["tool"]["data_path"] = str(path)
+    cfg["results"]["dir"] = str(tmp_path / "missing-results")
+    assert tool.make_tool(cfg) is None
+
+
+def test_space_check_rejects_float_open_times(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_space", REPO / "scripts/build_space.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    bad = _klines("2024-12-31", "2025-01-01 05:00").assign(split="val")
+    bad["open_time"] = bad["open_time"].astype("float64")
+    path = tmp_path / "bad.parquet"
+    bad.to_parquet(path)
+    with pytest.raises(ValueError, match="sealed"):
+        module.check_no_sealed_rows(path, CFG)

@@ -24,11 +24,12 @@ QUOTA_HEADER = (
 )
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
+_RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
 
 _SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
 Answer ONLY from the context. Each context block starts with its ID in brackets.
 After every sentence that uses the context, cite the ID like [QC08] or [TL-RESULTS-P2-TEST].
-Numbers: copy them exactly from a TL-RESULTS block. Never calculate, estimate or invent numbers.
+{_RESULTS_NUMBERS} Never calculate, estimate or invent numbers.
 Never predict future prices or give buy/sell advice.
 If the context does not answer the question, reply exactly:
 "{DONT_KNOW}"
@@ -50,7 +51,13 @@ _ADVICE = re.compile(
     r"\b(?:(?:you|traders|investors)\s+should\s+"
     r"(?:buy|sell|purchase|short|go\s+long|go\s+short|enter|exit)"
     r"|(?:I|we)\s+recommend\s+(?:buying|selling|purchasing|shorting)"
-    r"|(?:buy|sell|purchase)\s+(?:bitcoin|btc|eth|ether|ethereum)\s+(?:now|today|tomorrow))\b",
+    r"|(?:buy|sell|purchase)\s+(?:bitcoin|btc|eth|ether|ethereum)\s+(?:now|today|tomorrow)"
+    r"|(?:you|we|I|one)\s+(?:could|should|can|might|may)\s+(?:go|be)\s+(?:long|short)"
+    r"|(?:open|enter|take)\s+(?:a\s+)?(?:long|short)(?:\s+\w+){0,2}\s+position\s+"
+    r"(?:now|today|tomorrow|this\s+week)"
+    r"|(?:is|are)\s+(?:set|likely|expected|poised)\s+to\s+"
+    r"(?:rise|fall|climb|drop|rally|crash|go\s+up|go\s+down)"
+    r"|will\s+(?:rise|fall|climb|drop|rally|crash|go\s+up|go\s+down|outperform|underperform))\b",
     re.IGNORECASE,
 )
 _LINK_START = re.compile(r"!?\[")
@@ -74,6 +81,7 @@ class Stage:
     raw_text: str | None = None
     refusal: str | None = None
     generation_failed: bool = False
+    message: str | None = None
 
     @property
     def best_score(self) -> float | None:
@@ -136,7 +144,10 @@ def build_prompt(question: str, hits: list[dict], cards: dict[str, str], *, cita
     """Assemble the fixed prompt with context in retrieval order."""
     chunks = [f"[{hit['doc_id']}] {_hit_label(hit)}\n{hit['text']}" for hit in hits]
     context = "\n\n".join([*chunks, *(text.rstrip() for text in cards.values())])
-    prompt = f"{_SYSTEM}\n\nContext:\n{context}\n\nQuestion: {question}"
+    system = _SYSTEM
+    if any(card_id.startswith("TL-TOOL-") for card_id in cards):
+        system = system.replace(_RESULTS_NUMBERS, "Numbers: copy them exactly from the TL-TOOL backtest card.")
+    prompt = f"{system}\n\nContext:\n{context}\n\nQuestion: {question}"
     if citation_reminder:
         prompt += f"\n{CITATION_REMINDER}"
     return prompt
@@ -219,12 +230,15 @@ class Pipeline:
         retrieve: Callable[[str, int], list[dict]],
         generate: Callable[[str], str] | None = None,
         tau=_USE_CONFIG_TAU,
+        *,
+        tool=None,
     ):
         self.cfg = cfg
         self.classify = classify
         self.retrieve = retrieve
         self.generate = generate
         self.tau = cfg["retrieval"]["tau"] if tau is _USE_CONFIG_TAU else tau
+        self.tool = tool
 
     def stage(self, question: str) -> Stage:
         question = question.strip()
@@ -240,29 +254,50 @@ class Pipeline:
         if intent == "out_of_scope" and confidence >= refuse_p:
             return Stage(question, intent, confidence, refusal="out_of_scope")
 
+        tool_card = None
+        if self.tool:
+            from tradelens.tool import ToolRefusal
+
+            try:
+                tool_card = self.tool(question)
+            except Exception as exc:
+                log_exception("tool", exc)
+            if isinstance(tool_card, ToolRefusal):
+                return Stage(
+                    question, intent, confidence, refusal=f"tool_{tool_card.reason}", message=tool_card.message
+                )
+
         try:
             retrieved = self.retrieve(question, self.cfg["retrieval"]["k"])
         except Exception as exc:
             reason = "retrieval_unavailable"
             log_exception("retrieval", exc, reason=reason)
-            return Stage(question, intent, confidence, refusal=reason)
+            if tool_card is None:
+                return Stage(question, intent, confidence, refusal=reason)
+            retrieved = []
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
-        if not hits:
-            return Stage(question, intent, confidence, refusal="no_match")
-        card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
-            settings.get("card_evidence_passes_tau", False)
-            and self.tau is not None
-            and intent in _CARDS_BY_INTENT
-            and confidence >= settings["refuse_p"]
-        )
-        if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
-            return Stage(question, intent, confidence, hits, refusal="no_match")
+        if tool_card is not None:
+            if self.tau is not None:
+                hits = [hit for hit in hits if hit["score"] >= self.tau]
+            card_id, text = tool_card
+            cards = {card_id: text}
+        else:
+            if not hits:
+                return Stage(question, intent, confidence, refusal="no_match")
+            card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
+                settings.get("card_evidence_passes_tau", False)
+                and self.tau is not None
+                and intent in _CARDS_BY_INTENT
+                and confidence >= settings["refuse_p"]
+            )
+            if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
+                return Stage(question, intent, confidence, hits, refusal="no_match")
 
-        card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
-        cards = {
-            card_id: (card_dir / f"{card_id}.md").read_text(encoding="utf-8")
-            for card_id in cards_for_intent(intent, self.cfg)
-        }
+            card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
+            cards = {
+                card_id: (card_dir / f"{card_id}.md").read_text(encoding="utf-8")
+                for card_id in cards_for_intent(intent, self.cfg)
+            }
         if self.generate is None:
             return Stage(question, intent, confidence, hits, cards)
 
@@ -302,6 +337,8 @@ class Pipeline:
         )
 
     def _finish_text(self, stage: Stage, *, unavailable: str | None = None) -> tuple[str, str, str | None]:
+        if stage.refusal and stage.refusal.startswith("tool_"):
+            return "refused", stage.message, stage.refusal
         if stage.refusal == "empty_question":
             return "refused", "Type a question to get started.", stage.refusal
         if stage.refusal == "out_of_scope":
@@ -356,16 +393,23 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
     context = [*(hit["text"] for hit in stage.hits), *stage.cards.values()]
     labels = {_hit_label(hit) for hit in stage.hits}
     labels.update(label for text in context for _, label in _CONTEXT_LABEL.findall(text))
-    prose = _CITATION.sub(" ", answer)
+    uncited = _CITATION.sub(" ", answer)
+    prose = uncited
     for label in sorted(labels, key=len, reverse=True):
         prose = prose.replace(_normalise_llm_text(label), " ")
     if sum(any(map(str.isalnum, word)) for word in prose.split()) < cfg["ask"].get("min_answer_words", 0):
         return answer, "too_short"
+    tool_texts = [text for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
     numbers = _numbers(answer)
     if numbers:
-        evidence = {number for text in context for number in _numbers(_normalise_llm_text(text))}
+        evidence = {number for text in tool_texts or context for number in _numbers(_normalise_llm_text(text))}
         if numbers - evidence:
             return answer, "unsupported_number"
+    if tool_texts:
+        from tradelens.tool import _UNSUPPORTED_SYMBOL
+
+        if _UNSUPPORTED_SYMBOL.search(uncited):
+            return answer, "unsupported_asset"
     if _forbidden_wording(answer, cfg):
         return answer, "forbidden_wording"
     return answer, None
