@@ -294,7 +294,10 @@ class Pipeline:
             intent=stage.intent,
             confidence=stage.confidence,
             answer=answer,
-            sources=[{"id": hit["doc_id"], **{key: hit[key] for key in source_fields}} for hit in stage.hits],
+            sources=[
+                {"id": hit["doc_id"], "chunk_id": hit["chunk_id"], **{key: hit[key] for key in source_fields}}
+                for hit in stage.hits
+            ],
             cards=stage.cards,
             reason=reason,
             best_score=stage.best_score,

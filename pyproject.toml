@@ -17,6 +17,7 @@ dependencies = [
   "scikit-learn>=1.5",
   "statsmodels>=0.14",
   "matplotlib>=3.8",
+  "umap-learn>=0.5",
   "torch>=2.8",
   "transformers>=4.45",
   "sentence-transformers>=3",

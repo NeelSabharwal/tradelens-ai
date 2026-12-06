@@ -115,6 +115,8 @@ retrieval:
   hybrid: {bm25_k1: 1.5, bm25_b: 0.75, rrf_k: 60, depth: 20}   # BM25 + dense reciprocal-rank fusion over the top `depth` of each
   reranker: {model: cross-encoder/ms-marco-MiniLM-L6-v2, depth: 20}   # free Hub model; reorders the fused top `depth`
 
+corpus_map: {path: artifacts/corpus_map.parquet, seed: 42, n_neighbors: 15, min_dist: 0.1, metric: cosine}
+
 eval:
   rag_dev: eval/rag_dev.yaml
   rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
