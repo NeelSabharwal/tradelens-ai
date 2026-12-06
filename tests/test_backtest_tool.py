@@ -574,7 +574,7 @@ def test_failed_llm_check_on_a_tool_answer_falls_back_to_the_card():
         tool=_fake_tool,
     )
     result = p.answer("How did trend following do on BTC in 2023?")
-    assert result.mode == "extractive" and result.answer == f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{text}"
+    assert result.mode == "extractive" and result.answer == f"{ask.ENGINE_TOOL_HEADER}\n\n{text}"
 
 
 def test_passage_fallback_is_unchanged_without_a_tool_card():
@@ -649,7 +649,7 @@ def test_live_swap_answer_is_rejected_and_the_engine_text_is_shown():
     result = _p3_pipeline(lambda prompt: _SWAP_ANSWER).answer("How did the breakout pattern do on BTC in 2024?")
     assert result.mode == "extractive" and result.reason == "tool_numbers"
     _, text = _p3_tool("")[:2]
-    assert result.answer == f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}\n\n{text}"
+    assert result.answer == f"{ask.ENGINE_TOOL_HEADER}\n\n{_P3_SUMMARY}\n\n{text}"
     assert "slightly better" not in result.answer
 
 
@@ -698,13 +698,13 @@ def test_method_only_llm_text_follows_the_engine_summary():
 def test_llm_tool_text_with_figures_or_judgements_is_rejected(llm_text, reason):
     result = _p3_pipeline(lambda prompt: llm_text).answer("How did the breakout pattern do on BTC in 2024?")
     assert result.mode == "extractive" and result.reason == reason
-    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+    assert result.answer.startswith(f"{ask.ENGINE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
 
 
 def test_dont_know_on_a_tool_answer_still_shows_the_engine_text():
     result = _p3_pipeline(lambda prompt: ask.DONT_KNOW).answer("How did the breakout pattern do on BTC in 2024?")
     assert result.mode == "extractive" and result.reason == "dont_know"
-    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+    assert result.answer.startswith(f"{ask.ENGINE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
 
 
 def test_quota_fallback_shows_summary_then_card():
@@ -748,7 +748,7 @@ def test_tool_llm_dev_script_is_dev_only():
 def test_not_found_text_on_a_tool_answer_is_never_appended(llm_text):
     result = _p3_pipeline(lambda prompt: llm_text).answer("How did the breakout pattern do on BTC in 2024?")
     assert result.mode == "extractive" and result.reason == "dont_know"
-    assert result.answer.startswith(f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
+    assert result.answer.startswith(f"{ask.ENGINE_TOOL_HEADER}\n\n{_P3_SUMMARY}")
     assert ask.DONT_KNOW not in result.answer and ask.NOT_FOUND not in result.answer
 
 
@@ -760,3 +760,17 @@ def test_tool_prompt_asks_only_for_the_method_and_offers_no_dont_know():
     (prompt,) = prompts
     assert ask.DONT_KNOW not in prompt and "already" in prompt
     assert ask.TOOL_RULES in prompt and "How did the breakout pattern do on BTC in 2024?" in prompt
+
+
+# Live 6 Dec 2026, 22:10 UTC: the 7B generated, its method text was rejected (`tool_numbers`), and the answer said
+# "Generation is unavailable right now". A rejected answer gets a neutral engine header instead.
+def test_rejected_tool_answers_do_not_claim_generation_is_unavailable():
+    result = _p3_pipeline(lambda prompt: _SWAP_ANSWER).answer("How did the breakout pattern do on BTC in 2024?")
+    assert result.answer.startswith(ask.ENGINE_TOOL_HEADER) and "unavailable" not in ask.ENGINE_TOOL_HEADER
+    unavailable = _p3_pipeline(None).answer("How did the breakout pattern do on BTC in 2024?")
+    assert unavailable.answer.startswith(ask.EXTRACTIVE_TOOL_HEADER)
+
+
+def test_tool_rules_name_the_usual_sources_of_digits():
+    for word in ("years", "window lengths", "parameter values", "pattern codes"):
+        assert word in ask.TOOL_RULES
