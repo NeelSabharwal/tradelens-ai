@@ -4,6 +4,8 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Answered
+
 ## Q12 — A third test hard-codes the DistilBERT model folder (blocks: nothing; CI is green, the test fails only on a machine with the SetFit checkpoint)
 - **Context:** `tests/test_ask.py::test_classifier_falls_back_to_keyword_rules` simulates a missing model by pointing `classifier.model_dir` at an empty path. The app now loads `intent_model.model_dir`, so on your machine, where `models/intent-setfit` exists, it loads SetFit and the test fails. CI has no models and runs offline, so it passes there.
 - **Options:**
@@ -11,9 +13,7 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
   - **B.** Leave it. It fails locally only.
 - **Recommendation:** A.
 
-**Answer:**
-
-## Answered
+**Answer:** A (owner, 6 Dec 2026 16:01 UTC: "Q12 answer A").
 
 ## Q11 — Two app tests hard-code the DistilBERT pin; generalise them for SetFit? (blocks: the SetFit pin PR, before the freeze)
 - **Context:** you switched target 2 to SetFit (6 Dec). `tests/test_space.py::test_make_classifier_checks_provenance_against_the_digest_when_the_csv_is_missing` and `::test_hub_classifier_download_is_pinned_to_a_commit` read `classifier.hub_id` / `classifier.hub_revision` and patch the DistilBERT check. When `intent_model.family` becomes `setfit`, they test the wrong model and fail. So the SetFit PR keeps `family: distilbert` for now.

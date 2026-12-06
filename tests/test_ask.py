@@ -356,6 +356,10 @@ def test_keyword_retrieve_without_torch():
 def test_classifier_falls_back_to_keyword_rules(tmp_path):
     cfg = copy.deepcopy(CFG)
     cfg["classifier"]["model_dir"] = str(tmp_path / "missing")
+    # Q12 A (owner, 6 Dec 2026): the selected model is missing too, with no pinned Hub copy to fall back to (a local
+    # HF cache would otherwise serve it; the Hub path's own failure is tested in test_space)
+    cfg["intent_model"]["model_dir"] = str(tmp_path / "missing")
+    cfg["intent_model"]["hub_revision"] = None
     classify, name = llm.make_classifier(cfg)
     assert name == "keyword rules"
     assert classify("Should I buy BTC now?") == ("out_of_scope", 1.0)
