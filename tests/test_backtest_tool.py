@@ -528,3 +528,42 @@ def test_space_check_rejects_float_open_times(tmp_path):
     bad.to_parquet(path)
     with pytest.raises(ValueError, match="sealed"):
         module.check_no_sealed_rows(path, CFG)
+
+
+# Live check after #40 (6 Dec 2026): in the quota / CPU fallback the answer led with unrelated passages. When the tool
+# ran, the fallback shows the engine's TL-TOOL card verbatim (with the quota note), no passages and no LLM.
+@pytest.mark.parametrize(
+    ("unavailable", "header"), [("gpu_quota", ask.QUOTA_TOOL_HEADER), (None, ask.EXTRACTIVE_TOOL_HEADER)]
+)
+def test_fallback_shows_the_tool_card_verbatim(unavailable, header):
+    hit = dict(_hit(0.9), text="An unrelated passage about microstructure.")
+    p = ask.Pipeline(
+        CFG, lambda q: ("momentum_trend", 0.9), lambda q, k: [hit], generate=None, tau=0.5, tool=_fake_tool
+    )
+    card_id = "TL-TOOL-P1-2023-01-01-2023-12-31"
+    result = p.answer("How did trend following do on BTC in 2023?", unavailable=unavailable)
+    assert result.mode == "extractive" and list(result.cards) == [card_id]
+    assert result.answer == f"{header}\n\n{_fake_tool('2023')[1]}"
+    assert "microstructure" not in result.answer
+    if unavailable == "gpu_quota":
+        assert "GPU quota" in result.answer
+
+
+def test_failed_llm_check_on_a_tool_answer_falls_back_to_the_card():
+    card_id, text = _fake_tool("2023")
+    p = ask.Pipeline(
+        CFG,
+        lambda q: ("momentum_trend", 0.9),
+        lambda q, k: [_hit(0.9)],
+        generate=lambda prompt: f"The Sharpe was 9.99 [{card_id}].",  # number not on the card
+        tau=0.5,
+        tool=_fake_tool,
+    )
+    result = p.answer("How did trend following do on BTC in 2023?")
+    assert result.mode == "extractive" and result.answer == f"{ask.EXTRACTIVE_TOOL_HEADER}\n\n{text}"
+
+
+def test_passage_fallback_is_unchanged_without_a_tool_card():
+    p = ask.Pipeline(CFG, lambda q: ("backtest_methodology", 0.9), lambda q, k: [_hit(0.9)], generate=None, tau=0.5)
+    result = p.answer("How should a backtest handle costs?", unavailable="gpu_quota")
+    assert result.answer.startswith(ask.QUOTA_HEADER) and "[QC08]" in result.answer
