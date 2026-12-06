@@ -494,3 +494,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - With the rule on, D09 (answerable) becomes an OOS refusal (p_oos 0.14 ≥ 0.072) and DU04 (unanswerable) becomes an OOS refusal instead of a τ refusal. So the count of correct refusals doesn't change, while false refusals go up.
 - **Decision:** `classifier.calibration.apply: false`. Nothing changes in the app or the frozen run. The app wiring in `llm.make_classifier` is left out, and `test_calibration_is_analysis_only` is unchanged. Turning the rule on, in the app or in the frozen run, needs the owner.
 - **Flag (dev, rule off):** the F1 checkpoint gives 5/7 correct dev refusals, below the target-1 bar of 6/7. DU03 and DU07 are classified in-scope with p ≈ 0.98 and pass τ. Earlier dev figures (6/7) were probably measured with the keyword-rules classifier, because of the checkpoint-hash bug fixed in #33. Target 1 is scored on the held-out questions at the freeze. No τ change was made.
+
+## 2026-12-06 — Pin the EXT-F1 checkpoint on the Hub
+- **Owner:** Atul uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
+- **Decision:** `classifier.hub_revision` is now 93bd5840bcb8f59d40190a509b2789216074d680. The uploaded `model.safetensors` is byte-identical to the local checkpoint. `check_checkpoint_meta` passes against main's config and dataset. Loaded from the Hub with no local copy, `llm.make_classifier` returns "fine-tuned DistilBERT", not keyword rules, so the silent fallback that ran from #20 on ends once this is deployed.
+- **Also uploaded:** `tradelens_calibration.json` (T 1.52, OOS threshold 0.072). It is unused while `classifier.calibration.apply` is false (#34).

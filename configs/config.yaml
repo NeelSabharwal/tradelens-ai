@@ -178,7 +178,7 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   significance: {n_boot: 2000, seed: 42, level: 0.95}   # EXT-M1: Wilson and bootstrap intervals, McNemar exact test
   model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
-  hub_revision: b5e79c8f4b0bb799e3698728ad945ec3fff667d5   # pinned Hub commit; a later push to the repo is not served until this changes
+  hub_revision: 93bd5840bcb8f59d40190a509b2789216074d680   # pinned Hub commit (EXT-F1 retrained seed 42, owner upload 6 Dec 2026); a later push to the repo is not served until this changes
 
 # EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
 regression:
