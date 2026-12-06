@@ -50,19 +50,19 @@ def main() -> int:
     settings = cfg["classifier"]
     classes = cfg["intents"]["classes"]
     out_dir = _REPO_ROOT / settings["out_dir"]
-    model_dir = _REPO_ROOT / settings["model_dir"]
+    model_dir = _REPO_ROOT / im.target_settings(cfg)["model_dir"]
     try:
         provenance = im.results_provenance(cfg)
         baseline = _best_baseline(out_dir, provenance)
-        if not (model_dir / "config.json").is_file():
-            raise FileNotFoundError("run `make classifier` to produce the seed-42 model")
-        im.check_checkpoint_meta(model_dir, cfg, provenance["dataset_sha256"])
+        if not model_dir.is_dir():
+            raise FileNotFoundError(f"Missing seed-42 checkpoint at {model_dir}")
+        im.check_intent_checkpoint(model_dir, cfg, provenance["dataset_sha256"])
     except (FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
 
     seed = im.CHECKPOINT_SEED
-    classifier = im.IntentClassifier.load(model_dir)
+    classifier = im.load_intent_classifier(model_dir, cfg)
     predictions, _ = classifier.predict_batch(val["text"])
     scores = im.metrics(val["label"], predictions, classes)
     comparison = [{"model": "FT", "seed": seed, "split": "val", **scores}, baseline]

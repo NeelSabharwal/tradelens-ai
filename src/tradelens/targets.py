@@ -49,7 +49,11 @@ def _finetuned_score(metric: str, payload: dict) -> float | None:
 def _baseline_comparison(payload: dict) -> dict | None:
     metric = "t2_macro_f1"
     ft_score = _finetuned_score(metric, payload)
-    baseline_scores = [row.get(metric) for row in payload.get("table", []) if not _is_finetuned(row, payload)]
+    baseline_scores = [
+        row.get(metric)
+        for row in payload.get("table", [])
+        if not row["model"].startswith("CMP ") and not _is_finetuned(row, payload)
+    ]
     if ft_score is None or not baseline_scores or None in baseline_scores:
         return None
     return {"ft_t2_macro_f1": ft_score, "best_baseline_t2_macro_f1": max(baseline_scores)}

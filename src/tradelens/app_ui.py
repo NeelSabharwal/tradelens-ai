@@ -218,7 +218,7 @@ def make_app_pipeline(cfg, backend):
         return load_generator()(prompt)
 
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate if backend != "extractive" else None)
-    app_pipeline = _AppPipeline(backend, pipeline, "DistilBERT or keyword rules")
+    app_pipeline = _AppPipeline(backend, pipeline, "fine-tuned classifier or keyword rules")
     return app_pipeline
 
 

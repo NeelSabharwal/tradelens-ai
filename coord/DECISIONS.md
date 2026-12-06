@@ -522,3 +522,18 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - The SetFit argument is named `num_epochs`.
   - `compare_intent_models.py` now saves each finished (family, seed) and resumes. Two crashes cost about 5 h before this.
 - **Hash guard:** `compare_models` and `setfit` sat inside `classifier`, so merging F2 would have changed the training hash. The app would then have fallen back to keyword rules again, as after #20. Both keys are now runtime-only. A new test pins the current config to the deployed checkpoint's meta (`tests/fixtures/deployed_checkpoint_meta.json`, copied from Hub revision 93bd584), so any future drift fails CI.
+
+## 2026-12-06 — SETFIT-T2: SetFit (MiniLM) becomes the target-2 classifier (owner)
+- **Owner, direct message, 6 Dec 2026 12:48 UTC:** "switch target 2 to the SetFit classifier before the freeze".
+- **Decision:** the graded target-2 model is SetFit 1.2 on `sentence-transformers/all-MiniLM-L6-v2`, with the EXT-F2 settings (`classifier.setfit`). It is trained on train only, with seeds 42/43/44. The fine-tuned DistilBERT stays in the frozen run as a reported comparison (`CMP DistilBERT 42`), and the "beats every baseline" check ignores that row.
+- **SPEC:** the model wording in target 2, E1, E2, deps, the Hub repo and AC4.6 (+ new AC4.6b) changed with the owner's approval. **No threshold changed**, and the targets' quoted `spec_text` substrings are unchanged.
+- **Reason:** in EXT-F2 on val, SetFit scored 0.881 ± 0.004 macro-F1 and 0.97 OOS recall, against DistilBERT's 0.803 / 0.70. The choice is made on val only; the hard set and test stay sealed.
+- **Design:**
+  - New top-level `intent_model` config block (family, base, model_dir, hub_id, hub_revision).
+  - SetFit checkpoints carry their own meta (`family: setfit`, `setfit_training_hash` over intents minus eval-only keys, `classifier.setfit` and base). The DistilBERT hash and its pinned Hub checkpoint are untouched, which the CI guard checks.
+  - `load_intent_classifier` / `check_intent_checkpoint` dispatch on the family. `SetFitIntentClassifier` has the same interface as `IntentClassifier`; its logits are log-probabilities, so temperature and the calibrated rule work unchanged.
+- **Deploy:** the owner creates `NeelSabharwal/tradelens-intent-setfit` and uploads the seed-42 checkpoint. A follow-up pins `intent_model.hub_revision`. Until that pin, the app on the Space would fall back to keyword rules, so the PR merges together with the pin.
+- **Alternatives:**
+  - Keep DistilBERT. That was the earlier owner default; the owner has now overridden it.
+  - MiniLM + LR: deterministic and fast, but 0.838 on val.
+  - Fold SetFit into the existing `classifier` block. That would change the deployed DistilBERT hash and break the live app.

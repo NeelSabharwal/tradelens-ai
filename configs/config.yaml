@@ -186,6 +186,15 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
   hub_revision: 93bd5840bcb8f59d40190a509b2789216074d680   # pinned Hub commit (EXT-F1 retrained seed 42, owner upload 6 Dec 2026); a later push to the repo is not served until this changes
 
+# Target-2 classifier (owner, 6 Dec 2026: SetFit on MiniLM replaces DistilBERT as the graded model; DistilBERT is reported)
+intent_model:
+  family: distilbert                         # setfit | distilbert. SetFit is the graded target-2 model (owner, 6 Dec 2026);
+                                             # it switches to setfit in the pin PR, with hub_revision, after the owner upload
+  base: sentence-transformers/all-MiniLM-L6-v2   # Apache-2.0; training settings in classifier.setfit
+  model_dir: models/intent-setfit            # seed 42; seeds 43/44 in models/intent-setfit-seed-<n> (git-ignored)
+  hub_id: NeelSabharwal/tradelens-intent-setfit   # created and uploaded by the owner
+  hub_revision: null                         # pinned after the owner's upload
+
 # EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
 regression:
   horizon_h: 24                              # volatility target: realised vol of the next 24 bars (t+1..t+24)
