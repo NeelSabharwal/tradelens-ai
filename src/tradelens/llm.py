@@ -112,35 +112,36 @@ def make_retriever(cfg: dict, device: str = "cpu") -> Callable[[str, int], list[
     import pandas as pd
     from sentence_transformers import SentenceTransformer
 
-    from tradelens import index
+    from tradelens import hybrid, index
 
     settings = cfg["retrieval"]
     mode = settings.get("mode", "dense")
-    if mode not in {"dense", "hybrid", "hybrid_rerank"}:
+    if mode not in hybrid.MODES:
         raise ValueError(f"Unknown retrieval mode: {mode!r}")
 
     chunks = pd.read_parquet(_REPO_ROOT / settings["chunks_path"])
     faiss_index = index.load(_REPO_ROOT / settings["index_path"], index.chunks_digest(chunks))
     embedder = SentenceTransformer(cfg["models"]["embedding"], device=device)
     search = index.Retriever(chunks, faiss_index, embedder).search
-    if mode in {"hybrid", "hybrid_rerank"}:
-        from tradelens import hybrid
+    rerank = rerank_depth = None
+    if mode in {"hybrid_rerank", "dense_rerank"}:
+        from sentence_transformers import CrossEncoder
 
+        model = CrossEncoder(settings["reranker"]["model"], device=device)
+        rerank_depth = settings["reranker"]["depth"]
+
+        def rerank(question, texts):
+            return model.predict([(question, text) for text in texts])
+
+    if mode == "dense_rerank":
+        texts = dict(zip(chunks["chunk_id"], chunks["text"], strict=True))
+        search = hybrid.DenseRerankRetriever(search, texts, rerank, rerank_depth).search
+    elif mode in {"hybrid", "hybrid_rerank"}:
         chunk_rows = {chunk_id: row for row, chunk_id in enumerate(chunks["chunk_id"])}
 
         def dense_score(question, chunk_ids):
             vector = index._encode(embedder, [question])[0]
             return [float(vector @ faiss_index.reconstruct(chunk_rows[chunk_id])) for chunk_id in chunk_ids]
-
-        rerank = rerank_depth = None
-        if mode == "hybrid_rerank":
-            from sentence_transformers import CrossEncoder
-
-            model = CrossEncoder(settings["reranker"]["model"], device=device)
-            rerank_depth = settings["reranker"]["depth"]
-
-            def rerank(question, texts):
-                return model.predict([(question, text) for text in texts])
 
         search = hybrid.HybridRetriever(chunks, search, dense_score, settings["hybrid"], rerank, rerank_depth).search
 

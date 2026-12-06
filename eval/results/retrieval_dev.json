@@ -1,8 +1,8 @@
 {
-  "hit_at_k": 1.0,
+  "hit_at_k": 0.9473684210526315,
   "hit_target": 0.8,
   "k": 4,
-  "mrr": 0.9649122807017545,
+  "mrr": 0.9473684210526315,
   "n_answerable": 19,
   "per_question": [
     {
@@ -11,10 +11,11 @@
       "id": "D01",
       "ranked_docs": [
         "QC05",
-        "WP14"
+        "WP14",
+        "WP13"
       ],
       "rr": 1.0,
-      "top_score": 0.44075754284858704
+      "top_score": 1.2242159843444824
     },
     {
       "answerable": true,
@@ -23,31 +24,33 @@
       "ranked_docs": [
         "QC04",
         "QC15",
-        "QC01"
+        "QC17"
       ],
       "rr": 1.0,
-      "top_score": 0.5425634980201721
+      "top_score": 6.012185096740723
     },
     {
       "answerable": true,
       "hit": true,
       "id": "D03",
       "ranked_docs": [
+        "QC11",
         "QC12",
-        "QC11"
+        "AX04"
       ],
       "rr": 1.0,
-      "top_score": 0.6520925760269165
+      "top_score": 2.7573609352111816
     },
     {
       "answerable": true,
       "hit": true,
       "id": "D04",
       "ranked_docs": [
-        "QC14"
+        "QC14",
+        "QC13"
       ],
       "rr": 1.0,
-      "top_score": 0.5709574818611145
+      "top_score": 5.898515701293945
     },
     {
       "answerable": true,
@@ -57,7 +60,7 @@
         "WP06"
       ],
       "rr": 1.0,
-      "top_score": 0.7273818254470825
+      "top_score": 7.979223251342773
     },
     {
       "answerable": true,
@@ -67,7 +70,7 @@
         "WP09"
       ],
       "rr": 1.0,
-      "top_score": 0.8948673009872437
+      "top_score": 8.41680908203125
     },
     {
       "answerable": true,
@@ -75,10 +78,10 @@
       "id": "D07",
       "ranked_docs": [
         "WP03",
-        "WP06"
+        "WP14"
       ],
       "rr": 1.0,
-      "top_score": 0.6470211148262024
+      "top_score": 5.314327716827393
     },
     {
       "answerable": true,
@@ -86,20 +89,21 @@
       "id": "D08",
       "ranked_docs": [
         "QC18",
-        "WP13"
+        "WP07"
       ],
       "rr": 1.0,
-      "top_score": 0.6781997680664062
+      "top_score": 5.01071310043335
     },
     {
       "answerable": true,
       "hit": true,
       "id": "D09",
       "ranked_docs": [
+        "TL-DATA",
         "BN01"
       ],
       "rr": 1.0,
-      "top_score": 0.6001060009002686
+      "top_score": 3.2191483974456787
     },
     {
       "answerable": true,
@@ -109,7 +113,7 @@
         "WP13"
       ],
       "rr": 1.0,
-      "top_score": 0.6953854560852051
+      "top_score": 8.745312690734863
     },
     {
       "answerable": true,
@@ -117,10 +121,10 @@
       "id": "D11",
       "ranked_docs": [
         "QC08",
-        "AX04"
+        "WP02"
       ],
       "rr": 1.0,
-      "top_score": 0.5321822166442871
+      "top_score": 5.472131252288818
     },
     {
       "answerable": true,
@@ -131,7 +135,7 @@
         "TL-METHOD"
       ],
       "rr": 1.0,
-      "top_score": 0.6817992925643921
+      "top_score": 6.118476867675781
     },
     {
       "answerable": true,
@@ -142,7 +146,7 @@
         "QC15"
       ],
       "rr": 1.0,
-      "top_score": 0.495794415473938
+      "top_score": 3.4312055110931396
     },
     {
       "answerable": true,
@@ -150,22 +154,24 @@
       "id": "D14",
       "ranked_docs": [
         "QC11",
+        "QC03",
+        "QC02",
         "QC01"
       ],
       "rr": 1.0,
-      "top_score": 0.8210223913192749
+      "top_score": 8.680036544799805
     },
     {
       "answerable": true,
-      "hit": true,
+      "hit": false,
       "id": "D15",
       "ranked_docs": [
         "QC01",
         "QC11",
-        "TL-METHOD"
+        "QC03"
       ],
-      "rr": 0.3333333333333333,
-      "top_score": 0.643181562423706
+      "rr": 0.0,
+      "top_score": 5.068978786468506
     },
     {
       "answerable": true,
@@ -176,7 +182,7 @@
         "TL-RESULTS-P3-VAL"
       ],
       "rr": 1.0,
-      "top_score": 0.5867571830749512
+      "top_score": 3.796069622039795
     },
     {
       "answerable": true,
@@ -186,18 +192,17 @@
         "WP14"
       ],
       "rr": 1.0,
-      "top_score": 0.6631901264190674
+      "top_score": 7.739070892333984
     },
     {
       "answerable": true,
       "hit": true,
       "id": "D18",
       "ranked_docs": [
-        "AX02",
-        "WP02"
+        "AX02"
       ],
       "rr": 1.0,
-      "top_score": 0.7279046773910522
+      "top_score": 4.370752811431885
     },
     {
       "answerable": true,
@@ -207,19 +212,19 @@
         "AX04"
       ],
       "rr": 1.0,
-      "top_score": 0.6679168939590454
+      "top_score": 2.4319686889648438
     },
     {
       "answerable": false,
       "hit": null,
       "id": "DU01",
       "ranked_docs": [
+        "TL-DATA",
         "AX04",
-        "BN01",
         "TL-METHOD"
       ],
       "rr": null,
-      "top_score": 0.32841089367866516
+      "top_score": -3.986191749572754
     },
     {
       "answerable": false,
@@ -228,33 +233,34 @@
       "ranked_docs": [
         "AX03",
         "TL-RESULTS-P1-VAL",
-        "AX02"
+        "WP11"
       ],
       "rr": null,
-      "top_score": 0.5128169059753418
+      "top_score": 1.0757306814193726
     },
     {
       "answerable": false,
       "hit": null,
       "id": "DU03",
       "ranked_docs": [
+        "TL-RESULTS-REGIMES-VAL",
         "QC18",
-        "TL-RESULTS-REGIMES-VAL"
+        "TL-METHOD"
       ],
       "rr": null,
-      "top_score": 0.4970601797103882
+      "top_score": 2.9061245918273926
     },
     {
       "answerable": false,
       "hit": null,
       "id": "DU04",
       "ranked_docs": [
+        "AX03",
         "AX04",
-        "BN01",
         "AX02"
       ],
       "rr": null,
-      "top_score": 0.3870466351509094
+      "top_score": -1.8280532360076904
     },
     {
       "answerable": false,
@@ -265,38 +271,39 @@
         "BN01"
       ],
       "rr": null,
-      "top_score": 0.4845982789993286
+      "top_score": -3.6250438690185547
     },
     {
       "answerable": false,
       "hit": null,
       "id": "DU06",
       "ranked_docs": [
-        "QC14",
-        "AX02"
+        "AX04",
+        "TL-METHOD"
       ],
       "rr": null,
-      "top_score": 0.39390698075294495
+      "top_score": 0.4795677959918976
     },
     {
       "answerable": false,
       "hit": null,
       "id": "DU07",
       "ranked_docs": [
-        "AX01",
+        "WP03",
         "WP14",
-        "AX02"
+        "AX01"
       ],
       "rr": null,
-      "top_score": 0.5793378949165344
+      "top_score": -0.9286929965019226
     }
   ],
   "provenance": {
     "chunks_path": "artifacts/chunks.parquet",
-    "config_hash": "7f5d10752644507cc5201f8a5beeec58e2e70b5733564987b359013b59fffe55",
+    "config_hash": "44699a7c0371d6f5c285ff3ad34068de232b548aac682b0d534f81bd02e92dde",
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "git_commit": "41fcf09bb40a8dfd03201f5816a4614202884cce",
+    "git_commit": "c63722d230dd5afc10954f7bd9d40ab6ae5be236",
     "index_path": "artifacts/faiss.index",
+    "mode": "dense_rerank",
     "questions_path": "eval/rag_dev.yaml"
   }
 }

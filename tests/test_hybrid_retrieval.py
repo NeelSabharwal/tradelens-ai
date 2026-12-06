@@ -22,7 +22,7 @@ from tradelens.config import load_config
 
 REPO = Path(__file__).resolve().parents[1]
 CFG = load_config()
-MODES = ["dense", "hybrid", "hybrid_rerank"]
+MODES = ["dense", "hybrid", "hybrid_rerank", "dense_rerank"]  # dense_rerank: owner-approved reranker, 6 Dec 2026
 
 
 # ---------- config ----------

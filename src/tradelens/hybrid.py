@@ -1,4 +1,4 @@
-"""Fuse dense and lexical rankings while preserving dense cosine scores."""
+"""Fuse dense and lexical rankings or rerank dense candidates."""
 
 import re
 from collections import Counter, defaultdict
@@ -8,7 +8,7 @@ from math import fsum, log1p
 import numpy as np
 import pandas as pd
 
-MODES = ("dense", "hybrid", "hybrid_rerank")
+MODES = ("dense", "hybrid", "hybrid_rerank", "dense_rerank")
 _WORD = re.compile(r"[a-z0-9]+")
 
 type Hit = tuple[str, str, float]
@@ -91,6 +91,28 @@ class HybridRetriever:
         if missing:
             dense_scores.update(zip(missing, self._dense_score(q, missing), strict=True))
         return [(chunk_id, self._doc_ids[chunk_id], float(dense_scores[chunk_id])) for chunk_id in selected]
+
+
+class DenseRerankRetriever:
+    def __init__(
+        self,
+        dense_search: Callable[[str, int], list[Hit]],
+        texts: dict[str, str],
+        rerank: Callable[[str, list[str]], Iterable[float]],
+        depth: int,
+    ) -> None:
+        self._dense_search = dense_search
+        self._texts = texts
+        self._rerank = rerank
+        self._depth = depth
+
+    def search(self, q: str, k: int) -> list[Hit]:
+        if k <= 0:
+            return []
+        candidates = self._dense_search(q, max(self._depth, k))
+        scores = self._rerank(q, [self._texts[chunk_id] for chunk_id, _, _ in candidates])
+        ranked = sorted(zip(candidates, scores, strict=True), key=lambda hit: hit[1], reverse=True)
+        return [(chunk_id, doc_id, float(score)) for (chunk_id, doc_id, _), score in ranked[:k]]
 
 
 def choose_mode(rows: Sequence[dict]) -> str:

@@ -576,3 +576,24 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - Owner: "Q12 answer A". `test_ask.py::test_classifier_falls_back_to_keyword_rules` now also makes the selected (SetFit) model unavailable: a missing `intent_model.model_dir` and no pinned Hub revision.
 - The revision line is needed too. Otherwise a machine with the SetFit snapshot in its HF cache serves it even offline, so the test never reached the fallback. CI has no cache.
 - The assertions are unchanged, and the Hub-failure path is still covered by `test_space.py::test_hub_classifier_download_is_pinned_to_a_commit`.
+
+## 2026-12-06 — Owner approvals for the pre-freeze push
+- **Direct, 16:44 UTC:** "go ahead with the 7B generator, the reranker and the live backtest tool, including the SPEC changes".
+- **Direct, 16:48 UTC:** standing approval until the Wed 9 Dec hard stop for test edits, SPEC/target wording, config pins and merges for these three items. Not included: freeze, sealed test files, tokens, anything paid.
+- **Applied:** §1 threshold values never move. Redeploys stay with the coordinator.
+
+## 2026-12-06 — GEN: `dense_rerank` retrieval (dense top 20 → cross-encoder; its score drives τ)
+- **Dev** (`eval/results/retriever_compare_dev.json`, τ re-picked per mode on the 26 dev questions):
+
+  | Mode | Hit@4 | MRR | Correct refusals | False refusals |
+  |---|---|---|---|---|
+  | dense (was deployed) | 19/19 | 0.965 | 6/7 | 2/19 (at the limit) |
+  | hybrid | same as dense | | | |
+  | hybrid_rerank | 18/19 | 0.947 | 7/7 | 2/19 |
+  | **dense_rerank** | **18/19** | **0.947** | **6/7** | **0/19** |
+
+- **Decision:** `dense_rerank`, τ = 1.15 (cross-encoder score, chosen on dev by `choose_tau`). It is the only mode with a margin on false refusals; dense sits exactly at the target-1 limit of 2/19. It keeps 6/7 correct refusals and Hit@4 well above 16/19.
+- **Trade-off:** one answerable dev question drops out of the top 4 (MRR 0.965 → 0.947).
+- **Selection rule:** the EXT-R1 rule (MRR first) would keep dense. The owner asked for the reranker, and with the target-1 bars in view I rank by margin to the bars. This is chosen on dev only, before any test run. With 26 questions and 4 candidate modes the dev numbers are optimistic.
+- **k stays 4** (target 1 is Hit@4). The coordinator's "top 5" isn't needed: k = 4 or 5 gave identical refusals on dev.
+- **Also:** `scripts/eval_retrieval.py` now evaluates the configured retriever (it was dense-only), so `tau_dev.json` matches the deployed mode. `test_hybrid_retrieval.py`'s mode list gains `dense_rerank` (owner's standing approval).
