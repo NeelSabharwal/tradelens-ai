@@ -1,4 +1,4 @@
-"""Parse historical backtest requests and format figures from the engine. The LLM only explains the method."""
+"""Parse historical backtest requests and format engine results with method notes."""
 
 import json
 import math
@@ -36,6 +36,7 @@ class ToolCard(NamedTuple):
     card_id: str
     text: str
     summary: str
+    method: str = ""
 
 
 REFUSALS: dict[str, str] = {
@@ -57,6 +58,28 @@ _PATTERN_LABELS = {
     "p2_zscore": "P2 mean reversion (z-score)",
     "p3_donchian": "P3 breakout (Donchian)",
 }
+_PATTERN_METHOD = {
+    "p1_sma_cross": (
+        "P1 compares a fast and a slow simple moving average of hourly closes. "
+        "The position is long when the fast average is above the slow average and flat otherwise."
+    ),
+    "p2_zscore": (
+        "P2 measures how far the close is from its n-hour average, in units of the n-hour standard deviation "
+        "(a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to "
+        "zero or above, or after 48 hours (a time stop)."
+    ),
+    "p3_donchian": (
+        "P3 enters long when the close rises above the highest high of the previous n hours. "
+        "The current bar is excluded from the channel. "
+        "It exits when the close falls below the lowest low of the previous n/2 hours."
+    ),
+}
+_TIMING_METHOD = (
+    "A signal at hour t uses only bars that closed at or before t. "
+    "The position decided at the close of hour t is held during the next hour, t+1. "
+    "The strategy return in hour t+1 is the position times the simple price return of that hour, "
+    "minus the cost per side times the change in position."
+)
 _QUOTE_SUFFIX = r"(?:[-/]?usdt?|[-/]?usd)?"
 _SYMBOLS = {
     "BTCUSDT": re.compile(rf"\b(?:btc|bitcoin|xbt){_QUOTE_SUFFIX}\b", re.I),
@@ -298,6 +321,11 @@ def summary(request: ToolRequest, results: dict[str, dict], cfg: dict) -> str:
     return "\n".join(lines)
 
 
+def method_text(request: ToolRequest) -> str:
+    """Quote the pattern and timing sentences from TL-METHOD."""
+    return f"{_PATTERN_METHOD[request.pattern]} {_TIMING_METHOD} [TL-METHOD]"
+
+
 def _load_selection(cfg: dict) -> dict:
     path = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
     return json.loads(path.read_text(encoding="utf-8"))
@@ -333,6 +361,6 @@ def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | ToolCard | None] | Non
         except Exception as exc:
             ask.log_exception("tool", exc)
             return ToolRefusal("unavailable", REFUSALS["unavailable"])
-        return ToolCard(*card(request, results, cfg), summary(request, results, cfg))
+        return ToolCard(*card(request, results, cfg), summary(request, results, cfg), method_text(request))
 
     return run_tool

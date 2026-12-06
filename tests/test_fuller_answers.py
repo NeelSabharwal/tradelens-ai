@@ -23,11 +23,6 @@ def test_rag_prompt_asks_for_every_relevant_source():
     assert prompt.index(ask.USE_ALL_SOURCES) < prompt.index("Maximum 5 sentences.")
 
 
-def test_tool_prompt_is_unchanged_by_it():
-    prompt = ask.build_prompt("How?", [], {"TL-TOOL-P1-2023-01-01-2023-12-31": "[TL-TOOL-P1-2023-01-01-2023-12-31] x"})
-    assert ask.USE_ALL_SOURCES not in prompt
-
-
 def test_dev_run_with_the_new_prompt_keeps_the_pass_rate_and_cites_more_sources():
     before = json.loads((DEV / "r_ol7b_rerank.json").read_text(encoding="utf-8"))["summary"]
     after = json.loads((DEV / "r_ol7b_rerank_multi.json").read_text(encoding="utf-8"))

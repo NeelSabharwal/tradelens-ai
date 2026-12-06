@@ -53,8 +53,9 @@ _ABOUT = """Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
 The intent classifier can misroute questions, and retrieval can miss relevant passages.
 The small language model can misread the evidence. Extractive fallback shows source excerpts, which may be incomplete.
 When the GPU quota is used up, the app runs the same classifier and search on CPU
-and shows source excerpts instead of a written answer (or, for a backtest question, the engine's backtest card).
+and shows source excerpts instead of a written answer.
 If those models cannot load, it falls back to a simple keyword search that may show loosely related passages.
+Backtest answers are written by the engine with method notes from TL-METHOD. No language model is involved.
 Validation figures are in-sample for parameter selection.
 
 [Project repository](https://github.com/NeelSabharwal/tradelens-ai) ·
@@ -63,16 +64,21 @@ Validation figures are in-sample for parameter selection.
 
 
 def mode_badge(mode, backend):
-    return {"llm": f"LLM ({backend})", "extractive": "Extractive", "refused": "Refused"}[mode]
+    return {"llm": f"LLM ({backend})", "engine": "Backtest engine", "extractive": "Extractive", "refused": "Refused"}[
+        mode
+    ]
 
 
 def sources_table(rows):
     """One row per document in retrieval order: its best score and how many of its passages were retrieved."""
     frame = pd.DataFrame(rows, columns=list(_SCORE_FIELDS))
+    frame["score"] = pd.to_numeric(frame["score"])
     grouped = frame.groupby("id", sort=False)
     table = grouped.first().assign(score=grouped["score"].max(), passages=grouped.size()).reset_index()
     table = table[[*_SCORE_FIELDS, "passages"]].rename(columns=_TABLE_FIELDS)
-    return table.round({"Score": 3})
+    scores = table["Score"].round(3)
+    table["Score"] = scores.where(scores.notna(), "")
+    return table
 
 
 def ask_handler(question, pipeline):
