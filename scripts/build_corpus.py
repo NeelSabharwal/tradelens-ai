@@ -31,6 +31,8 @@ def main() -> int:
 
     minimum = cfg["corpus"]["min_core_docs"]
     print(f"core documents: {result['n_core']} (min {minimum})")
+    if result["changed"]:
+        print(f"changed since the recorded manifest: {', '.join(result['changed'])}")
     if result["failed"]:
         print(f"failed: {', '.join(result['failed'])}")
     return 0
