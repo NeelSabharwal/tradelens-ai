@@ -74,9 +74,12 @@ def build_corpus(cfg: dict, fetchers: dict[str, Callable[[dict], Fetched]]) -> d
     if len(set(ids)) != len(ids) or any(not doc_id.isalnum() for doc_id in ids):
         raise CorpusError("Core document IDs must be unique and alphanumeric")
 
+    manifest = Path(settings["manifest"])
+    previous_rows = _read_manifest(manifest)
     texts = {}
     rows = []
     failed = []
+    changed = []
     for doc in documents:
         doc_id = doc["id"]
         try:
@@ -95,11 +98,19 @@ def build_corpus(cfg: dict, fetchers: dict[str, Callable[[dict], Fetched]]) -> d
             text += "\n"
         content = text.encode("utf-8")
         texts[f"{doc_id}.txt"] = content
+        sha256 = hashlib.sha256(content).hexdigest()
+        resolved_version = fetched.resolved_version
+        previous = previous_rows.get(doc_id)
+        if previous is not None:
+            if previous["sha256"] == sha256:
+                resolved_version = previous["resolved_version"]
+            else:
+                changed.append(doc_id)
         rows.append(
             {
                 **{column: doc[column] for column in _REGISTER_COLUMNS},
-                "resolved_version": fetched.resolved_version,
-                "sha256": hashlib.sha256(content).hexdigest(),
+                "resolved_version": resolved_version,
+                "sha256": sha256,
                 "n_words": len(text.split()),
             }
         )
@@ -109,12 +120,26 @@ def build_corpus(cfg: dict, fetchers: dict[str, Callable[[dict], Fetched]]) -> d
         raise CorpusError(f"Only {len(texts)} core documents fetched (minimum {minimum})")
 
     directory = Path(settings["dir"])
-    manifest = Path(settings["manifest"])
     try:
         _write_corpus(directory, manifest, texts, rows)
     except OSError as exc:
         raise CorpusError(f"Cannot write corpus: {exc}") from exc
-    return {"n_core": len(texts), "failed": failed, "manifest": manifest}
+    return {"n_core": len(texts), "failed": failed, "manifest": manifest, "changed": sorted(changed)}
+
+
+def _read_manifest(manifest: Path) -> dict[str, dict[str, str]]:
+    required = ("id", "sha256", "resolved_version")
+    try:
+        with manifest.open(encoding="utf-8", newline="") as file:
+            reader = csv.DictReader(file, strict=True)
+            rows = {}
+            for row in reader:
+                if any(row.get(column) is None for column in required):
+                    return {}
+                rows[row["id"]] = row
+            return rows
+    except (OSError, UnicodeError, csv.Error):
+        return {}
 
 
 def _write_corpus(directory: Path, manifest: Path, texts: dict[str, bytes], rows: list[dict]) -> None:
