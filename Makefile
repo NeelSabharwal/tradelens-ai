@@ -16,7 +16,7 @@ setup:
 	else \
 		[ -x $(UV) ] || (python3 -m venv $(TOOLS)/uvenv && $(TOOLS)/uvenv/bin/pip install -q uv); \
 		[ -x $(PY) ] || UV_PYTHON_INSTALL_DIR=$(CURDIR)/$(TOOLS)/python $(UV) venv --python 3.12 $(VENV); \
-		$(UV) pip install --python $(PY) -q -r requirements.txt; \
+		$(UV) pip install --python $(PY) -q --index-strategy unsafe-best-match -r requirements.txt; \
 	fi
 	$(PY) -m pip install -q -e . --no-deps 2>/dev/null || $(UV) pip install --python $(PY) -q -e . --no-deps
 	@$(PY) --version

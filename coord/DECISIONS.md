@@ -700,3 +700,18 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Reason:** past-price questions (for example a coin's high on a given day) are refused as out_of_scope. The old text said only "cannot forecast prices", which reads as a misunderstanding for a question about the past.
 - **Scope:** only the text changes. What gets refused, the thresholds and every metric stay the same.
 - **Alternative:** keep the old text. Rejected for the reason above.
+## 2026-12-07 — reproduce.ipynb check on a clean checkout; uv index strategy
+- **Check:** I ran the notebook's steps on a fresh clone of main (29c9451): `make setup`, `make all`, then `scripts/build_report_tables.py`. The sealed test split was not used.
+- **Result:**
+  - `make setup` failed without python3.12. requirements.txt adds the PyTorch CPU index, and uv by default looks for each package only on the first index that has it, so `numpy==2.5.5` was not found.
+  - After fixing that, everything ran: about 11 minutes for `make all`.
+  - Every rebuilt figure matches the committed artifacts exactly: data, backtests, baselines, events, random timing, regimes and the app equity, plus retrieval Hit@4 0.947.
+  - The chunk texts are identical. Only the URL and version fields differ, because they carry the git commit and the current Wikipedia revid of WP02.
+  - Several committed `reports/tables` files were stale (retrieval_dev, ablation_dev, classifier_val, met_missed), and eight tables had never been committed.
+- **Decisions:**
+  - The uv path uses `--index-strategy unsafe-best-match`, which is pip's behaviour. Every requirement is pinned to an exact version, and the only extra index is PyTorch's.
+  - The tables are regenerated and committed, and `tests/test_report_tables_current.py` keeps them in sync.
+- **Alternatives:**
+  - Separate requirement files per index. More files, and they could drift apart.
+  - Requiring python3.12. Not every machine has it.
+- **Open:** the Wikipedia fetch takes the current revision and records its revid. Fetching the recorded revid instead would make the corpus exact, but it changes the licence-critical corpus build. I left it for after the freeze. The text was identical on 7 Dec.
