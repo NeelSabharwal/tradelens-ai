@@ -1,6 +1,7 @@
 """Measure post-check pass rates of candidate generation models on the 26 dev questions (dev only).
 
-Usage: python scripts/compare_gen_models.py <label> <hf:model_id | ollama:tag> <out.json>
+Usage: python scripts/compare_gen_models.py <label> <hf:model_id | ollama:tag> <out.json> [context_k]
+(context_k: chunks passed to the generator, default retrieval.k; the τ gate still uses the top chunk.)
 (ollama: a local `ollama serve` with the 4-bit tag pulled; used for 7B, which does not fit in 15 GB RAM.)
 The prompt, retrieval, cards and every post-check are the app's own (tradelens.ask). Greedy, 220 new tokens.
 """
@@ -21,6 +22,8 @@ from tradelens.config import load_config  # noqa: E402
 
 label, spec, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 cfg = load_config()
+if len(sys.argv) > 4:
+    cfg["retrieval"]["context_k"] = int(sys.argv[4])
 questions = yaml.safe_load((REPO / cfg["eval"]["rag_dev"]).read_text(encoding="utf-8"))["questions"]
 
 if spec.startswith("hf:"):
@@ -84,6 +87,7 @@ summary = {
     "rejections": dict(Counter(r["reason"] for r in gen if r["mode"] == "extractive")),
     "median_seconds_generated": sorted(r["seconds"] for r in gen)[len(gen) // 2] if gen else None,
     "hardware": "laptop CPU, 16 threads",
+    "context_k": cfg["retrieval"].get("context_k", cfg["retrieval"]["k"]),
 }
 out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=2), encoding="utf-8")
 print(json.dumps(summary, indent=2))
