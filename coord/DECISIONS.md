@@ -695,6 +695,11 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Decision:** the line is removed, and the RAG prompt is as on main. The one-row-per-document Sources table and the `cited` field in `compare_gen_models.py` stay.
 - **Next option, for the owner:** a stronger length instruction or k = 6 would need another dev run (about 1.5 h on the laptop).
 
+## 2026-12-07 — Out-of-scope refusal wording (owner: "Ill go with your pick")
+- **Decision:** the out_of_scope refusal says TradeLens doesn't look up individual prices or price statistics, forecast prices or give trading advice. It then suggests a pattern question the app answers from the validation results card: "How did the breakout pattern do on BTC?". The example has no digits, because a refusal never carries numbers (test_ask). With a year added, the backtest tool runs it instead.
+- **Reason:** past-price questions (for example a coin's high on a given day) are refused as out_of_scope. The old text said only "cannot forecast prices", which reads as a misunderstanding for a question about the past.
+- **Scope:** only the text changes. What gets refused, the thresholds and every metric stay the same.
+- **Alternative:** keep the old text. Rejected for the reason above.
 ## 2026-12-07 — reproduce.ipynb check on a clean checkout; uv index strategy
 - **Check:** I ran the notebook's steps on a fresh clone of main (29c9451): `make setup`, `make all`, then `scripts/build_report_tables.py`. The sealed test split was not used.
 - **Result:**
