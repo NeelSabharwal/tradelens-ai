@@ -670,3 +670,27 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Review, fix round 1:** the first version used `multiprocessing` spawn, which re-executes the launching script (`app.py` or Gradio's runner) in the worker. A test now launches a script and checks it ran once.
 - **Also:** the slow real-model fallback test built its comparison pipeline without the tool (added in #40), so DU07 (2019, refused by the tool) differed. Its main pipeline now carries the tool too.
 - **Alternatives:** keyword-only fallback on ZeroGPU (reverses Q9 A, which is the owner's); `multiprocessing` spawn (re-runs the launcher); forkserver (preloads `__main__` by default).
+
+## 2026-12-06 — Backtest-tool answers are written entirely by the engine (no LLM)
+- **Evidence:**
+  - Tool dev set, 8 run questions, with the method-only prompt on main (`eval/results/tool_llm_dev/ol{3b,7b}.json`):
+    - 7B: 6 of 8 method paragraphs were rejected for digits. The 2 accepted ones added unsupported claims ("aimed to profit from…", "assumes aggressive trading creates trends").
+    - 3B: 5 of 8 rejected.
+  - Live (23:06 UTC), the 7B said P2 trades are "held until the close of the next hour". That misreads TL-METHOD's per-hour timing rule.
+- **Decision:**
+  - A tool answer is `tool.summary` (the templated comparison) plus `tool.method_text`: the pattern's sentences and the timing rule, quoted verbatim from `docs/project/TL-METHOD.md` (test-checked).
+  - Mode is `engine` (badge "Backtest engine"), with no LLM call and no retrieval, so it is the same on GPU, CPU and the quota fallback, and uses less GPU time.
+  - The Sources table lists the TL-TOOL card and TL-METHOD.
+  - The tool-route prompt and headers are removed. The `_check_answer` tool checks stay as a defensive layer.
+- **Tests (standing approval):** the pipeline-level tests of LLM method text on the tool route (#42/#44) are replaced by engine-only tests: no LLM or retrieval call, verbatim TL-METHOD, the same answer on every backend, and sources. The direct `_check_answer` tests are kept.
+- **Alternatives:** ground the LLM in the TL-METHOD chunk with a citation (2 of 8 accepted on dev, and still inaccurate); keep rejecting to the card (the visitor sees no method text).
+
+## 2026-12-07 — "Use every relevant source" prompt line: tried on dev, not shipped
+- **Trial:** one RAG prompt line, "Use every context block that helps answer the question, not only the first, and cite each one you use." 7B, Ollama 4-bit, the 26 dev questions (`eval/results/llm_compare_dev/r_ol7b_rerank_multi.json`), against the run without it (`r_ol7b_rerank.json`).
+- **Result:** no effect on length or spread, and one more rejection.
+  - Multi-source answers: 2 of 19 accepted (before: 3 of 20).
+  - Sentences per answer: unchanged (mostly 1–2).
+  - Pass rate: 19 of 20 non-don't-know answers (before: 20 of 20). The one rejection was `unsupported_number`: "65.34%" on D19.
+  - DU07 was now correctly refused as `dont_know` (the #45 fix).
+- **Decision:** the line is removed, and the RAG prompt is as on main. The one-row-per-document Sources table and the `cited` field in `compare_gen_models.py` stay.
+- **Next option, for the owner:** a stronger length instruction or k = 6 would need another dev run (about 1.5 h on the laptop).

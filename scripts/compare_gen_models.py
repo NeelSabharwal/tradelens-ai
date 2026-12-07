@@ -68,6 +68,7 @@ for q in questions:
             "reason": result.reason,
             "seconds": round(seconds, 1),
             "raw": stage.raw_text,
+            "cited": sorted(set(ask._CITATION.findall(result.answer))) if result.mode == "llm" else [],
         }
     )
     print(q["id"], result.mode, result.reason, f"{seconds:.1f}s", flush=True)

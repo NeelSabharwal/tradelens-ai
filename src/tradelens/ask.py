@@ -1,4 +1,4 @@
-"""Answer questions from retrieved passages and prepared results cards."""
+"""Answer questions from retrieved passages, prepared results cards, and the backtest engine."""
 
 import re
 import sys
@@ -22,22 +22,9 @@ QUOTA_HEADER = (
     "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
     "here are the most relevant passages:"
 )
-EXTRACTIVE_TOOL_HEADER = (
-    "Generation is unavailable right now; here is the backtest card computed by the TradeLens engine:"
-)
-QUOTA_TOOL_HEADER = (
-    "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
-    "here is the backtest card computed by the TradeLens engine:"
-)
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 _RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
-TOOL_RULES = (
-    "The figures are computed by the backtest engine and shown to the reader separately. "
-    "Explain in at most 3 sentences how the pattern and the backtest method work. "
-    "Write no numbers, digits or percentages, and do not compare the pattern with buy-and-hold."
-)
-
 _SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
 Answer ONLY from the context. Each context block starts with its ID in brackets.
 After every sentence that uses the context, cite the ID like [QC08] or [TL-RESULTS-P2-TEST].
@@ -46,13 +33,6 @@ Never predict future prices or give buy/sell advice.
 If the context does not answer the question, reply exactly:
 "{DONT_KNOW}"
 Maximum 5 sentences."""
-
-_TOOL_SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
-The backtest engine has already answered the question; the reader sees its figures above your text.
-{TOOL_RULES}
-Use ONLY the context. Each context block starts with its ID in brackets.
-After every sentence, cite the ID like [QC08] or the TL-TOOL card ID.
-Never predict future prices or give buy/sell advice."""
 
 _CARDS_BY_INTENT = {
     "momentum_trend": ("P1", "REGIMES"),
@@ -109,6 +89,7 @@ class Stage:
     generation_failed: bool = False
     message: str | None = None
     tool_summary: str | None = None
+    tool_method: str | None = None
 
     @property
     def best_score(self) -> float | None:
@@ -170,13 +151,9 @@ def _hit_label(hit: dict) -> str:
 def build_prompt(question: str, hits: list[dict], cards: dict[str, str], *, citation_reminder: bool = False) -> str:
     """Assemble the fixed prompt with context in retrieval order."""
     chunks = [f"[{hit['doc_id']}] {_hit_label(hit)}\n{hit['text']}" for hit in hits]
-    card_context = [
-        (text.partition("\n\n")[0] if card_id.startswith("TL-TOOL-") else text).rstrip()
-        for card_id, text in cards.items()
-    ]
+    card_context = [text.rstrip() for text in cards.values()]
     context = "\n\n".join([*chunks, *card_context])
-    system = _TOOL_SYSTEM if any(card_id.startswith("TL-TOOL-") for card_id in cards) else _SYSTEM
-    prompt = f"{system}\n\nContext:\n{context}\n\nQuestion: {question}"
+    prompt = f"{_SYSTEM}\n\nContext:\n{context}\n\nQuestion: {question}"
     if citation_reminder:
         prompt += f"\n{CITATION_REMINDER}"
     return prompt
@@ -283,7 +260,6 @@ class Pipeline:
         if intent == "out_of_scope" and confidence >= refuse_p:
             return Stage(question, intent, confidence, refusal="out_of_scope")
 
-        tool_card = None
         if self.tool:
             from tradelens.tool import ToolCard, ToolRefusal
 
@@ -291,9 +267,21 @@ class Pipeline:
                 tool_card = self.tool(question)
             except Exception as exc:
                 log_exception("tool", exc)
+                tool_card = None
             if isinstance(tool_card, ToolRefusal):
                 return Stage(
                     question, intent, confidence, refusal=f"tool_{tool_card.reason}", message=tool_card.message
+                )
+            if tool_card is not None:
+                card_id, text = tool_card[:2]
+                return Stage(
+                    question,
+                    intent,
+                    confidence,
+                    hits=[],
+                    cards={card_id: text},
+                    tool_summary=tool_card.summary if isinstance(tool_card, ToolCard) else text,
+                    tool_method=tool_card.method if isinstance(tool_card, ToolCard) else None,
                 )
 
         try:
@@ -301,44 +289,34 @@ class Pipeline:
         except Exception as exc:
             reason = "retrieval_unavailable"
             log_exception("retrieval", exc, reason=reason)
-            if tool_card is None:
-                return Stage(question, intent, confidence, refusal=reason)
-            retrieved = []
+            return Stage(question, intent, confidence, refusal=reason)
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
-        tool_summary = None
-        if tool_card is not None:
-            if self.tau is not None:
-                hits = [hit for hit in hits if hit["score"] >= self.tau]
-            card_id, text = tool_card[:2]
-            cards = {card_id: text}
-            tool_summary = tool_card.summary if isinstance(tool_card, ToolCard) else text
-        else:
-            if not hits:
-                return Stage(question, intent, confidence, refusal="no_match")
-            card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
-                settings.get("card_evidence_passes_tau", False)
-                and self.tau is not None
-                and intent in _CARDS_BY_INTENT
-                and confidence >= settings["refuse_p"]
-            )
-            if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
-                return Stage(question, intent, confidence, hits, refusal="no_match")
+        if not hits:
+            return Stage(question, intent, confidence, refusal="no_match")
+        card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
+            settings.get("card_evidence_passes_tau", False)
+            and self.tau is not None
+            and intent in _CARDS_BY_INTENT
+            and confidence >= settings["refuse_p"]
+        )
+        if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
+            return Stage(question, intent, confidence, hits, refusal="no_match")
 
-            card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
-            cards = {
-                card_id: (card_dir / f"{card_id}.md").read_text(encoding="utf-8")
-                for card_id in cards_for_intent(intent, self.cfg)
-            }
+        card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
+        cards = {
+            card_id: (card_dir / f"{card_id}.md").read_text(encoding="utf-8")
+            for card_id in cards_for_intent(intent, self.cfg)
+        }
         if self.generate is None:
-            return Stage(question, intent, confidence, hits, cards, tool_summary=tool_summary)
+            return Stage(question, intent, confidence, hits, cards)
 
         prompt = build_prompt(question, hits, cards, citation_reminder=settings.get("citation_reminder", False))
         try:
             raw_text = self.generate(prompt)
         except Exception as exc:
             log_exception("generation", exc)
-            return Stage(question, intent, confidence, hits, cards, generation_failed=True, tool_summary=tool_summary)
-        return Stage(question, intent, confidence, hits, cards, raw_text=raw_text, tool_summary=tool_summary)
+            return Stage(question, intent, confidence, hits, cards, generation_failed=True)
+        return Stage(question, intent, confidence, hits, cards, raw_text=raw_text)
 
     @property
     def _retrieval_threshold(self) -> float:
@@ -346,21 +324,51 @@ class Pipeline:
 
     def finish(self, stage: Stage, *, unavailable: str | None = None, include_source_text: bool = False) -> AskResult:
         mode, answer, reason = self._finish_text(stage, unavailable=unavailable)
+        if mode == "engine":
+            print(f"tradelens: answer mode=engine intent={stage.intent}", file=sys.stderr, flush=True)
+            card_id = next(card_id for card_id in stage.cards if card_id.startswith("TL-TOOL-"))
+            sources = [
+                {
+                    "id": card_id,
+                    "title": "TradeLens backtest computed for this question",
+                    "source": "TradeLens backtest engine",
+                    "licence": "MIT",
+                    "url": "",
+                    "score": None,
+                }
+            ]
+            if stage.tool_method:
+                sources.append(
+                    {
+                        "id": "TL-METHOD",
+                        "title": "TradeLens method notes (TL-METHOD)",
+                        "source": "TradeLens",
+                        "licence": "MIT",
+                        "url": "https://github.com/NeelSabharwal/tradelens-ai/blob/main/docs/project/TL-METHOD.md",
+                        "score": None,
+                    }
+                )
+            if include_source_text:
+                sources[0]["text"] = stage.cards[card_id]
+                if stage.tool_method:
+                    sources[1]["text"] = stage.tool_method
+        else:
+            source_fields = (*_SOURCE_FIELDS, "text") if include_source_text else _SOURCE_FIELDS
+            sources = [{"id": hit["doc_id"], **{key: hit[key] for key in source_fields}} for hit in stage.hits]
         if mode == "extractive":
             print(
                 f"tradelens: answer mode=extractive reason={reason} intent={stage.intent}", file=sys.stderr, flush=True
             )
         elif mode == "refused":
             print(f"tradelens: answer mode=refused reason={reason}", file=sys.stderr, flush=True)
-        if stage.intent == "volume_orderflow" and mode != "refused":
+        if stage.intent == "volume_orderflow" and mode in ("llm", "extractive"):
             answer = f"{answer.rstrip()}\n\n{VOLUME_NOTE}"
-        source_fields = (*_SOURCE_FIELDS, "text") if include_source_text else _SOURCE_FIELDS
         return AskResult(
             mode=mode,
             intent=stage.intent,
             confidence=stage.confidence,
             answer=answer,
-            sources=[{"id": hit["doc_id"], **{key: hit[key] for key in source_fields}} for hit in stage.hits],
+            sources=sources,
             cards=stage.cards,
             reason=reason,
             best_score=stage.best_score,
@@ -386,6 +394,12 @@ class Pipeline:
                 answer += f" Best score {stage.best_score:.2f} < threshold {self._retrieval_threshold:.2f}."
             return "refused", answer, stage.refusal
 
+        for card_id, text in stage.cards.items():
+            if card_id.startswith("TL-TOOL-"):
+                summary = stage.tool_summary if stage.tool_summary is not None else text
+                answer = f"{summary}\n\n{stage.tool_method}" if stage.tool_method else summary
+                return "engine", answer, None
+
         if stage.raw_text is None:
             reason = "generation_failed" if stage.generation_failed else "extractive_backend"
             if unavailable is not None:
@@ -393,27 +407,15 @@ class Pipeline:
             return "extractive", self._extractive(stage, unavailable=unavailable), reason
 
         answer = _normalise_llm_text(stage.raw_text)
-        tool_text = next((text for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")), None)
         bare = " ".join(_CITATION.sub(" ", answer).split()).rstrip(". ")
         if answer == DONT_KNOW or bare == DONT_KNOW.rstrip("."):  # 7B dev run: "<don't know> [WP03]"
-            if tool_text is not None:
-                return "extractive", self._extractive(stage), "dont_know"
             return "refused", DONT_KNOW, "dont_know"
         answer, reason = _check_answer(answer, stage, self.cfg)
         if reason is None:
-            if tool_text is not None:
-                summary = stage.tool_summary if stage.tool_summary is not None else tool_text
-                answer = f"{summary}\n\n{answer}"
             return "llm", answer, None
         return "extractive", self._extractive(stage), reason
 
     def _extractive(self, stage: Stage, *, unavailable: str | None = None) -> str:
-        tool_cards = [text.rstrip() for card_id, text in stage.cards.items() if card_id.startswith("TL-TOOL-")]
-        if tool_cards:
-            header = QUOTA_TOOL_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_TOOL_HEADER
-            if stage.tool_summary is not None and stage.tool_summary.rstrip() not in tool_cards:
-                return "\n\n".join([header, stage.tool_summary, *tool_cards])
-            return "\n\n".join([header, *tool_cards])
         header = QUOTA_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_HEADER
         settings = self.cfg["ask"]
         passages = []
@@ -447,7 +449,7 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
         from tradelens.tool import _UNSUPPORTED_SYMBOL
 
         if any(phrase.rstrip(".").lower() in uncited.lower() for phrase in (DONT_KNOW, NOT_FOUND)):
-            return answer, "dont_know"  # live check of #42: never append a not-found sentence to the engine text
+            return answer, "dont_know"
         if any(map(str.isdigit, uncited)) or _TOOL_PERCENT.search(uncited):
             return answer, "tool_numbers"
         if _TOOL_COMPARISON.search(uncited):
