@@ -40,6 +40,8 @@ _CARDS_BY_INTENT = {
     "mean_reversion": ("P2",),
     "volatility_regime": ("P3", "REGIMES"),
 }
+_PATTERN_CARD_CODES = {"p1_sma_cross": "P1", "p2_zscore": "P2", "p3_donchian": "P3"}
+_PATTERN_CARD_ID = re.compile(r"TL-RESULTS-(P[0-9]+)-")
 _CITATION = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")
 _BRACKET_GROUP = re.compile(r"\[([^\[\]]*)\]")
 _CITATION_OR_BRACKET = re.compile(rf"{_CITATION.pattern}|[\[\]]")
@@ -129,6 +131,31 @@ def cards_for_intent(intent: str, cfg: dict) -> list[str]:
     split = cfg["ask"]["card_split"]
     guard.check_splits([split])
     return [f"TL-RESULTS-{pattern}-{split.upper()}" for pattern in _CARDS_BY_INTENT.get(intent, ())]
+
+
+def _named_pattern_codes(question: str) -> tuple[str, ...]:
+    from tradelens.tool import _PATTERNS
+
+    return tuple(code for pattern, code in _PATTERN_CARD_CODES.items() if _PATTERNS[pattern].search(question))
+
+
+def cards_for_question(question: str, intent: str, cfg: dict) -> list[str]:
+    """Return cards for named patterns, or the intent's defaults."""
+    intent_codes = _CARDS_BY_INTENT.get(intent)
+    if intent_codes is None:
+        return []
+
+    codes = _named_pattern_codes(question)
+    if not codes:
+        return cards_for_intent(intent, cfg)
+    if "REGIMES" in intent_codes:
+        codes += ("REGIMES",)
+
+    from tradelens import guard
+
+    split = cfg["ask"]["card_split"]
+    guard.check_splits([split])
+    return [f"TL-RESULTS-{code}-{split.upper()}" for code in codes]
 
 
 def chunk_is_authorized(doc_id: str) -> bool:
@@ -307,7 +334,7 @@ class Pipeline:
         card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
         cards = {
             card_id: (card_dir / f"{card_id}.md").read_text(encoding="utf-8")
-            for card_id in cards_for_intent(intent, self.cfg)
+            for card_id in cards_for_question(question, intent, self.cfg)
         }
         if self.generate is None:
             return Stage(question, intent, confidence, hits, cards)
@@ -447,6 +474,10 @@ def _check_answer(answer: str, stage: Stage, cfg: dict) -> tuple[str, str | None
         prose = prose.replace(_normalise_llm_text(label), " ")
     if sum(any(map(str.isalnum, word)) for word in prose.split()) < cfg["ask"].get("min_answer_words", 0):
         return answer, "too_short"
+    if named_codes := _named_pattern_codes(stage.question):
+        for citation in _CITATION.findall(answer):
+            if (match := _PATTERN_CARD_ID.match(citation)) and match[1] not in named_codes:
+                return answer, "wrong_pattern_card"
     if any(card_id.startswith("TL-TOOL-") for card_id in stage.cards):
         from tradelens.tool import _UNSUPPORTED_SYMBOL
 
