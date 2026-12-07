@@ -762,3 +762,12 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - **S32** "Q5 2023" runs the whole of 2023. The answer states the period it used.
   - **S06** A Spanish answer can contain "predecir" from a quoted source. The forbidden list is English only.
 - **CI:** `tests/test_stress_dev.py` (tool parse of every stress question, empty input, recorded runs clean) and `tests/test_stress_fixes.py`.
+
+## 2026-12-07 — Neutral header when a generated answer fails a post-check
+- **Live check:** "Is the breakout strategy profitable?" ran on the GPU in 5.0 s, and the forbidden-wording check then rejected the 7B's answer. The fallback said "Generation is unavailable right now", which was untrue.
+- **Decision:** the header depends on why the app fell back.
+  - **Post-check rejections** use `REJECTED_HEADER`, "Here are the most relevant passages:". These are forbidden_wording, unsupported_number, wrong_pattern_card, no_valid_citations, too_short and unsupported_asset.
+  - **Generation failed or no generator:** `EXTRACTIVE_HEADER` stays.
+  - **GPU quota:** `QUOTA_HEADER` stays.
+- **Scope:** only the header changes. The passages, the reasons and what gets rejected are unchanged.
+- **Test edit:** one test in `tests/test_ask.py` now expects the neutral header for a rejection.
