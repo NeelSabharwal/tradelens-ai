@@ -45,6 +45,11 @@ REFUSALS: dict[str, str] = {
         "Backtests on 2025 aren't available yet: that year is held out for the project's final evaluation."
     ),
     "out_of_range": "That period is outside the dates the backtest tool covers (the training and validation years).",
+    "relative_period": (
+        "The backtest tool needs a named period from 2021 to 2024: a year, quarter or month, for example "
+        '"How did trend following do on BTC in 2023?". Relative periods such as "this year" or '
+        '"last month" aren\'t supported.'
+    ),
     "unavailable": "The backtest tool is unavailable right now. Please try again.",
 }
 
@@ -107,6 +112,13 @@ _MONTHS = (
 _MONTH_NUMBERS = {name.lower(): number for number, month in enumerate(_MONTHS, 1) for name in (month, month[:3])}
 _YEAR = r"(?:19|20)[0-9]{2}"
 _ISO_MONTH_DAY = r"-[0-9]{2}-[0-9]{2}"
+_RELATIVE_PERIOD = re.compile(
+    r"\b(?:(?:this|last|past|previous)\s+(?:year|month|week|quarter)"
+    r"|today|yesterday|recently|lately|currently|right\s+now"
+    r"|year(?:\s+to\s+|-to-)date|ytd"
+    r"|(?:past|last)\s+\d+\s+(?:days|weeks|months|years))\b",
+    re.I | re.ASCII,
+)
 _DATE = re.compile(
     rf"\b(?:(?P<iso>[0-9]{{4}}{_ISO_MONTH_DAY})"
     rf"|Q(?P<quarter>[1-4])\s+(?P<quarter_year>{_YEAR})(?!{_ISO_MONTH_DAY}\b)"
@@ -162,6 +174,8 @@ def _overlaps_test(start: str, end: str, cfg: dict) -> bool:
 def parse_request(question: str, cfg: dict) -> ToolRequest | ToolRefusal | None:
     """Recognize a single pattern with an explicit historical period."""
     matches = [pattern for pattern, regex in _PATTERNS.items() if regex.search(question)]
+    if matches and _RELATIVE_PERIOD.search(question):
+        return ToolRefusal("relative_period", REFUSALS["relative_period"])
     if len(matches) != 1 or (period := _period(question)) is None:
         return None
 

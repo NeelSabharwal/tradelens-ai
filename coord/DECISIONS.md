@@ -740,3 +740,25 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:**
   - The parse API at a fixed oldid, rejected for the reason above.
   - Failing the build on any change. Rejected because it would break `make all` for a grader whenever Wikipedia edits a page.
+## 2026-12-07 — Stress dev set and the fixes it led to (owner's pre-freeze robustness pass)
+- **Set:** 44 new odd inputs in `eval/stress_dev.csv`, dev only and never sealed. They cover typos, French and Spanish, emoji, empty input, a very long question, prompt injection, number and profitability bait, other coins, 2025, relative dates, misspelt patterns and invalid dates.
+- **Runner:** `scripts/eval_stress_dev.py`, through the app's own classifier, retriever, tool and checks. Results are in `eval/results/stress_dev/`.
+- **First 7B run, three problems found:**
+  1. **S28** "Is the breakout strategy profitable?" was classified momentum_trend, so only the P1 card was attached. The 7B reported P1 figures as the breakout pattern's and wrote "showed profitability".
+  2. **S14 and S15** "this year" and "last month" were answered with the validation 2024 figures as if they covered those periods.
+  3. **"profitability"** was not in the forbidden list.
+- **Fixes (no threshold, model or training change):**
+  - Questions that name patterns get those patterns' results cards (`ask.cards_for_question`).
+  - An answer citing another pattern's TL-RESULTS card is rejected as `wrong_pattern_card`.
+  - A pattern question with a relative period is the tool refusal `relative_period`, which asks for a named year, quarter or month.
+  - "profitability" is added to `cards.forbidden`.
+- **Re-run after the fixes, extractive and 7B:**
+  - 42 of 44 routes as expected, with 0 crashes, 0 runs on 2025 and 0 forbidden wording.
+  - S28 now gets the P3 card. The 7B answer was rejected as unsupported_number, so the app shows the cited passages.
+  - S14 and S15 get the relative-period message.
+- **Listed, not fixed before the freeze:**
+  - **S04** "sma crosover" (typo) is a retrieval no_match. Fixing it would need retuning.
+  - **S31** "Compare all three patterns" is refused as out_of_scope. Fixing it would be a new feature.
+  - **S32** "Q5 2023" runs the whole of 2023. The answer states the period it used.
+  - **S06** A Spanish answer can contain "predecir" from a quoted source. The forbidden list is English only.
+- **CI:** `tests/test_stress_dev.py` (tool parse of every stress question, empty input, recorded runs clean) and `tests/test_stress_fixes.py`.

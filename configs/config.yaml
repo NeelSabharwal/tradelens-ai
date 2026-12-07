@@ -235,7 +235,7 @@ regimes_v2:
 cards:
   dir: artifacts/cards
   cost_bps: 12
-  forbidden: ["profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now"]
+  forbidden: ["profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now", "profitability"]
   scan_paths: [README.md, app, space_smoke, artifacts/cards]   # AC5.7 text scan
 
 # M6 ask pipeline (doc 03 §5.5–§5.8, SPEC AC6.1–AC6.6)
