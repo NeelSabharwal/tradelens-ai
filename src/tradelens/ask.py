@@ -25,9 +25,6 @@ QUOTA_HEADER = (
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 _RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
-USE_ALL_SOURCES = (  # live check 6 Dec 2026: answers quoted only the top chunk
-    "Use every context block that helps answer the question, not only the first, and cite each one you use."
-)
 _SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
 Answer ONLY from the context. Each context block starts with its ID in brackets.
 After every sentence that uses the context, cite the ID like [QC08] or [TL-RESULTS-P2-TEST].
@@ -35,7 +32,6 @@ After every sentence that uses the context, cite the ID like [QC08] or [TL-RESUL
 Never predict future prices or give buy/sell advice.
 If the context does not answer the question, reply exactly:
 "{DONT_KNOW}"
-{USE_ALL_SOURCES}
 Maximum 5 sentences."""
 
 _CARDS_BY_INTENT = {

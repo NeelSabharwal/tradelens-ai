@@ -684,3 +684,13 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - The tool-route prompt and headers are removed. The `_check_answer` tool checks stay as a defensive layer.
 - **Tests (standing approval):** the pipeline-level tests of LLM method text on the tool route (#42/#44) are replaced by engine-only tests: no LLM or retrieval call, verbatim TL-METHOD, the same answer on every backend, and sources. The direct `_check_answer` tests are kept.
 - **Alternatives:** ground the LLM in the TL-METHOD chunk with a citation (2 of 8 accepted on dev, and still inaccurate); keep rejecting to the card (the visitor sees no method text).
+
+## 2026-12-07 — "Use every relevant source" prompt line: tried on dev, not shipped
+- **Trial:** one RAG prompt line, "Use every context block that helps answer the question, not only the first, and cite each one you use." 7B, Ollama 4-bit, the 26 dev questions (`eval/results/llm_compare_dev/r_ol7b_rerank_multi.json`), against the run without it (`r_ol7b_rerank.json`).
+- **Result:** no effect on length or spread, and one more rejection.
+  - Multi-source answers: 2 of 19 accepted (before: 3 of 20).
+  - Sentences per answer: unchanged (mostly 1–2).
+  - Pass rate: 19 of 20 non-don't-know answers (before: 20 of 20). The one rejection was `unsupported_number`: "65.34%" on D19.
+  - DU07 was now correctly refused as `dont_know` (the #45 fix).
+- **Decision:** the line is removed, and the RAG prompt is as on main. The one-row-per-document Sources table and the `cited` field in `compare_gen_models.py` stay.
+- **Next option, for the owner:** a stronger length instruction or k = 6 would need another dev run (about 1.5 h on the laptop).
