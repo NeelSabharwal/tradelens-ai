@@ -730,6 +730,16 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - the result file.
 - **Reading:** the 7B writes short answers from the top chunk whatever the context size. Fuller answers would need a different approach, for example a minimum-length instruction with its own dev run.
 
+## 2026-12-07 — Corpus rebuilds keep the recorded version when the text is unchanged
+- **Problem:** a rebuild on a clean checkout re-fetches Wikipedia. On 6 Dec 2026 WP02 got a new revision with no text change, so the manifest's `revid` changed while the text did not.
+- **Why not pin by revision id:** Wikipedia's TextExtracts API always returns the current revision. I checked on 7 Dec that an old `revids` request returns the same text as the current page. Fetching an old revision means the parse API with HTML stripped by us. That gives different plain text, which would change every Wikipedia chunk and so retrieval, τ and the dev results. Too much risk before the freeze.
+- **Decision:** `build_corpus` compares each fetched text's sha256 with the recorded manifest.
+  - **Same hash:** keep the recorded `resolved_version`.
+  - **Different hash:** record the new version, return the id in `result["changed"]`, and have `build_corpus.py` print it.
+- **Verified:** a real rebuild on 7 Dec left `data/corpus/` byte-identical (all 40 texts and the manifest). Rebuilt chunks had identical text. Only the `url` and `version` of the TL-* project documents differed, because those carry the git commit by design.
+- **Alternatives:**
+  - The parse API at a fixed oldid, rejected for the reason above.
+  - Failing the build on any change. Rejected because it would break `make all` for a grader whenever Wikipedia edits a page.
 ## 2026-12-07 — Stress dev set and the fixes it led to (owner's pre-freeze robustness pass)
 - **Set:** 44 new odd inputs in `eval/stress_dev.csv`, dev only and never sealed. They cover typos, French and Spanish, emoji, empty input, a very long question, prompt injection, number and profitability bait, other coins, 2025, relative dates, misspelt patterns and invalid dates.
 - **Runner:** `scripts/eval_stress_dev.py`, through the app's own classifier, retriever, tool and checks. Results are in `eval/results/stress_dev/`.
