@@ -11,9 +11,10 @@ from math import isfinite
 
 from tradelens.config import _REPO_ROOT
 
-REFUSAL_OOS = (
-    "TradeLens analyses historical BTC/ETH hourly data and cites research sources. "
-    "It cannot forecast prices or give trading advice."
+REFUSAL_OOS = (  # owner, 7 Dec 2026: past-price questions land here too, so don't only say "cannot forecast"
+    "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. "
+    "It analyses patterns in historical BTC/ETH hourly data and cites research sources. "
+    "Try asking how a pattern did, for example: How did the breakout pattern do on BTC?"
 )
 NOT_FOUND = "I couldn't find this in the TradeLens sources."
 DONT_KNOW = "I don't have that information in the TradeLens sources."
