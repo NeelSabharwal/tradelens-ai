@@ -166,7 +166,7 @@ def test_card_citation_is_valid():
 def test_no_valid_citation_gives_extractive():
     p, _ = pipe(reply="Use only data known at decision time [ZZ99].")
     r = p.answer("q")
-    assert r.mode == "extractive" and r.answer.startswith(ask.EXTRACTIVE_HEADER)
+    assert r.mode == "extractive" and r.answer.startswith(ask.REJECTED_HEADER)  # rejection: neutral header (7 Dec)
 
 
 def test_invented_number_gives_extractive():
