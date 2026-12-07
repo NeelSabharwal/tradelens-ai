@@ -286,7 +286,8 @@ class Pipeline:
                 )
 
         try:
-            retrieved = self.retrieve(question, self.cfg["retrieval"]["k"])
+            retrieval = self.cfg["retrieval"]
+            retrieved = self.retrieve(question, retrieval.get("context_k", retrieval["k"]))
         except Exception as exc:
             reason = "retrieval_unavailable"
             log_exception("retrieval", exc, reason=reason)

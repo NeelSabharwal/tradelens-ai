@@ -715,3 +715,17 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Separate requirement files per index. More files, and they could drift apart.
   - Requiring python3.12. Not every machine has it.
 - **Open:** the Wikipedia fetch takes the current revision and records its revid. Fetching the recorded revid instead would make the corpus exact, but it changes the licence-critical corpus build. I left it for after the freeze. The text was identical on 7 Dec.
+
+## 2026-12-07 — Six passages per answer instead of four: tried on dev, not shipped
+- **Trial:** the generator got the top 6 re-ranked chunks instead of 4. τ was unchanged and the retrieval eval stayed at k = 4. The run used the 7B (Ollama 4-bit) on the 26 dev questions: `eval/results/llm_compare_dev/r_ol7b_rerank_k6.json`, against `r_ol7b_rerank.json` (k = 4).
+- **Result:**
+  - Answerable questions accepted: 18 of 19, the same as k = 4. D05 now passes; D19 is rejected as unsupported_number, the same "65.34%" seen in the prompt-line trial.
+  - Unanswerable questions: 7 of 7 refused. DU03 and DU07 are now don't-know refusals; at k = 4 they were accepted before the #45 don't-know rule.
+  - Multi-source answers: 4 of 18 (before: 3 of 20).
+  - Sentences per answer: unchanged (mostly 1–2).
+  - Prompt length (Qwen tokenizer): median 1,082 → 1,472 tokens, maximum 3,062 → 3,587. That adds well under a second of prefill on the Space GPU, so it stays inside the 15 s slot.
+- **Decision:** not shipped. Nothing got worse, but the answers do not clearly use more sources and are no longer, which was the criterion. The app keeps k = 4.
+- **Kept:**
+  - `retrieval.context_k`, an optional setting defaulting to k and not set in config, plus the optional `context_k` argument of `compare_gen_models.py`, so the run is reproducible;
+  - the result file.
+- **Reading:** the 7B writes short answers from the top chunk whatever the context size. Fuller answers would need a different approach, for example a minimum-length instruction with its own dev run.
