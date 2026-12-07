@@ -47,7 +47,12 @@ _METRICS = {
 _COST_FIELDS = {"cost_bps": "Cost (bps per side)", "sharpe": "Sharpe", "cum_return": "Cumulative return"}
 _EQUITY_FIELDS = {"time": "time", "strategy": "Strategy", "buy_and_hold": "Buy-and-hold"}
 _VAL_NOTE = "Validation (val) figures are in-sample for parameter selection."
-_ABOUT = """Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
+WAIT_NOTE = (
+    "On the hosted Space, the first answer after the app wakes up can take 30–40 seconds while models load; "
+    "later answers take a few seconds. When the free GPU time runs out, answers switch to cited source passages; "
+    "logging in to Hugging Face gives more GPU time."
+)
+_ABOUT = f"""Market data: Binance Vision, CC BY-NC-SA 4.0, non-commercial.
 
 **Not investment advice.** TradeLens uses historical BTC and ETH spot data.
 The intent classifier can misroute questions, and retrieval can miss relevant passages.
@@ -57,6 +62,8 @@ and shows source excerpts instead of a written answer.
 If those models cannot load, it falls back to a simple keyword search that may show loosely related passages.
 Backtest answers are written by the engine with method notes from TL-METHOD. No language model is involved.
 Validation figures are in-sample for parameter selection.
+
+{WAIT_NOTE}
 
 [Project repository](https://github.com/NeelSabharwal/tradelens-ai) ·
 [Data quality report](https://github.com/NeelSabharwal/tradelens-ai/blob/main/reports/data_quality.md)
@@ -243,6 +250,7 @@ def make_app_pipeline(cfg, backend):
 def _ask_tab(pipeline):
     with gr.Tab("Ask TradeLens"):
         status = gr.Markdown(pipeline.status())
+        gr.Markdown(WAIT_NOTE)
         question = gr.Textbox(label="Question")
         submit = gr.Button("Ask", variant="primary")
         gr.Examples(EXAMPLES, inputs=question)
