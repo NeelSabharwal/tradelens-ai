@@ -98,6 +98,7 @@ class Stage:
     message: str | None = None
     tool_summary: str | None = None
     tool_method: str | None = None
+    interpreted: str | None = None
 
     @property
     def best_score(self) -> float | None:
@@ -115,6 +116,7 @@ class AskResult:
     reason: str | None
     best_score: float | None
     tau: float | None
+    interpreted: str | None = None
 
 
 def log_exception(where: str, exc: BaseException, *, reason: str | None = None) -> None:
@@ -277,6 +279,7 @@ class Pipeline:
         tau=_USE_CONFIG_TAU,
         *,
         tool=None,
+        correct: Callable[[str], str] | None = None,
     ):
         self.cfg = cfg
         self.classify = classify
@@ -284,11 +287,21 @@ class Pipeline:
         self.generate = generate
         self.tau = cfg["retrieval"]["tau"] if tau is _USE_CONFIG_TAU else tau
         self.tool = tool
+        self.correct = correct
 
     def stage(self, question: str) -> Stage:
         question = question.strip()
         if not question:
             return Stage(question, refusal="empty_question")
+
+        interpreted = None
+        if self.correct:
+            try:
+                corrected = self.correct(question)
+                if corrected != question:
+                    question = interpreted = corrected
+            except Exception as exc:
+                log_exception("spelling", exc)
 
         intent, prob = self.classify(question)
         confidence = float(prob)
@@ -298,11 +311,11 @@ class Pipeline:
             refuse_p = settings["refuse_p"]
         if intent == "out_of_scope" and confidence >= refuse_p:
             if not self.tool:
-                return Stage(question, intent, confidence, refusal="out_of_scope")
+                return Stage(question, intent, confidence, interpreted=interpreted, refusal="out_of_scope")
             from tradelens.tool import is_compare_question
 
             if not is_compare_question(question):
-                return Stage(question, intent, confidence, refusal="out_of_scope")
+                return Stage(question, intent, confidence, interpreted=interpreted, refusal="out_of_scope")
 
         if self.tool:
             from tradelens.tool import ToolCard, ToolRefusal
@@ -314,7 +327,12 @@ class Pipeline:
                 tool_card = None
             if isinstance(tool_card, ToolRefusal):
                 return Stage(
-                    question, intent, confidence, refusal=f"tool_{tool_card.reason}", message=tool_card.message
+                    question,
+                    intent,
+                    confidence,
+                    interpreted=interpreted,
+                    refusal=f"tool_{tool_card.reason}",
+                    message=tool_card.message,
                 )
             if tool_card is not None:
                 card_id, text = tool_card[:2]
@@ -322,6 +340,7 @@ class Pipeline:
                     question,
                     intent,
                     confidence,
+                    interpreted=interpreted,
                     hits=[],
                     cards={card_id: text},
                     tool_summary=tool_card.summary if isinstance(tool_card, ToolCard) else text,
@@ -334,10 +353,10 @@ class Pipeline:
         except Exception as exc:
             reason = "retrieval_unavailable"
             log_exception("retrieval", exc, reason=reason)
-            return Stage(question, intent, confidence, refusal=reason)
+            return Stage(question, intent, confidence, interpreted=interpreted, refusal=reason)
         hits = [dict(hit, score=float(hit["score"])) for hit in retrieved if chunk_is_authorized(hit["doc_id"])]
         if not hits:
-            return Stage(question, intent, confidence, refusal="no_match")
+            return Stage(question, intent, confidence, interpreted=interpreted, refusal="no_match")
         card_evidence = (  # owner Q4: only the tau (embedding) refusal; the keyword fallback keeps its threshold
             settings.get("card_evidence_passes_tau", False)
             and self.tau is not None
@@ -345,7 +364,7 @@ class Pipeline:
             and confidence >= settings["refuse_p"]
         )
         if max(hit["score"] for hit in hits) < self._retrieval_threshold and not card_evidence:
-            return Stage(question, intent, confidence, hits, refusal="no_match")
+            return Stage(question, intent, confidence, hits, interpreted=interpreted, refusal="no_match")
 
         card_dir = _REPO_ROOT / self.cfg["cards"]["dir"]
         cards = {
@@ -353,15 +372,15 @@ class Pipeline:
             for card_id in cards_for_question(question, intent, self.cfg)
         }
         if self.generate is None:
-            return Stage(question, intent, confidence, hits, cards)
+            return Stage(question, intent, confidence, hits, cards, interpreted=interpreted)
 
         prompt = build_prompt(question, hits, cards, citation_reminder=settings.get("citation_reminder", False))
         try:
             raw_text = self.generate(prompt)
         except Exception as exc:
             log_exception("generation", exc)
-            return Stage(question, intent, confidence, hits, cards, generation_failed=True)
-        return Stage(question, intent, confidence, hits, cards, raw_text=raw_text)
+            return Stage(question, intent, confidence, hits, cards, interpreted=interpreted, generation_failed=True)
+        return Stage(question, intent, confidence, hits, cards, interpreted=interpreted, raw_text=raw_text)
 
     @property
     def _retrieval_threshold(self) -> float:
@@ -408,6 +427,8 @@ class Pipeline:
             print(f"tradelens: answer mode=refused reason={reason}", file=sys.stderr, flush=True)
         if stage.intent == "volume_orderflow" and mode in ("llm", "extractive"):
             answer = f"{answer.rstrip()}\n\n{VOLUME_NOTE}"
+        if stage.interpreted:
+            answer = f"Interpreted as: {stage.interpreted}\n\n{answer}"
         return AskResult(
             mode=mode,
             intent=stage.intent,
@@ -418,6 +439,7 @@ class Pipeline:
             reason=reason,
             best_score=stage.best_score,
             tau=self.tau,
+            interpreted=stage.interpreted,
         )
 
     def _finish_text(self, stage: Stage, *, unavailable: str | None = None) -> tuple[str, str, str | None]:

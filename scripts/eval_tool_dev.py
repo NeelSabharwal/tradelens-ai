@@ -11,7 +11,7 @@ import json
 
 import yaml
 
-from tradelens import ask, llm, tool
+from tradelens import ask, llm, spelling, tool
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config
 
 
@@ -26,7 +26,14 @@ def main() -> int:
     source = "eval/tool_dev.yaml"
     questions = yaml.safe_load((_REPO_ROOT / source).read_text(encoding="utf-8"))["questions"]
     classify, classifier_name = llm.make_classifier(cfg)
-    pipeline = ask.Pipeline(cfg, classify, llm.make_retriever(cfg), generate=None, tool=tool.make_tool(cfg))
+    pipeline = ask.Pipeline(
+        cfg,
+        classify,
+        llm.make_retriever(cfg),
+        generate=None,
+        tool=tool.make_tool(cfg),
+        correct=spelling.make_corrector(cfg),
+    )
     rows = []
     for q in questions:
         stage = pipeline.stage(q["question"])

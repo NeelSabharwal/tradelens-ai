@@ -15,7 +15,7 @@ import time
 import traceback
 from collections import Counter
 
-from tradelens import ask, llm, tool
+from tradelens import ask, llm, spelling, tool
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config
 
 
@@ -64,7 +64,9 @@ def main() -> int:
     with open(_REPO_ROOT / source, newline="", encoding="utf-8") as f:
         questions = list(csv.DictReader(f))
     classify, classifier_name = llm.make_classifier(cfg)
-    pipeline = ask.Pipeline(cfg, classify, llm.make_retriever(cfg), generate, tool=tool.make_tool(cfg))
+    pipeline = ask.Pipeline(
+        cfg, classify, llm.make_retriever(cfg), generate, tool=tool.make_tool(cfg), correct=spelling.make_corrector(cfg)
+    )
     rows = []
     for q in questions:
         start = time.perf_counter()

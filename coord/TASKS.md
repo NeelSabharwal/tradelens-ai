@@ -114,4 +114,5 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | EXT-M1 | Wilson / bootstrap CIs and McNemar in the frozen report | — | critical | in progress (#32) |
 | EXT-T | SPEC §1.1 targets E1–E7 + `targets.py` rows per item | E1–E7 | critical | done (SPEC); rows land with each item |
 | EXT-C1 | Compare route: "compare the patterns" questions answered by the engine (S31), AC6.13 | — | critical | done (PR pending) |
+| EXT-S1 | Query spelling fix ("Interpreted as") + "which strategy works best" on the compare route | — | critical | done (PR pending) |
 

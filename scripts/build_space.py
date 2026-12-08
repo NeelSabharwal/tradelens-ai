@@ -1,6 +1,7 @@
 """Assemble the prepared TradeLens Space without installing the app or downloading models."""
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -12,7 +13,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tradelens import guard  # noqa: E402
+from tradelens import guard, spelling  # noqa: E402
 from tradelens.config import _REPO_ROOT, DEFAULT_CONFIG_PATH, load_config  # noqa: E402
 from tradelens.data import sha256_file  # noqa: E402
 
@@ -97,6 +98,9 @@ def build_space(cfg, out: Path) -> None:
     tool_data = cfg["tool"]["data_path"]
     if (root / tool_data).exists():
         prepared.append(tool_data)
+    words_path = cfg.get("spelling", {}).get("words_path")
+    if words_path and (root / words_path).is_file():
+        prepared.append(words_path)
 
     files = {Path(name): root / "app" / name for name in ("app.py", "requirements.txt", "README.md")}
     files.update({Path("tradelens", path.name): path for path in (root / "src" / "tradelens").glob("*.py")})
@@ -135,6 +139,12 @@ def build_space(cfg, out: Path) -> None:
             target = staged / destination
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+
+        if cfg.get("spelling", {}).get("enabled"):  # spelling vocabulary: train rows only, never val/test texts
+            counts_path = staged / spelling.TRAIN_COUNTS_PATH
+            counts_path.parent.mkdir(parents=True, exist_ok=True)
+            counts = spelling.train_word_counts(dataset_source)
+            counts_path.write_text(json.dumps(dict(sorted(counts.items()))) + "\n", encoding="utf-8")
 
         digest_path = staged / f"{dataset}.sha256"
         digest_path.parent.mkdir(parents=True, exist_ok=True)
