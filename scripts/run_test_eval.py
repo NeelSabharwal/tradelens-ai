@@ -100,7 +100,7 @@ def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.P
 def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     import yaml
 
-    from tradelens import rag_eval, rag_scoring
+    from tradelens import closed_book, rag_eval, rag_scoring
 
     pipeline, metadata = _rag_pipeline(cfg, run, args)
     questions = rag_eval.load_test_questions(cfg)
@@ -114,6 +114,11 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     rag_scoring.write_grading_sheet(questions, scored["rows"], grading_path)
     return {
         **scored,
+        "closed_book": (
+            closed_book.compare(questions, pipeline, pipeline.generate, pipeline.cfg)
+            if pipeline.generate is not None
+            else None
+        ),
         "results_questions": results_scores,
         **metadata,
         "k": k,
