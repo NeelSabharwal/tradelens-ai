@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -16,6 +17,8 @@ from tradelens import config
 
 _TOKEN = re.compile(r"\b[A-Za-z]+\b")
 _WORD = re.compile(r"[a-z]{2,}")
+# Staged-Space file (scripts/build_space.py): train-row word counts, shipped instead of the intent dataset.
+TRAIN_COUNTS_PATH = "data/spelling/train_word_counts.json"
 _SUFFIXES = ("s", "es", "d", "ed", "ing", "ly", "er", "ers")
 _PREFIXES = ("un", "in", "im", "dis", "non", "re", "mis")
 _TIE_MIN_COUNT = 3
@@ -148,22 +151,33 @@ def _train_texts(dataset: Path) -> Iterator[str]:
                 yield row["text"]
 
 
-@cache
-def _domain_counts(chunks: Path, dataset: Path) -> Counter[str]:
+def train_word_counts(dataset: Path) -> Counter[str]:
+    """Word counts of the **train** intent texts only (the Space ships these instead of the dataset)."""
     counts: Counter[str] = Counter()
-    for text in pd.read_parquet(chunks, columns=["text"])["text"]:
-        counts.update(_WORD.findall(text.lower()))
     for text in _train_texts(dataset):
         counts.update(_WORD.findall(text.lower()))
     return counts
 
 
+@cache
+def _domain_counts(chunks: Path, dataset: Path, train_counts: Path | None = None) -> Counter[str]:
+    counts: Counter[str] = Counter()
+    for text in pd.read_parquet(chunks, columns=["text"])["text"]:
+        counts.update(_WORD.findall(text.lower()))
+    if dataset.is_file() or train_counts is None:
+        counts.update(train_word_counts(dataset))
+    else:  # staged Space: the dataset is not shipped, only its train word counts
+        counts.update(json.loads(train_counts.read_text(encoding="utf-8")))
+    return counts
+
+
 def build_vocab(cfg: dict) -> frozenset[str]:
+    spelling_cfg = cfg.get("spelling", {})
     counts = _domain_counts(
         config._REPO_ROOT / cfg["retrieval"]["chunks_path"],
         config._REPO_ROOT / cfg["intents"]["dataset"],
+        config._REPO_ROOT / TRAIN_COUNTS_PATH,
     ).copy()
-    spelling_cfg = cfg.get("spelling", {})
     tie_min_count = spelling_cfg.get("tie_min_count", _TIE_MIN_COUNT)
     for word in _EXTRA_WORDS:
         counts[word] = max(counts[word], tie_min_count)
