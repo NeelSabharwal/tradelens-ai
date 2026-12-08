@@ -16,7 +16,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tradelens import ask, llm, tool  # noqa: E402
+from tradelens import ask, llm, spelling, tool  # noqa: E402
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config  # noqa: E402
 
 
@@ -57,7 +57,14 @@ def main() -> int:
         return response.json()["message"]["content"]
 
     classifier, _ = llm.make_classifier(cfg)
-    pipeline = ask.Pipeline(cfg, classifier, llm.make_retriever(cfg), generate, tool=tool.make_tool(cfg))
+    pipeline = ask.Pipeline(
+        cfg,
+        classifier,
+        llm.make_retriever(cfg),
+        generate,
+        tool=tool.make_tool(cfg),
+        correct=spelling.make_corrector(cfg),
+    )
     rows = []
     for question in questions:
         if question["expected"] != "run":

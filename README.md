@@ -47,3 +47,5 @@ The intent classifier uses a local checkpoint if it passes provenance checks. Wi
 Binance Vision provides the hourly BTCUSDT and ETHUSDT market data. The cleaned data and derived tables carry the CC BY-NC-SA 4.0 licence for non-commercial use. [Market data licence](data/processed/DATA_LICENSE.md)
 
 The corpus credits QuantConnect (20 Apache-2.0 documents), Wikipedia contributors (14 CC BY-SA 4.0), arXiv authors (3 CC BY 4.0 and 1 CC BY-NC-ND 4.0), and Binance (2 MIT as recorded in the manifest). LX papers are link-only and excluded from the distributed corpus. [Corpus manifest](data/corpus/manifest.csv) · [Source register](docs/research/02_data_and_source_register.md)
+
+The spelling fix uses the whole-word list from the all-MiniLM-L6-v2 (BERT uncased) WordPiece vocabulary, Apache-2.0: [word list](data/spelling/english_words.txt).

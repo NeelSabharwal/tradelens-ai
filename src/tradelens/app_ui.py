@@ -11,7 +11,7 @@ import gradio as gr
 import pandas as pd
 import pyarrow.parquet as pq
 
-from tradelens import ask, guard, llm, results, tool
+from tradelens import ask, guard, llm, results, spelling, tool
 from tradelens.config import _REPO_ROOT
 
 FOOTER = (
@@ -242,7 +242,12 @@ def make_app_pipeline(cfg, backend):
         return load_generator()(prompt)
 
     pipeline = ask.Pipeline(
-        cfg, classify, retrieve, generate if backend != "extractive" else None, tool=tool.make_tool(cfg)
+        cfg,
+        classify,
+        retrieve,
+        generate if backend != "extractive" else None,
+        tool=tool.make_tool(cfg),
+        correct=spelling.make_corrector(cfg),
     )
     app_pipeline = _AppPipeline(backend, pipeline, "fine-tuned classifier or keyword rules")
     return app_pipeline
