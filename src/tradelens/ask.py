@@ -19,6 +19,7 @@ REFUSAL_OOS = (  # owner, 7 Dec 2026: past-price questions land here too, so don
 NOT_FOUND = "I couldn't find this in the TradeLens sources."
 DONT_KNOW = "I don't have that information in the TradeLens sources."
 EXTRACTIVE_HEADER = "Generation is unavailable right now; here are the most relevant passages:"
+REJECTED_HEADER = "Here are the most relevant passages:"  # a generated answer failed a post-check
 QUOTA_HEADER = (
     "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); "
     "here are the most relevant passages:"
@@ -447,10 +448,13 @@ class Pipeline:
         answer, reason = _check_answer(answer, stage, self.cfg)
         if reason is None:
             return "llm", answer, None
-        return "extractive", self._extractive(stage), reason
+        return "extractive", self._extractive(stage, rejected=True), reason
 
-    def _extractive(self, stage: Stage, *, unavailable: str | None = None) -> str:
-        header = QUOTA_HEADER if unavailable == "gpu_quota" else EXTRACTIVE_HEADER
+    def _extractive(self, stage: Stage, *, unavailable: str | None = None, rejected: bool = False) -> str:
+        if unavailable == "gpu_quota":
+            header = QUOTA_HEADER
+        else:
+            header = REJECTED_HEADER if rejected else EXTRACTIVE_HEADER
         settings = self.cfg["ask"]
         passages = []
         for hit in stage.hits[: settings["extractive_passages"]]:

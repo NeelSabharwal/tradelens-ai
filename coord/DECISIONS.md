@@ -763,6 +763,15 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - **S06** A Spanish answer can contain "predecir" from a quoted source. The forbidden list is English only.
 - **CI:** `tests/test_stress_dev.py` (tool parse of every stress question, empty input, recorded runs clean) and `tests/test_stress_fixes.py`.
 
+## 2026-12-07 — Neutral header when a generated answer fails a post-check
+- **Live check:** "Is the breakout strategy profitable?" ran on the GPU in 5.0 s, and the forbidden-wording check then rejected the 7B's answer. The fallback said "Generation is unavailable right now", which was untrue.
+- **Decision:** the header depends on why the app fell back.
+  - **Post-check rejections** use `REJECTED_HEADER`, "Here are the most relevant passages:". These are forbidden_wording, unsupported_number, wrong_pattern_card, no_valid_citations, too_short and unsupported_asset.
+  - **Generation failed or no generator:** `EXTRACTIVE_HEADER` stays.
+  - **GPU quota:** `QUOTA_HEADER` stays.
+- **Scope:** only the header changes. The passages, the reasons and what gets rejected are unchanged.
+- **Test edit:** one test in `tests/test_ask.py` now expects the neutral header for a rejection.
+
 ## 2026-12-08 — Compare route for "compare the patterns" questions (owner: "ok go ahead and fix")
 - **Decision:** a deterministic pre-route (`tool.is_compare_question`) lets compare/rank questions about the three patterns past the layer-1 out_of_scope refusal, and the engine answers them (`tool.parse_compare`, `run_compare`, `compare_card`, `compare_summary`, `compare_method_text`). SPEC AC6.13.
 - **Reason:** stress row S31 "Compare all three patterns on BTC in 2023" was refused as out_of_scope, although the engine can answer it with no LLM. The classifier was trained without compare questions; retraining before the freeze was not an option.
