@@ -796,6 +796,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - In the test run, the RAG arm calls `pipeline.stage` again. Decoding is greedy, so this repeats the scored generations at extra compute.
   - A closed-book generation error counts as a refusal, and the error is recorded on that row.
 - **Alternatives:** hand-graded correctness (ruled out: no grading for the owner); the 3B (the app's generator is the 7B dev comparison model; the brief asked for the same 7B).
+
 ## 2026-12-08 — Query spelling fix and "which strategy works best" (owner's "Updated bundle" choice)
 - **Spelling (`src/tradelens/spelling.py`, `spelling:` in config):** before the classifier and retrieval, a token of 4+ letters that is not a known word is replaced by the single nearest known word (optimal string alignment distance 1, or 2 for 8+ letters). When the question changes, the answer starts with "Interpreted as: …".
   - Never changed: tokens with digits, all-caps tokens (tickers, IDs), dates, numbers, any question with a non-ASCII character, inflections or prefix variants of the token (trade/trading, restricted/unrestricted), and British/American variants (optimise/optimize).

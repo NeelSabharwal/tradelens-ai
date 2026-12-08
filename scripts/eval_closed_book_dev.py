@@ -12,7 +12,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tradelens import ask, closed_book, llm, rag_eval, tool  # noqa: E402
+from tradelens import ask, closed_book, llm, rag_eval, spelling, tool  # noqa: E402
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config  # noqa: E402
 
 
@@ -46,7 +46,9 @@ def main() -> int:
         return response.json()["message"]["content"].strip()
 
     classify, _ = llm.make_classifier(cfg)
-    pipeline = ask.Pipeline(cfg, classify, llm.make_retriever(cfg), generate, tool=tool.make_tool(cfg))
+    pipeline = ask.Pipeline(
+        cfg, classify, llm.make_retriever(cfg), generate, tool=tool.make_tool(cfg), correct=spelling.make_corrector(cfg)
+    )
     report = {
         "provenance": {"config_hash": config_hash(cfg), "git_commit": git_commit(), "questions_path": source},
         "label": args.label,
