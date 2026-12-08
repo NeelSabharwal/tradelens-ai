@@ -791,6 +791,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Caveats:** the model is 4-bit quantised and served by llama.cpp, while B4 uses full-precision transformers. Both use the Qwen chat template.
 - **Alternatives:** full-precision 7B in transformers (does not fit in 15 GB RAM); making the 7B a target-2 baseline (would change a fixed target after the fact).
 - **Val result (8 Dec, `artifacts/intents/prompt7b_val.*`):** 0-shot macro-F1 0.831, accuracy 0.833, OOS recall 0.775; 1-shot macro-F1 0.895, accuracy 0.900, OOS recall 0.80. For reference on val: B4 (1.5B, 1-shot) macro-F1 0.862; the deployed SetFit MiniLM 0.877–0.885 (seeds 42–44) with OOS recall 0.95–0.975. So the 7B 1-shot prompt is slightly above SetFit on val macro-F1 but refuses out-of-scope questions less often; the report states both. Target 2 is unchanged.
+
 ## 2026-12-08 — Query spelling fix and "which strategy works best" (owner's "Updated bundle" choice)
 - **Spelling (`src/tradelens/spelling.py`, `spelling:` in config):** before the classifier and retrieval, a token of 4+ letters that is not a known word is replaced by the single nearest known word (optimal string alignment distance 1, or 2 for 8+ letters). When the question changes, the answer starts with "Interpreted as: …".
   - Never changed: tokens with digits, all-caps tokens (tickers, IDs), dates, numbers, any question with a non-ASCII character, inflections or prefix variants of the token (trade/trading, restricted/unrestricted), and British/American variants (optimise/optimize).
