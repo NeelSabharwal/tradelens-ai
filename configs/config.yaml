@@ -168,6 +168,8 @@ classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6
   curve_sizes: [50, 150, 300, 500, 700, all]   # training rows (AC4.8 + EXT-F1), sampled by group
   class_weights: balanced                    # EXT-F1: inverse-frequency weights in the fine-tuning loss
   prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
+  # extra comparison (owner, 8 Dec 2026): 7B plain prompt via local Ollama; reported as "CMP B4", not a target-2 baseline
+  compare_prompt_ollama: ["qwen2.5:7b-instruct"]
   prompt_max_new_tokens: 8
   out_dir: artifacts/intents                 # tables + reports (committed)
   compare_models:                            # EXT-F2: val comparison table only; DistilBERT stays the target-2 model
