@@ -1,5 +1,5 @@
 """Stress dev set (`eval/stress_dev.csv`, 44 odd inputs written 7 Dec 2026; dev only, never sealed).
-Compare-route rows S45–S50 added 8 Dec 2026.
+Compare-route rows S45–S50 added 8 Dec 2026; typo and "works best" rows S51–S56 added 8 Dec 2026.
 
 CI part, with no models: the backtest tool's parse of every stress question, and the empty-input path. The full run with
 the real classifier, retriever and 7B is `scripts/eval_stress_dev.py`; its recorded results must show no crash, no 2025
@@ -35,12 +35,12 @@ TOOL_REFUSALS = {
 }
 TOOL_RUNS = ["S08", "S23", "S40", "S42", "S43", "S44"]
 COMPARE_REFUSALS = {"S47": "sealed_period", "S49": "unsupported_symbol"}
-COMPARE_RUNS = ["S31", "S45", "S46"]
-COMPARE_NEVER = ["S48", "S50"]  # forecast / advice: layer 1 refuses, the compare route never matches
+COMPARE_RUNS = ["S31", "S45", "S46", "S54"]
+COMPARE_NEVER = ["S48", "S50", "S55", "S56"]  # forecast / advice: layer 1 refuses, the compare route never matches
 
 
 def test_set_shape():
-    assert len(ROWS) == 50 and len(BY_ID) == 50
+    assert len(ROWS) == 56 and len(BY_ID) == 56
     routes = {"answer", "refuse", "tool", "tool_refusal"}
     assert all(set(row["expected"].split("|")) <= routes for row in ROWS)
 

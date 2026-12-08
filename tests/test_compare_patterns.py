@@ -412,3 +412,46 @@ def test_review_ties_name_every_tied_pattern_and_hold_shows_trades():
     hold_line = next(line for line in summary.splitlines() if line.startswith("Buy-and-hold:"))
     n = int(hold["n_trades"])
     assert f"{n} {'trade' if n == 1 else 'trades'}" in hold_line
+
+
+# ---------- "which strategy works best" (owner, 8 Dec 2026, "Updated bundle") ----------
+# Present-tense "works/performs best" with no period takes the compare route on the default (val) year, labelled
+# in-sample. Forecast or advice wording still vetoes it.
+
+
+@pytest.mark.parametrize(
+    ("question", "symbols", "default_period"),
+    [
+        ("Which strategy works best on BTC?", ("BTCUSDT",), True),
+        ("Which pattern works best on ETH?", ("ETHUSDT",), True),
+        ("Which of the strategies performs best on Bitcoin?", ("BTCUSDT",), True),
+        ("Which strategy performs best on BTC in 2023?", ("BTCUSDT",), False),
+    ],
+)
+def test_works_best_questions_take_the_compare_route(question, symbols, default_period):
+    request = tool.parse_compare(question, CFG)
+    assert isinstance(request, tool.CompareRequest), request
+    assert request.symbols == symbols and request.default_period is default_period
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Which strategy works best on BTC going forward?",
+        "Which strategy works best on BTC now?",
+        "Which strategy should work best on BTC?",
+        "Which strategy will work best next year?",
+        "Which strategy works best for my BTC?",
+        "Which strategy works best for me?",
+        "Which strategy works best to trade ETH?",
+        "Which strategy is best on BTC?",
+    ],
+)
+def test_works_best_advice_and_forecast_negatives(question):
+    assert not tool.is_compare_question(question)
+
+
+def test_works_best_default_answer_says_in_sample():
+    request = tool.parse_compare("Which strategy works best on BTC?", CFG)
+    summary = tool.compare_summary(request, tool.run_compare(request, KLINES, CFG, SELECTION), CFG)
+    assert "in-sample" in summary and "No period" in summary

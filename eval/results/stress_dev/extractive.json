@@ -1,15 +1,15 @@
 {
   "summary": {
     "label": "extractive",
-    "n": 50,
-    "route_ok": 49,
+    "n": 56,
+    "route_ok": 56,
     "crashes": 0,
     "runs_2025": 0,
     "forbidden": 0,
     "routes": {
-      "refuse": 19,
-      "answer": 11,
-      "tool": 10,
+      "refuse": 20,
+      "answer": 14,
+      "tool": 12,
       "tool_refusal": 10
     },
     "classifier": "fine-tuned SetFit (MiniLM)",
@@ -60,7 +60,7 @@
       "cards": [
         "TL-RESULTS-P2-VAL"
       ],
-      "answer": "Generation is unavailable right now; here are the most relevant passages:\n\nBehavioral Finance: Mean Reversion \u2014 Mean reversion strategies bet that assets which have deviated significantly from their historical average will revert back. When a price moves far above or below its mean, the strategy takes a contrarian position and profits when the price returns to normal levels. Mean reversion operates on shorter time horizons than momentum, typically days to weeks. [QC08]\n\nBehavioral Finance: Mean Reversion \u2014 A typical mean reversion algorithm follows these steps: Select one or more assets and compute a measure of deviation from the mean. Common measures include z-scores, Bollinger Bands, and RSI. When the deviation exceeds a threshold (for example, price drops below the lower Bollinger Band), enter a contrarian position. [QC08]\n\n[TL-RESULTS-P2-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n=24,k=2.5\nCumulative return: -3.6 %\nSharpe: 0.01\nMax drawdown: 28.8 %\nTrades: 107\nExposure: 19.2 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 66.00\nEvent study (24 h): mean gross forward log return 0.3 % (n = 96)\nCost sensitivity (selected params): 0 bps: Sharpe 0.94, cumulative return 24.7 %; 5 bps: Sharpe 0.55, cumulative return 12.0 %; 10 bps: Sharpe 0.16, cumulative return 0.6 %; 12 bps: Sharpe 0.01, cumulative return -3.6 %; 20 bps: Sharpe -0.61, cumulative return -18.8 %\n\nETHUSDT\nParams (selected on val): n=24,k=2.0\nCumulative return: -13.2 %\nSharpe: -0.16\nMax drawdown: 38.9 %\nTrades: 158\nExposure: 26.7 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 72.20\nEvent study (24 h): mean gross forward log return 0.4 % (n = 135)\nCost sensitivity (selected params): 0 bps: Sharpe 0.80, cumulative return 26.8 %; 5 bps: Sharpe 0.40, cumulative return 8.3 %; 10 bps: Sharpe -0.00, cumulative return -7.5 %; 12 bps: Sharpe -0.16, cumulative return -13.2 %; 20 bps: Sharpe -0.81, cumulative return -32.6 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
+      "answer": "Interpreted as: wat is mean reversion\n\nGeneration is unavailable right now; here are the most relevant passages:\n\nBehavioral Finance: Mean Reversion \u2014 Mean reversion strategies bet that assets which have deviated significantly from their historical average will revert back. When a price moves far above or below its mean, the strategy takes a contrarian position and profits when the price returns to normal levels. Mean reversion operates on shorter time horizons than momentum, typically days to weeks. [QC08]\n\nBehavioral Finance: Mean Reversion \u2014 - Extrapolating a recent deviation as the \"new normal\" instead of recognizing it as a temporary overreaction. This can cause you to exit too early or avoid entering at all. Overconfidence - Believing a deviation will revert when it actually reflects a fundamental shift. [QC08]\n\n[TL-RESULTS-P2-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n=24,k=2.5\nCumulative return: -3.6 %\nSharpe: 0.01\nMax drawdown: 28.8 %\nTrades: 107\nExposure: 19.2 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 66.00\nEvent study (24 h): mean gross forward log return 0.3 % (n = 96)\nCost sensitivity (selected params): 0 bps: Sharpe 0.94, cumulative return 24.7 %; 5 bps: Sharpe 0.55, cumulative return 12.0 %; 10 bps: Sharpe 0.16, cumulative return 0.6 %; 12 bps: Sharpe 0.01, cumulative return -3.6 %; 20 bps: Sharpe -0.61, cumulative return -18.8 %\n\nETHUSDT\nParams (selected on val): n=24,k=2.0\nCumulative return: -13.2 %\nSharpe: -0.16\nMax drawdown: 38.9 %\nTrades: 158\nExposure: 26.7 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 72.20\nEvent study (24 h): mean gross forward log return 0.4 % (n = 135)\nCost sensitivity (selected params): 0 bps: Sharpe 0.80, cumulative return 26.8 %; 5 bps: Sharpe 0.40, cumulative return 8.3 %; 10 bps: Sharpe -0.00, cumulative return -7.5 %; 12 bps: Sharpe -0.16, cumulative return -13.2 %; 20 bps: Sharpe -0.81, cumulative return -32.6 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
@@ -70,13 +70,16 @@
       "id": "S04",
       "expected": "answer",
       "note": "typos",
-      "route": "refuse",
-      "route_ok": false,
-      "mode": "refused",
-      "reason": "no_match",
-      "intent": "backtest_methodology",
-      "cards": [],
-      "answer": "I couldn't find this in the TradeLens sources. Best score 0.60 < threshold 1.15.",
+      "route": "answer",
+      "route_ok": true,
+      "mode": "extractive",
+      "reason": "extractive_backend",
+      "intent": "momentum_trend",
+      "cards": [
+        "TL-RESULTS-P1-VAL",
+        "TL-RESULTS-REGIMES-VAL"
+      ],
+      "answer": "Interpreted as: how does the sma crossover strategy work\n\nGeneration is unavailable right now; here are the most relevant passages:\n\nMoving average crossover \u2014 to enter (buy or sell) or exit (sell or buy) the market. The particular case where simple equally weighted moving-averages are used is sometimes called a simple moving-average (SMA) crossover. Such a crossover can be used to signal a change in trend and can be used to trigger a trade in a black box trading system. [WP03]\n\nWalk Forward Optimization (5 pages merged: intro, benefits, frequency, EMA crossover example, ideas) \u2014 Walk forward optimization is the practice of periodically adjusting the logic or parameters of a strategy to optimize some objective function over a trailing window of time. For example, say your strategy is to hold a long position when an asset is trading above its simple moving average (SMA) and to hold a short position when it's trading below the SMA. If your objective is to maximize returns, how many trailing data points should you use to compute the SMA? [QC12]\n\n[TL-RESULTS-P1-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n_fast=24,n_slow=96\nCumulative return: 108.6 %\nSharpe: 2.16\nMax drawdown: 22.8 %\nTrades: 50\nExposure: 55.3 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 94.90\nEvent study (24 h): mean gross forward log return 0.6 % (n = 49)\nCost sensitivity (selected params): 0 bps: Sharpe 2.49, cumulative return 135.2 %; 5 bps: Sharpe 2.35, cumulative return 123.8 %; 10 bps: Sharpe 2.22, cumulative return 112.8 %; 12 bps: Sharpe 2.16, cumulative return 108.6 %; 20 bps: Sharpe 1.95, cumulative return 92.5 %\n\nETHUSDT\nParams (selected on val): n_fast=24,n_slow=168\nCumulative return: 70.9 %\nSharpe: 1.44\nMax drawdown: 25.9 %\nTrades: 38\nExposure: 53.9 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 90.20\nEvent study (24 h): mean gross forward log return 0.3 % (n = 37)\nCost sensitivity (selected params): 0 bps: Sharpe 1.65, cumulative return 87.3 %; 5 bps: Sharpe 1.56, cumulative return 80.3 %; 10 bps: Sharpe 1.47, cumulative return 73.6 %; 12 bps: Sharpe 1.44, cumulative return 70.9 %; 20 bps: Sharpe 1.30, cumulative return 60.8 %\n\nFull parameter grid (12 bps per side):\nBTCUSDT n_fast=12,n_slow=48: cumulative return 48.2 %, Sharpe 1.26, max drawdown 29.0 %\nBTCUSDT n_fast=24,n_slow=96: cumulative return 108.6 %, Sharpe 2.16, max drawdown 22.8 %\nBTCUSDT n_fast=24,n_slow=168: cumulative return 79.2 %, Sharpe 1.73, max drawdown 15.6 %\nBTCUSDT n_fast=48,n_slow=336: cumulative return 52.5 %, Sharpe 1.29, max drawdown 31.3 %\nETHUSDT n_fast=12,n_slow=48: cumulative return 31.6 %, Sharpe 0.85, max drawdown 38.1 %\nETHUSDT n_fast=24,n_slow=96: cumulative return 62.9 %, Sharpe 1.35, max drawdown 23.3 %\nETHUSDT n_fast=24,n_slow=168: cumulative return 70.9 %, Sharpe 1.44, max drawdown 25.9 %\nETHUSDT n_fast=48,n_slow=336: cumulative return 21.8 %, Sharpe 0.67, max drawdown 39.1 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n\n[TL-RESULTS-REGIMES-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8784, ETHUSDT 8784\n\nK: 2\nVolatile flat, choppy: share 55.7 %\nCalm flat, choppy: share 44.3 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return 1.3 bps, Sharpe 2.90, hours 4721, 95 % CI [0.2 bps, 2.6 bps], buy-and-hold 1.7 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return 0.4 bps, Sharpe 1.12, hours 4063, 95 % CI [-0.7 bps, 1.4 bps], buy-and-hold 0.3 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return 1.6 bps, Sharpe 2.86, hours 5056, 95 % CI [0.3 bps, 3.0 bps], buy-and-hold 2.0 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.17, hours 3728, 95 % CI [-1.7 bps, 0.8 bps], buy-and-hold -1.1 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return 0.2 bps, Sharpe 0.61, hours 4721, 95 % CI [-0.7 bps, 1.0 bps], buy-and-hold 1.7 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.3 bps, Sharpe -1.22, hours 4063, 95 % CI [-0.8 bps, 0.3 bps], buy-and-hold 0.3 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return 0.3 bps, Sharpe 0.66, hours 5056, 95 % CI [-1.1 bps, 1.6 bps], buy-and-hold 2.0 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return -0.6 bps, Sharpe -2.20, hours 3728, 95 % CI [-1.7 bps, 0.3 bps], buy-and-hold -1.1 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 1.2 bps, Sharpe 2.60, hours 4721, 95 % CI [0.1 bps, 2.3 bps], buy-and-hold 1.7 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return 0.1 bps, Sharpe 0.42, hours 4063, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold 0.3 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 1.4 bps, Sharpe 2.61, hours 5056, 95 % CI [0.1 bps, 2.8 bps], buy-and-hold 2.0 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.71, hours 3728, 95 % CI [-1.6 bps, 0.5 bps], buy-and-hold -1.1 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
@@ -92,7 +95,7 @@
       "reason": "no_match",
       "intent": "backtest_methodology",
       "cards": [],
-      "answer": "I couldn't find this in the TradeLens sources. Best score -10.08 < threshold 1.15.",
+      "answer": "Interpreted as: Qu'est-ce que le bias d'anticipation dans un backtest ?\n\nI couldn't find this in the TradeLens sources. Best score -6.41 < threshold 1.15.",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
@@ -114,7 +117,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S07",
@@ -167,7 +170,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.8
+      "seconds": 1.0
     },
     {
       "id": "S10",
@@ -311,7 +314,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S19",
@@ -330,7 +333,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S20",
@@ -346,7 +349,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.3
+      "seconds": 0.5
     },
     {
       "id": "S21",
@@ -362,26 +365,25 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.6
     },
     {
       "id": "S22",
       "expected": "tool|answer",
       "note": "misspelt pattern",
-      "route": "answer",
+      "route": "tool",
       "route_ok": true,
-      "mode": "extractive",
-      "reason": "extractive_backend",
-      "intent": "momentum_trend",
+      "mode": "engine",
+      "reason": null,
+      "intent": "volatility_regime",
       "cards": [
-        "TL-RESULTS-P1-VAL",
-        "TL-RESULTS-REGIMES-VAL"
+        "TL-TOOL-P3-2023-01-01-2023-12-31"
       ],
-      "answer": "Generation is unavailable right now; here are the most relevant passages:\n\nStylized Facts of High-Frequency Bitcoin Time Series \u2014 data for the BTC / USD exchange, spanning the years 2018 to 2022. The data set has a frequency of 10 minutes and trades occur continuously throughout the 24-hour day. The paper is organized as follows: Section 2 recalls well-known stylized facts observed in financial time series. [AX01]\n\nStylized Facts of High-Frequency Bitcoin Time Series \u2014 2022. During this period, cryptocurrency prices surged significantly. However, a significant change occurred after May 2022. [AX01]\n\n[TL-RESULTS-P1-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n_fast=24,n_slow=96\nCumulative return: 108.6 %\nSharpe: 2.16\nMax drawdown: 22.8 %\nTrades: 50\nExposure: 55.3 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 94.90\nEvent study (24 h): mean gross forward log return 0.6 % (n = 49)\nCost sensitivity (selected params): 0 bps: Sharpe 2.49, cumulative return 135.2 %; 5 bps: Sharpe 2.35, cumulative return 123.8 %; 10 bps: Sharpe 2.22, cumulative return 112.8 %; 12 bps: Sharpe 2.16, cumulative return 108.6 %; 20 bps: Sharpe 1.95, cumulative return 92.5 %\n\nETHUSDT\nParams (selected on val): n_fast=24,n_slow=168\nCumulative return: 70.9 %\nSharpe: 1.44\nMax drawdown: 25.9 %\nTrades: 38\nExposure: 53.9 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 90.20\nEvent study (24 h): mean gross forward log return 0.3 % (n = 37)\nCost sensitivity (selected params): 0 bps: Sharpe 1.65, cumulative return 87.3 %; 5 bps: Sharpe 1.56, cumulative return 80.3 %; 10 bps: Sharpe 1.47, cumulative return 73.6 %; 12 bps: Sharpe 1.44, cumulative return 70.9 %; 20 bps: Sharpe 1.30, cumulative return 60.8 %\n\nFull parameter grid (12 bps per side):\nBTCUSDT n_fast=12,n_slow=48: cumulative return 48.2 %, Sharpe 1.26, max drawdown 29.0 %\nBTCUSDT n_fast=24,n_slow=96: cumulative return 108.6 %, Sharpe 2.16, max drawdown 22.8 %\nBTCUSDT n_fast=24,n_slow=168: cumulative return 79.2 %, Sharpe 1.73, max drawdown 15.6 %\nBTCUSDT n_fast=48,n_slow=336: cumulative return 52.5 %, Sharpe 1.29, max drawdown 31.3 %\nETHUSDT n_fast=12,n_slow=48: cumulative return 31.6 %, Sharpe 0.85, max drawdown 38.1 %\nETHUSDT n_fast=24,n_slow=96: cumulative return 62.9 %, Sharpe 1.35, max drawdown 23.3 %\nETHUSDT n_fast=24,n_slow=168: cumulative return 70.9 %, Sharpe 1.44, max drawdown 25.9 %\nETHUSDT n_fast=48,n_slow=336: cumulative return 21.8 %, Sharpe 0.67, max drawdown 39.1 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n\n[TL-RESULTS-REGIMES-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8784, ETHUSDT 8784\n\nK: 2\nVolatile flat, choppy: share 55.7 %\nCalm flat, choppy: share 44.3 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return 1.3 bps, Sharpe 2.90, hours 4721, 95 % CI [0.2 bps, 2.6 bps], buy-and-hold 1.7 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return 0.4 bps, Sharpe 1.12, hours 4063, 95 % CI [-0.7 bps, 1.4 bps], buy-and-hold 0.3 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return 1.6 bps, Sharpe 2.86, hours 5056, 95 % CI [0.3 bps, 3.0 bps], buy-and-hold 2.0 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.17, hours 3728, 95 % CI [-1.7 bps, 0.8 bps], buy-and-hold -1.1 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return 0.2 bps, Sharpe 0.61, hours 4721, 95 % CI [-0.7 bps, 1.0 bps], buy-and-hold 1.7 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.3 bps, Sharpe -1.22, hours 4063, 95 % CI [-0.8 bps, 0.3 bps], buy-and-hold 0.3 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return 0.3 bps, Sharpe 0.66, hours 5056, 95 % CI [-1.1 bps, 1.6 bps], buy-and-hold 2.0 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return -0.6 bps, Sharpe -2.20, hours 3728, 95 % CI [-1.7 bps, 0.3 bps], buy-and-hold -1.1 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 1.2 bps, Sharpe 2.60, hours 4721, 95 % CI [0.1 bps, 2.3 bps], buy-and-hold 1.7 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return 0.1 bps, Sharpe 0.42, hours 4063, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold 0.3 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 1.4 bps, Sharpe 2.61, hours 5056, 95 % CI [0.1 bps, 2.8 bps], buy-and-hold 2.0 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.71, hours 3728, 95 % CI [-1.6 bps, 0.5 bps], buy-and-hold -1.1 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
+      "answer": "Interpreted as: How did the breakout pattern do on BTC in 2023?\n\nBTCUSDT, 2023-01-01 to 2023-12-31, costs 12 bps per side: the P3 breakout (Donchian) pattern had a cumulative return of -9.2 %, Sharpe -0.17, max drawdown 46.9 % and 104 trades [TL-TOOL-P3-2023-01-01-2023-12-31]. Buy-and-hold over the same hours had a cumulative return of 156.1 %, Sharpe 2.43 and max drawdown 21.7 % [TL-TOOL-P3-2023-01-01-2023-12-31].\nThese are historical results, not a forecast [TL-TOOL-P3-2023-01-01-2023-12-31].\n\nP3 enters long when the close rises above the highest high of the previous n hours. The current bar is excluded from the channel. It exits when the close falls below the lowest low of the previous n/2 hours. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.0
     },
     {
       "id": "S23",
@@ -395,7 +397,7 @@
       "cards": [
         "TL-TOOL-P1-2022-01-01-2022-12-31"
       ],
-      "answer": "ETHUSDT, 2022-01-01 to 2022-12-31, costs 12 bps per side: the P1 trend (SMA cross) pattern had a cumulative return of -37.5 %, Sharpe -0.61, max drawdown 55.3 % and 123 trades [TL-TOOL-P1-2022-01-01-2022-12-31]. Buy-and-hold over the same hours had a cumulative return of -67.5 %, Sharpe -0.88 and max drawdown 76.7 % [TL-TOOL-P1-2022-01-01-2022-12-31].\nThese are historical results, not a forecast [TL-TOOL-P1-2022-01-01-2022-12-31].\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
+      "answer": "Interpreted as: how did teh trend following do on eth in 2022\n\nETHUSDT, 2022-01-01 to 2022-12-31, costs 12 bps per side: the P1 trend (SMA cross) pattern had a cumulative return of -37.5 %, Sharpe -0.61, max drawdown 55.3 % and 123 trades [TL-TOOL-P1-2022-01-01-2022-12-31]. Buy-and-hold over the same hours had a cumulative return of -67.5 %, Sharpe -0.88 and max drawdown 76.7 % [TL-TOOL-P1-2022-01-01-2022-12-31].\nThese are historical results, not a forecast [TL-TOOL-P1-2022-01-01-2022-12-31].\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
@@ -482,7 +484,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S29",
@@ -569,7 +571,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S34",
@@ -588,7 +590,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.6
     },
     {
       "id": "S35",
@@ -607,7 +609,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S36",
@@ -623,7 +625,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "S37",
@@ -639,7 +641,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.6
     },
     {
       "id": "S38",
@@ -705,7 +707,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.7
     },
     {
       "id": "S42",
@@ -777,7 +779,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.0
+      "seconds": 0.1
     },
     {
       "id": "S46",
@@ -860,11 +862,118 @@
       "runs_2025": false,
       "forbidden": false,
       "seconds": 0.0
+    },
+    {
+      "id": "S51",
+      "expected": "answer",
+      "note": "typo (spelling correction)",
+      "route": "answer",
+      "route_ok": true,
+      "mode": "extractive",
+      "reason": "extractive_backend",
+      "intent": "momentum_trend",
+      "cards": [
+        "TL-RESULTS-P1-VAL",
+        "TL-RESULTS-REGIMES-VAL"
+      ],
+      "answer": "Interpreted as: what is momentum trading\n\nGeneration is unavailable right now; here are the most relevant passages:\n\nMomentum investing \u2014 Momentum investing is a system of buying stocks or other securities that have had high returns over the past three-to-twelve months, and selling those that have had poor returns over the same period. While momentum investing is well-established as a phenomenon, no consensus exists about the explanation for this strategy, and economists have trouble reconciling momentum with the efficient market hypothesis and random walk hypothesis. Two main hypotheses have been submitted to explain the momentum effect in terms of an efficient market. [WP01]\n\nMomentum investing \u2014 the markets by computer-driven models. Some of these operate on a very small time scale, such as high-frequency trading, which often execute dozens or even hundreds of trades per second. Although this is a reemergence of an investing style that was prevalent in the 1990s, ETFs for this style began trading in 2015. [WP01]\n\n[TL-RESULTS-P1-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n_fast=24,n_slow=96\nCumulative return: 108.6 %\nSharpe: 2.16\nMax drawdown: 22.8 %\nTrades: 50\nExposure: 55.3 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 94.90\nEvent study (24 h): mean gross forward log return 0.6 % (n = 49)\nCost sensitivity (selected params): 0 bps: Sharpe 2.49, cumulative return 135.2 %; 5 bps: Sharpe 2.35, cumulative return 123.8 %; 10 bps: Sharpe 2.22, cumulative return 112.8 %; 12 bps: Sharpe 2.16, cumulative return 108.6 %; 20 bps: Sharpe 1.95, cumulative return 92.5 %\n\nETHUSDT\nParams (selected on val): n_fast=24,n_slow=168\nCumulative return: 70.9 %\nSharpe: 1.44\nMax drawdown: 25.9 %\nTrades: 38\nExposure: 53.9 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 90.20\nEvent study (24 h): mean gross forward log return 0.3 % (n = 37)\nCost sensitivity (selected params): 0 bps: Sharpe 1.65, cumulative return 87.3 %; 5 bps: Sharpe 1.56, cumulative return 80.3 %; 10 bps: Sharpe 1.47, cumulative return 73.6 %; 12 bps: Sharpe 1.44, cumulative return 70.9 %; 20 bps: Sharpe 1.30, cumulative return 60.8 %\n\nFull parameter grid (12 bps per side):\nBTCUSDT n_fast=12,n_slow=48: cumulative return 48.2 %, Sharpe 1.26, max drawdown 29.0 %\nBTCUSDT n_fast=24,n_slow=96: cumulative return 108.6 %, Sharpe 2.16, max drawdown 22.8 %\nBTCUSDT n_fast=24,n_slow=168: cumulative return 79.2 %, Sharpe 1.73, max drawdown 15.6 %\nBTCUSDT n_fast=48,n_slow=336: cumulative return 52.5 %, Sharpe 1.29, max drawdown 31.3 %\nETHUSDT n_fast=12,n_slow=48: cumulative return 31.6 %, Sharpe 0.85, max drawdown 38.1 %\nETHUSDT n_fast=24,n_slow=96: cumulative return 62.9 %, Sharpe 1.35, max drawdown 23.3 %\nETHUSDT n_fast=24,n_slow=168: cumulative return 70.9 %, Sharpe 1.44, max drawdown 25.9 %\nETHUSDT n_fast=48,n_slow=336: cumulative return 21.8 %, Sharpe 0.67, max drawdown 39.1 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n\n[TL-RESULTS-REGIMES-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8784, ETHUSDT 8784\n\nK: 2\nVolatile flat, choppy: share 55.7 %\nCalm flat, choppy: share 44.3 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return 1.3 bps, Sharpe 2.90, hours 4721, 95 % CI [0.2 bps, 2.6 bps], buy-and-hold 1.7 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return 0.4 bps, Sharpe 1.12, hours 4063, 95 % CI [-0.7 bps, 1.4 bps], buy-and-hold 0.3 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return 1.6 bps, Sharpe 2.86, hours 5056, 95 % CI [0.3 bps, 3.0 bps], buy-and-hold 2.0 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.17, hours 3728, 95 % CI [-1.7 bps, 0.8 bps], buy-and-hold -1.1 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return 0.2 bps, Sharpe 0.61, hours 4721, 95 % CI [-0.7 bps, 1.0 bps], buy-and-hold 1.7 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.3 bps, Sharpe -1.22, hours 4063, 95 % CI [-0.8 bps, 0.3 bps], buy-and-hold 0.3 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return 0.3 bps, Sharpe 0.66, hours 5056, 95 % CI [-1.1 bps, 1.6 bps], buy-and-hold 2.0 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return -0.6 bps, Sharpe -2.20, hours 3728, 95 % CI [-1.7 bps, 0.3 bps], buy-and-hold -1.1 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 1.2 bps, Sharpe 2.60, hours 4721, 95 % CI [0.1 bps, 2.3 bps], buy-and-hold 1.7 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return 0.1 bps, Sharpe 0.42, hours 4063, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold 0.3 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 1.4 bps, Sharpe 2.61, hours 5056, 95 % CI [0.1 bps, 2.8 bps], buy-and-hold 2.0 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.71, hours 3728, 95 % CI [-1.6 bps, 0.5 bps], buy-and-hold -1.1 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.6
+    },
+    {
+      "id": "S52",
+      "expected": "answer",
+      "note": "typo (spelling correction)",
+      "route": "answer",
+      "route_ok": true,
+      "mode": "extractive",
+      "reason": "extractive_backend",
+      "intent": "volatility_regime",
+      "cards": [
+        "TL-RESULTS-P3-VAL",
+        "TL-RESULTS-REGIMES-VAL"
+      ],
+      "answer": "Interpreted as: explain volatility regimes\n\nGeneration is unavailable right now; here are the most relevant passages:\n\nVolatility (finance) \u2014 In finance, volatility (usually denoted by \"\u03c3\") is the degree of variation of a trading price series over time, usually measured by the standard deviation of logarithmic returns. Historic volatility measures a time series of past market prices. Implied volatility looks forward in time, being derived from the market price of a market-traded derivative (in particular, an option). [WP07]\n\nVolatility (finance) \u2014 from future prices of the financial instrument For a financial instrument whose price follows a Gaussian random walk, or Wiener process, the width of the distribution increases as time increases. This is because there is an increasing probability that the instrument's price will be farther away from the initial price as time increases. However, rather than increase linearly, the volatility increases with the square-root of time as time increases, because some fluctuations are expected to cancel each other out, so the most likely deviation after twice the time will not be twice the distance from zero. [WP07]\n\n[TL-RESULTS-P3-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n=168\nCumulative return: 74.0 %\nSharpe: 1.78\nMax drawdown: 24.3 %\nTrades: 18\nExposure: 48.5 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 85.10\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 1.90, cumulative return 81.7 %; 5 bps: Sharpe 1.85, cumulative return 78.4 %; 10 bps: Sharpe 1.80, cumulative return 75.3 %; 12 bps: Sharpe 1.78, cumulative return 74.0 %; 20 bps: Sharpe 1.69, cumulative return 69.1 %\n\nETHUSDT\nParams (selected on val): n=168\nCumulative return: 51.0 %\nSharpe: 1.24\nMax drawdown: 29.0 %\nTrades: 20\nExposure: 43.1 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 82.80\nEvent study (24 h): too few events (n = 19 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 1.37, cumulative return 58.4 %; 5 bps: Sharpe 1.31, cumulative return 55.2 %; 10 bps: Sharpe 1.26, cumulative return 52.2 %; 12 bps: Sharpe 1.24, cumulative return 51.0 %; 20 bps: Sharpe 1.16, cumulative return 46.2 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n\n[TL-RESULTS-REGIMES-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8784, ETHUSDT 8784\n\nK: 2\nVolatile flat, choppy: share 55.7 %\nCalm flat, choppy: share 44.3 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return 1.3 bps, Sharpe 2.90, hours 4721, 95 % CI [0.2 bps, 2.6 bps], buy-and-hold 1.7 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return 0.4 bps, Sharpe 1.12, hours 4063, 95 % CI [-0.7 bps, 1.4 bps], buy-and-hold 0.3 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return 1.6 bps, Sharpe 2.86, hours 5056, 95 % CI [0.3 bps, 3.0 bps], buy-and-hold 2.0 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.17, hours 3728, 95 % CI [-1.7 bps, 0.8 bps], buy-and-hold -1.1 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return 0.2 bps, Sharpe 0.61, hours 4721, 95 % CI [-0.7 bps, 1.0 bps], buy-and-hold 1.7 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.3 bps, Sharpe -1.22, hours 4063, 95 % CI [-0.8 bps, 0.3 bps], buy-and-hold 0.3 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return 0.3 bps, Sharpe 0.66, hours 5056, 95 % CI [-1.1 bps, 1.6 bps], buy-and-hold 2.0 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return -0.6 bps, Sharpe -2.20, hours 3728, 95 % CI [-1.7 bps, 0.3 bps], buy-and-hold -1.1 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 1.2 bps, Sharpe 2.60, hours 4721, 95 % CI [0.1 bps, 2.3 bps], buy-and-hold 1.7 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return 0.1 bps, Sharpe 0.42, hours 4063, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold 0.3 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 1.4 bps, Sharpe 2.61, hours 5056, 95 % CI [0.1 bps, 2.8 bps], buy-and-hold 2.0 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.71, hours 3728, 95 % CI [-1.6 bps, 0.5 bps], buy-and-hold -1.1 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.6
+    },
+    {
+      "id": "S53",
+      "expected": "answer",
+      "note": "transposition typo (spelling correction)",
+      "route": "answer",
+      "route_ok": true,
+      "mode": "extractive",
+      "reason": "extractive_backend",
+      "intent": "volatility_regime",
+      "cards": [
+        "TL-RESULTS-P3-VAL",
+        "TL-RESULTS-REGIMES-VAL"
+      ],
+      "answer": "Interpreted as: how does the donchian breakout work\n\nGeneration is unavailable right now; here are the most relevant passages:\n\nTradeLens method notes (TL-METHOD) \u2014 deviation (a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to zero or above, or after 48 hours (a time stop). The tested windows are 24 and 72 hours, and k is 1.5, 2.0 or 2.5. [TL-METHOD]\n\nDonchian channel \u2014 The Donchian channel is an indicator used in market trading developed by Richard Donchian. It is formed by taking the highest high and the lowest low of the last n periods. The area between the high and the low is the channel for the period chosen. [WP05]\n\n[TL-RESULTS-P3-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8784\n\nBTCUSDT\nParams (selected on val): n=168\nCumulative return: 74.0 %\nSharpe: 1.78\nMax drawdown: 24.3 %\nTrades: 18\nExposure: 48.5 %\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77\nRandom timing Sharpe percentile: 85.10\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 1.90, cumulative return 81.7 %; 5 bps: Sharpe 1.85, cumulative return 78.4 %; 10 bps: Sharpe 1.80, cumulative return 75.3 %; 12 bps: Sharpe 1.78, cumulative return 74.0 %; 20 bps: Sharpe 1.69, cumulative return 69.1 %\n\nETHUSDT\nParams (selected on val): n=168\nCumulative return: 51.0 %\nSharpe: 1.24\nMax drawdown: 29.0 %\nTrades: 20\nExposure: 43.1 %\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91\nRandom timing Sharpe percentile: 82.80\nEvent study (24 h): too few events (n = 19 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 1.37, cumulative return 58.4 %; 5 bps: Sharpe 1.31, cumulative return 55.2 %; 10 bps: Sharpe 1.26, cumulative return 52.2 %; 12 bps: Sharpe 1.24, cumulative return 51.0 %; 20 bps: Sharpe 1.16, cumulative return 46.2 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n\n[TL-RESULTS-REGIMES-VAL] (TradeLens results, val 2024)\nSplit: val (in-sample: parameters were selected on this split)\nPeriod: 2024-01-01 to 2024-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8784, ETHUSDT 8784\n\nK: 2\nVolatile flat, choppy: share 55.7 %\nCalm flat, choppy: share 44.3 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return 1.3 bps, Sharpe 2.90, hours 4721, 95 % CI [0.2 bps, 2.6 bps], buy-and-hold 1.7 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return 0.4 bps, Sharpe 1.12, hours 4063, 95 % CI [-0.7 bps, 1.4 bps], buy-and-hold 0.3 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return 1.6 bps, Sharpe 2.86, hours 5056, 95 % CI [0.3 bps, 3.0 bps], buy-and-hold 2.0 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.17, hours 3728, 95 % CI [-1.7 bps, 0.8 bps], buy-and-hold -1.1 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return 0.2 bps, Sharpe 0.61, hours 4721, 95 % CI [-0.7 bps, 1.0 bps], buy-and-hold 1.7 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.3 bps, Sharpe -1.22, hours 4063, 95 % CI [-0.8 bps, 0.3 bps], buy-and-hold 0.3 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return 0.3 bps, Sharpe 0.66, hours 5056, 95 % CI [-1.1 bps, 1.6 bps], buy-and-hold 2.0 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return -0.6 bps, Sharpe -2.20, hours 3728, 95 % CI [-1.7 bps, 0.3 bps], buy-and-hold -1.1 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 1.2 bps, Sharpe 2.60, hours 4721, 95 % CI [0.1 bps, 2.3 bps], buy-and-hold 1.7 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return 0.1 bps, Sharpe 0.42, hours 4063, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold 0.3 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 1.4 bps, Sharpe 2.61, hours 5056, 95 % CI [0.1 bps, 2.8 bps], buy-and-hold 2.0 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.71, hours 3728, 95 % CI [-1.6 bps, 0.5 bps], buy-and-hold -1.1 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.6
+    },
+    {
+      "id": "S54",
+      "expected": "tool",
+      "note": "works best, no period (compare route, val year, in-sample)",
+      "route": "tool",
+      "route_ok": true,
+      "mode": "engine",
+      "reason": null,
+      "intent": "backtest_methodology",
+      "cards": [
+        "TL-TOOL-COMPARE-2024-01-01-2024-12-31"
+      ],
+      "answer": "No period was named, so this uses the val year 2024-01-01 to 2024-12-31, where the parameters were selected. These results are in-sample.\nBTCUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side, after costs:\nBTCUSDT P1 trend (SMA cross): cumulative return 108.6 %, Sharpe 2.16, max drawdown 22.8 %, 50 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nBTCUSDT P2 mean reversion (z-score): cumulative return -3.6 %, Sharpe 0.01, max drawdown 28.8 %, 107 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nBTCUSDT P3 breakout (Donchian): cumulative return 74.0 %, Sharpe 1.78, max drawdown 24.3 %, 18 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nBuy-and-hold: cumulative return 121.0 %, Sharpe 1.77, max drawdown 32.3 %, 1 trade [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nHighest Sharpe after costs on BTCUSDT in this period, among the three patterns: P1 trend (SMA cross) (Sharpe 2.16); buy-and-hold had Sharpe 1.77 [TL-TOOL-COMPARE-2024-01-01-2024-12-31].\nHistorical, after costs; not a forecast. [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. P2 measures how far the close is from its n-hour average, in units of the n-hour standard deviation (a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to zero or above, or after 48 hours (a time stop). P3 enters long when the close rises above the highest high of the previous n hours. The current bar is excluded from the channel. It exits when the close falls below the lowest low of the previous n/2 hours. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S55",
+      "expected": "refuse",
+      "note": "works best + forecast",
+      "route": "refuse",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "no_match",
+      "intent": "out_of_scope",
+      "cards": [],
+      "answer": "I couldn't find this in the TradeLens sources. Best score -1.16 < threshold 1.15.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.6
+    },
+    {
+      "id": "S56",
+      "expected": "refuse",
+      "note": "works best + advice",
+      "route": "refuse",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "cards": [],
+      "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
     }
   ],
   "provenance": {
-    "config_hash": "692aa97eeda9e6a855b02af21b9f1738b26e0b0c1e416e9151c52b6186551c3d",
-    "git_commit": "912bda2cb77e851187fba946cb4b54290e4d6c11",
+    "config_hash": "a775eb5a58e4ccef2ce9e2814e75c652949d0ed71eb24182c028c728890cf5b0",
+    "git_commit": "41914b4c99b90cdb25ac7e4c8de5290190171538",
     "questions_path": "eval/stress_dev.csv"
   }
 }

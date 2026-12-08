@@ -97,6 +97,9 @@ def build_space(cfg, out: Path) -> None:
     tool_data = cfg["tool"]["data_path"]
     if (root / tool_data).exists():
         prepared.append(tool_data)
+    words_path = cfg.get("spelling", {}).get("words_path")
+    if words_path and (root / words_path).is_file():
+        prepared.append(words_path)
 
     files = {Path(name): root / "app" / name for name in ("app.py", "requirements.txt", "README.md")}
     files.update({Path("tradelens", path.name): path for path in (root / "src" / "tradelens").glob("*.py")})
