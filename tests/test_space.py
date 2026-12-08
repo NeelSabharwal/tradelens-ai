@@ -353,3 +353,41 @@ def test_make_all_rebuilds_the_demo_artifacts():
         assert target in steps, target
     assert steps.index("results") < steps.index("regimes") < steps.index("cards") < steps.index("corpus")
     assert steps.index("results") < steps.index("app-data")
+
+
+def test_staged_app_corrects_typos_like_the_repo(staged, tmp_path):
+    """8 Dec live check: the Space shipped no dataset.csv, so the corrector failed to build and was silently off."""
+    staged = _run_copy(staged, tmp_path)
+    code = (
+        "import sys, os; sys.path.insert(0, os.getcwd()); import app\n"
+        "assert app.CORRECT is not None\n"
+        "print(app.CORRECT('how does the sma crosover strategy work'))\n"
+        "print(app.CORRECT('wht is a donchian chanel'))\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "FREEZE", "TRADELENS_ROOT")} | {
+        "TRADELENS_LLM_BACKEND": "extractive",
+        "HF_HUB_OFFLINE": "1",
+        "GRADIO_ANALYTICS_ENABLED": "False",
+    }
+    out = subprocess.run(
+        [sys.executable, "-I", "-c", code], cwd=staged, env=env, capture_output=True, text=True, timeout=180
+    )
+    assert out.returncode == 0, out.stderr[-3000:]
+    assert out.stdout.strip().splitlines()[-2:] == [
+        "how does the sma crossover strategy work",
+        "wht is a donchian channel",
+    ]
+
+
+def test_staged_spelling_counts_come_from_train_rows_only(staged):
+    import csv
+    import json
+
+    from tradelens import spelling
+
+    counts = json.loads((staged / spelling.TRAIN_COUNTS_PATH).read_text(encoding="utf-8"))
+    assert counts == dict(spelling.train_word_counts(REPO / CFG["intents"]["dataset"]))
+    with open(REPO / CFG["intents"]["dataset"], newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    train_words = {w for r in rows if r["split"] == "train" for w in spelling._WORD.findall(r["text"].lower())}
+    assert set(counts) == train_words
