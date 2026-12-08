@@ -287,7 +287,12 @@ class Pipeline:
         if refuse_p is None:
             refuse_p = settings["refuse_p"]
         if intent == "out_of_scope" and confidence >= refuse_p:
-            return Stage(question, intent, confidence, refusal="out_of_scope")
+            if not self.tool:
+                return Stage(question, intent, confidence, refusal="out_of_scope")
+            from tradelens.tool import is_compare_question
+
+            if not is_compare_question(question):
+                return Stage(question, intent, confidence, refusal="out_of_scope")
 
         if self.tool:
             from tradelens.tool import ToolCard, ToolRefusal

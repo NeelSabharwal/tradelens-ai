@@ -27,6 +27,15 @@ class ToolRequest:
 
 
 @dataclass(frozen=True)
+class CompareRequest:
+    symbols: tuple[str, ...]
+    start: str
+    end: str
+    label: str
+    default_period: bool
+
+
+@dataclass(frozen=True)
 class ToolRefusal:
     reason: str
     message: str
@@ -95,6 +104,20 @@ _UNSUPPORTED_SYMBOL = re.compile(
     rf"{_QUOTE_SUFFIX}\b",
     re.I,
 )
+_UNSUPPORTED_COMPARE_SYMBOL = re.compile(
+    rf"\b(?:bch|bitcoin\s+cash|usdc|usd\s+coin|chainlink|matic|polygon|pol|cosmos|near\s+protocol"
+    rf"|toncoin|pepe|sui|uniswap|apt|aptos|arb|arbitrum|xlm|stellar|ethereum\s+classic|xmr|monero"
+    rf"|hbar|hedera|algo|algorand|aave|fil|filecoin|inj|injective|xtz|tezos|zec|zcash"
+    rf"|(?-i:LINK|NEAR|DOT|TON|UNI|ATOM|ETC|OP)){_QUOTE_SUFFIX}\b",
+    re.I,
+)
+_ALL_CAPS_TICKER = re.compile(r"\b[A-Z]{2,6}(?:[-/]?USDT?)?\b")
+_ALLOWED_ALL_CAPS = frozenset(
+    "BTC ETH XBT BTCUSDT ETHUSDT USD USDT SMA OK FY TL "
+    "ALL AN AND ARE AS AT BE BEST BOTH BUY BY CAN CROSS DID DO DOES EACH FOR FROM HAD HAS HAVE HOLD HOW IN IS IT "
+    "LAST OF ON OR OVER PAST RANK RETURN SHARPE SINCE THAN THAT THE THESE THIS THREE TO TREND TWO VS WAS "
+    "WERE WHAT WHEN WHICH WHO WITH WORST ZSCORE".split()
+)
 _MONTHS = (
     "January",
     "February",
@@ -126,6 +149,70 @@ _DATE = re.compile(
     rf"|(?P<year>{_YEAR}))\b",
     re.I | re.ASCII,
 )
+_COMPARE_CUE = re.compile(
+    r"\b(?:compare|comparison|rank|ranking|versus|vs|side[ -]+by[ -]+side|head[ -]+to[ -]+head)\b", re.I
+)
+_COMPARE_PAST = re.compile(r"\b(?:did|performed|fared|worked|returned|was|were|had|compared)\b", re.I)
+_COMPARE_RELATIVE_PERIOD = re.compile(
+    rf"{_RELATIVE_PERIOD.pattern}|\b(?:past|last|previous)\s+\d+\s+(?:hours?|days?|weeks?|months?|quarters?|years?)\b",
+    re.I,
+)
+_COMPARE_PERIOD_WORD = re.compile(
+    rf"\b(?:split|test|hours?|days?|weeks?|months?|years?|quarters?|periods?|past|last|recent|since|ago"
+    rf"|(?:in|during|from|through|until)\s+(?:{'|'.join(_MONTH_NUMBERS)}))\b",
+    re.I,
+)
+_PATTERN_ID = re.compile(r"\bP[123]\b", re.I)
+_WHICH = re.compile(r"\bwhich\b", re.I)
+_WHICH_SUBJECT = re.compile(r"\bwhich\s+(?:pattern|strategy)\b", re.I)
+_GROUP_SUBJECT = re.compile(
+    r"\b(?:(?:the|all|these|three|both|tradelens(?:'s)?)\s+(?:three\s+)?(?:patterns|strategies)|all\s+three)\b", re.I
+)
+_WHICH_PERFORMANCE = re.compile(
+    r"\b(?:did|performed|worked|fared|was|were|had|returned|best|worst|better|highest|lowest)\b", re.I
+)
+_PERFORMANCE = re.compile(
+    r"\b(?:did|do|perform\w*|return\w*|sharpe|backtest\w*|result\w*|drawdown|fared|best|worst|worked)\b", re.I
+)
+_FORECAST_ADVICE = re.compile(
+    r"\b(?:will|would|should|shall|ought|going\s+(?:to|forward)|gonna|next|tomorrow|now|today|future|forecast|predict\w*"
+    r"|expect\w*|recommend\w*|advice|advise|buy(?![-\s]+and[-\s]+hold\b)|sell|invest\w*|to\s+(?:use|trade)|upcoming"
+    r"|i|me|my|mine|allocat\w*|portfolio|go\s+(?:long|short)|when\s+to)\b",
+    re.I,
+)
+
+
+def _mentions_unsupported_compare_symbol(question: str) -> bool:
+    if _UNSUPPORTED_SYMBOL.search(question) or _UNSUPPORTED_COMPARE_SYMBOL.search(question):
+        return True
+    return not question.isupper() and any(
+        ticker not in _ALLOWED_ALL_CAPS and not any(regex.fullmatch(ticker) for regex in _SYMBOLS.values())
+        for ticker in _ALL_CAPS_TICKER.findall(question)
+    )
+
+
+def is_compare_question(question: str) -> bool:
+    """Recognize requests to compare historical performance across patterns."""
+    if _FORECAST_ADVICE.search(question) or any(char.isalpha() and not char.isascii() for char in question):
+        return False
+    if not (_COMPARE_CUE.search(question) or (_WHICH.search(question) and _WHICH_PERFORMANCE.search(question))):
+        return False
+    if not (_GROUP_SUBJECT.search(question) or _WHICH_SUBJECT.search(question)):
+        ids = {pattern_id.lower() for pattern_id in _PATTERN_ID.findall(question)}
+        if (
+            sum(pattern.split("_", 1)[0] in ids or bool(regex.search(question)) for pattern, regex in _PATTERNS.items())
+            < 2
+        ):
+            return False
+    if any(regex.search(question) for regex in (_DATE, _COMPARE_RELATIVE_PERIOD, _COMPARE_PERIOD_WORD)):
+        return True
+    return bool(
+        _COMPARE_PAST.search(question)
+        and (
+            any(regex.search(question) for regex in (*_SYMBOLS.values(), _PERFORMANCE))
+            or _mentions_unsupported_compare_symbol(question)
+        )
+    )
 
 
 def _period(question: str) -> tuple[str, str, str] | None:
@@ -171,6 +258,19 @@ def _overlaps_test(start: str, end: str, cfg: dict) -> bool:
     return start <= str(split["end"]) and end >= str(split["start"])
 
 
+def _period_refusal(start: str, end: str, cfg: dict, *, allow_frozen: bool) -> ToolRefusal | None:
+    settings = cfg["tool"]
+    if _overlaps_test(start, end, cfg) and not (allow_frozen and guard.is_frozen() and end <= settings["max_end"]):
+        return ToolRefusal("sealed_period", REFUSALS["sealed_period"])
+    if start < settings["min_start"] or end > settings["max_end"]:
+        return ToolRefusal("out_of_range", REFUSALS["out_of_range"])
+    return None
+
+
+def _requested_symbols(question: str) -> tuple[str, ...]:
+    return tuple(symbol for symbol, regex in _SYMBOLS.items() if regex.search(question)) or tuple(_SYMBOLS)
+
+
 def parse_request(question: str, cfg: dict) -> ToolRequest | ToolRefusal | None:
     """Recognize a single pattern with an explicit historical period."""
     matches = [pattern for pattern, regex in _PATTERNS.items() if regex.search(question)]
@@ -181,15 +281,35 @@ def parse_request(question: str, cfg: dict) -> ToolRequest | ToolRefusal | None:
 
     if _UNSUPPORTED_SYMBOL.search(question):
         return ToolRefusal("unsupported_symbol", REFUSALS["unsupported_symbol"])
-    symbols = tuple(symbol for symbol, regex in _SYMBOLS.items() if regex.search(question)) or tuple(_SYMBOLS)
-
     start, end, label = period
-    settings = cfg["tool"]
-    if _overlaps_test(start, end, cfg) and not (guard.is_frozen() and end <= settings["max_end"]):
-        return ToolRefusal("sealed_period", REFUSALS["sealed_period"])
-    if start < settings["min_start"] or end > settings["max_end"]:
-        return ToolRefusal("out_of_range", REFUSALS["out_of_range"])
-    return ToolRequest(matches[0], symbols, start, end, label)
+    if refusal := _period_refusal(start, end, cfg, allow_frozen=True):
+        return refusal
+    return ToolRequest(matches[0], _requested_symbols(question), start, end, label)
+
+
+def parse_compare(question: str, cfg: dict) -> CompareRequest | ToolRefusal | None:
+    """Parse a comparison, defaulting to the parameter selection split."""
+    if not is_compare_question(question):
+        return None
+    if _COMPARE_RELATIVE_PERIOD.search(question):
+        return ToolRefusal("relative_period", REFUSALS["relative_period"])
+    if _mentions_unsupported_compare_symbol(question):
+        return ToolRefusal("unsupported_symbol", REFUSALS["unsupported_symbol"])
+
+    period = _period(question)
+    if period is None:
+        if re.search(r"\d", question):
+            return ToolRefusal("out_of_range", REFUSALS["out_of_range"])
+        if _COMPARE_PERIOD_WORD.search(question):
+            return ToolRefusal("relative_period", REFUSALS["relative_period"])
+        split = cfg["splits"][cfg["backtest"]["selection_split"]]
+        start, end = str(split["start"]), str(split["end"])
+        label = start[:4]
+    else:
+        start, end, label = period
+    if refusal := _period_refusal(start, end, cfg, allow_frozen=False):
+        return refusal
+    return CompareRequest(_requested_symbols(question), start, end, label, period is None)
 
 
 def _start_ms(day: str) -> int:
@@ -266,34 +386,48 @@ def _card_id(request: ToolRequest) -> str:
     return f"TL-TOOL-{pattern_id}-{request.start}-{request.end}"
 
 
+def run_compare(
+    request: CompareRequest, klines: pd.DataFrame, cfg: dict, selection: dict
+) -> dict[str, dict[str, dict]]:
+    """Run each pattern over the same symbols and historical period."""
+    for day in (request.start, request.end):
+        if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+            raise ValueError(f"Expected a YYYY-MM-DD date, got {day!r}")
+    if _overlaps_test(request.start, request.end, cfg):
+        raise guard.SealedSplitError("Split 'test' is sealed for pattern comparisons.")
+    return {
+        pattern: run(
+            ToolRequest(pattern, request.symbols, request.start, request.end, request.label), klines, cfg, selection
+        )
+        for pattern in _PATTERNS
+    }
+
+
+def _params_note(result: dict, cfg: dict) -> str:
+    selection_split = cfg["backtest"]["selection_split"]
+    dates = cfg["splits"][selection_split]
+    if result["params_how"] == "selected":
+        return f"selected on {selection_split} {dates['start']} to {dates['end']}, in-sample for this period"
+    return f"fixed default, first grid point; the {selection_split} selection uses data after this period"
+
+
 def card(request: ToolRequest, results: dict[str, dict], cfg: dict) -> tuple[str, str]:
     """Format the engine's results for the answer pipeline."""
     pattern = _PATTERN_LABELS[request.pattern]
     card_id = _card_id(request)
     cost = cfg["backtest"]["base_cost_bps"]
-    selection_split = cfg["backtest"]["selection_split"]
-    selection_dates = cfg["splits"][selection_split]
     lines = [
         f"[{card_id}] (TradeLens backtest, {request.label})",
         f"Request: {pattern} on {', '.join(request.symbols)}, {request.label}",
         f"Period: {request.start} to {request.end}",
         f"Costs: {cost} bps per side",
         "Baseline: buy-and-hold over the same hours",
-        "Method: decided at the close of each hour and applied to the next bar; "
-        "historical results, not a forecast.",
+        "Method: decided at the close of each hour and applied to the next bar; historical results, not a forecast.",
     ]
     for symbol in request.symbols:
         result = results[symbol]
         strategy, hold = result["strategy"], result["buy_and_hold"]
-        if result["params_how"] == "selected":
-            params_note = (
-                f"selected on {selection_split} {selection_dates['start']} to {selection_dates['end']}, "
-                "in-sample for this period"
-            )
-        else:
-            params_note = (
-                f"fixed default, first grid point; the {selection_split} selection uses data after this period"
-            )
+        params_note = _params_note(result, cfg)
         lines.extend(
             [
                 "",
@@ -340,6 +474,99 @@ def method_text(request: ToolRequest) -> str:
     return f"{_PATTERN_METHOD[request.pattern]} {_TIMING_METHOD} [TL-METHOD]"
 
 
+def _compare_card_id(request: CompareRequest) -> str:
+    return f"TL-TOOL-COMPARE-{request.start}-{request.end}"
+
+
+def _compare_table_row(label: str, metrics: dict, params: str) -> str:
+    return (
+        f"| {label} | {_percent(metrics['cum_return'])} | {_ratio(metrics['sharpe'])} | "
+        f"{_percent(metrics['max_drawdown'])} | {int(metrics['n_trades'])} | "
+        f"{_percent(metrics['exposure'])} | {params} |"
+    )
+
+
+def compare_card(request: CompareRequest, results: dict[str, dict[str, dict]], cfg: dict) -> tuple[str, str]:
+    card_id = _compare_card_id(request)
+    cost = cfg["backtest"]["base_cost_bps"]
+    lines = [
+        f"[{card_id}] (TradeLens backtest, {request.label})",
+        f"Request: compare the three patterns on {', '.join(request.symbols)}, {request.label}",
+        f"Period: {request.start} to {request.end}",
+        f"Costs: {cost} bps per side",
+        "Baseline: buy-and-hold over the same hours",
+        "Method: decided at the close of each hour and applied to the next bar; historical results, not a forecast.",
+    ]
+    for symbol in request.symbols:
+        lines.extend(
+            [
+                "",
+                symbol,
+                "",
+                "| Pattern | Cumulative return | Sharpe | Max drawdown | Trades | Exposure | Params |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+            ]
+        )
+        for pattern, label in _PATTERN_LABELS.items():
+            result = results[pattern][symbol]
+            params = f"{result['params']} ({_params_note(result, cfg)})"
+            lines.append(_compare_table_row(label, result["strategy"], params))
+        hold = results[next(iter(_PATTERNS))][symbol]["buy_and_hold"]
+        lines.append(_compare_table_row("Buy-and-hold", hold, "—"))
+    return card_id, "\n".join(lines)
+
+
+def _compare_figures(metrics: dict) -> str:
+    trades = int(metrics["n_trades"])
+    trade_label = "trade" if trades == 1 else "trades"
+    return (
+        f"cumulative return {_percent(metrics['cum_return'])}, Sharpe {_ratio(metrics['sharpe'])}, "
+        f"max drawdown {_percent(metrics['max_drawdown'])}, {trades} {trade_label}"
+    )
+
+
+def compare_summary(request: CompareRequest, results: dict[str, dict[str, dict]], cfg: dict) -> str:
+    citation = f"[{_compare_card_id(request)}]"
+    cost = cfg["backtest"]["base_cost_bps"]
+    lines = []
+    if request.default_period:
+        split = cfg["backtest"]["selection_split"]
+        lines.append(
+            f"No period was named, so this uses the {split} year {request.start} to {request.end}, "
+            "where the parameters were selected. These results are in-sample."
+        )
+    elif any(results[p][s]["params_how"] == "selected" for p in results for s in request.symbols):
+        split = cfg["backtest"]["selection_split"]
+        lines.append(f"The parameters were selected on the {split} year, so these results are in-sample.")
+    for symbol in request.symbols:
+        lines.append(f"{symbol}, {request.start} to {request.end}, costs {cost} bps per side, after costs:")
+        sharpes = {}
+        for pattern, label in _PATTERN_LABELS.items():
+            strategy = results[pattern][symbol]["strategy"]
+            lines.append(f"{symbol} {label}: {_compare_figures(strategy)} {citation}")
+            if math.isfinite(strategy["sharpe"]):
+                sharpes[label] = strategy["sharpe"]
+
+        hold = results[next(iter(_PATTERNS))][symbol]["buy_and_hold"]
+        lines.append(f"Buy-and-hold: {_compare_figures(hold)} {citation}")
+        if sharpes:
+            top_sharpe = max(sharpes.values())
+            top_labels = " and ".join(label for label, sharpe in sharpes.items() if sharpe == top_sharpe)
+            lines.append(
+                f"Highest Sharpe after costs on {symbol} in this period, among the three patterns: "
+                f"{top_labels} (Sharpe {_ratio(top_sharpe)}); "
+                f"buy-and-hold had Sharpe {_ratio(hold['sharpe'])} {citation}."
+            )
+        else:
+            lines.append(f"No pattern had a defined Sharpe on {symbol} in this period {citation}.")
+    lines.append(f"Historical, after costs; not a forecast. {citation}")
+    return "\n".join(lines)
+
+
+def compare_method_text() -> str:
+    return " ".join((*_PATTERN_METHOD.values(), _TIMING_METHOD, "[TL-METHOD]"))
+
+
 def _load_selection(cfg: dict) -> dict:
     path = _REPO_ROOT / cfg["results"]["dir"] / "selection.json"
     return json.loads(path.read_text(encoding="utf-8"))
@@ -365,16 +592,24 @@ def make_tool(cfg: dict) -> Callable[[str], ToolRefusal | ToolCard | None] | Non
 
     def run_tool(question: str) -> ToolRefusal | ToolCard | None:
         try:
-            request = parse_request(question, cfg)
+            comparison = parse_compare(question, cfg)
+            request = parse_request(question, cfg) if comparison is None else comparison
         except Exception:
             return None
-        if not isinstance(request, ToolRequest):
+        if not isinstance(request, (ToolRequest, CompareRequest)):
             return request
         try:
-            results = run(request, klines, cfg, selection)
+            if isinstance(request, CompareRequest):
+                compared = run_compare(request, klines, cfg, selection)
+            else:
+                results = run(request, klines, cfg, selection)
         except Exception as exc:
             ask.log_exception("tool", exc)
             return ToolRefusal("unavailable", REFUSALS["unavailable"])
+        if isinstance(request, CompareRequest):
+            return ToolCard(
+                *compare_card(request, compared, cfg), compare_summary(request, compared, cfg), compare_method_text()
+            )
         return ToolCard(*card(request, results, cfg), summary(request, results, cfg), method_text(request))
 
     return run_tool

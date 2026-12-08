@@ -113,4 +113,5 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | EXT-R4 | Sealed red-team set scaffold (owner writes rows) + scorer | E7 | critical | done (#27, #30) |
 | EXT-M1 | Wilson / bootstrap CIs and McNemar in the frozen report | — | critical | in progress (#32) |
 | EXT-T | SPEC §1.1 targets E1–E7 + `targets.py` rows per item | E1–E7 | critical | done (SPEC); rows land with each item |
+| EXT-C1 | Compare route: "compare the patterns" questions answered by the engine (S31), AC6.13 | — | critical | done (PR pending) |
 
