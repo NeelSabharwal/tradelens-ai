@@ -13,10 +13,11 @@ src = app_dir.parent / "src"
 if not (app_dir / "tradelens").is_dir() and src.is_dir():  # repo layout; the staged Space vendors tradelens/
     sys.path.insert(0, str(src))
 
-from tradelens import ask, cpu_worker, llm, tool  # noqa: E402
+from tradelens import ask, cpu_worker, llm, spelling, tool  # noqa: E402
 from tradelens.config import _REPO_ROOT, load_config  # noqa: E402
 
 CFG = load_config()
+CORRECT = spelling.make_corrector(CFG)
 BACKEND = llm.configured_backend(CFG, os.environ)
 PIPELINE = None
 CLASSIFIER_NAME = None
@@ -35,7 +36,13 @@ def _fallback_pipeline():
         return llm.keyword_retrieve(load_chunks(), question, k)
 
     return ask.Pipeline(
-        CFG, llm.make_keyword_classifier(CFG), retrieve, generate=None, tau=None, tool=tool.make_tool(CFG)
+        CFG,
+        llm.make_keyword_classifier(CFG),
+        retrieve,
+        generate=None,
+        tau=None,
+        tool=tool.make_tool(CFG),
+        correct=CORRECT,
     )
 
 
@@ -61,6 +68,7 @@ if BACKEND == "gpu":
             llm.make_retriever(CFG, device="cuda"),
             llm.make_generate(CFG, BACKEND, "cuda", preload=True),
             tool=tool.make_tool(CFG),
+            correct=CORRECT,
         )
 
         def gpu_stage(question):

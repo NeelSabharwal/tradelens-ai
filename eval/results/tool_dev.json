@@ -148,8 +148,8 @@
     }
   ],
   "provenance": {
-    "config_hash": "692aa97eeda9e6a855b02af21b9f1738b26e0b0c1e416e9151c52b6186551c3d",
-    "git_commit": "d4fb3d6f55632f08d980bf12a218aff6bdd17663",
+    "config_hash": "a775eb5a58e4ccef2ce9e2814e75c652949d0ed71eb24182c028c728890cf5b0",
+    "git_commit": "41914b4c99b90cdb25ac7e4c8de5290190171538",
     "questions_path": "eval/tool_dev.yaml"
   }
 }

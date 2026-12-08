@@ -9,7 +9,7 @@ from copy import deepcopy
 from functools import partial
 from pathlib import Path
 
-from tradelens import ask, guard, testrun
+from tradelens import ask, guard, spelling, testrun
 from tradelens.config import _REPO_ROOT, load_config
 
 
@@ -88,7 +88,7 @@ def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.P
     classify, classifier_name = llm.make_classifier(cfg)
     retrieve = llm.make_retriever(cfg)
     generate = llm.make_generate(cfg, backend, device)
-    pipeline = ask.Pipeline(cfg, classify, retrieve, generate, tool=run_tool)
+    pipeline = ask.Pipeline(cfg, classify, retrieve, generate, tool=run_tool, correct=spelling.make_corrector(cfg))
     return pipeline, {
         "backend": backend,
         "classifier": classifier_name,

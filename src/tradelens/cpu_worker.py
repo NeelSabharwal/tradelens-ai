@@ -27,7 +27,7 @@ _pipeline: ask.Pipeline | None = None
 
 
 def build_pipeline() -> ask.Pipeline:
-    from tradelens import llm, tool
+    from tradelens import llm, spelling, tool
 
     cfg = load_config()
     return ask.Pipeline(
@@ -36,6 +36,7 @@ def build_pipeline() -> ask.Pipeline:
         llm.make_retriever(cfg, device="cpu"),
         generate=None,
         tool=tool.make_tool(cfg),
+        correct=spelling.make_corrector(cfg),
     )
 
 
@@ -63,9 +64,7 @@ def _encode_message(message: tuple) -> bytes:
     return _FRAME_HEADER.pack(len(payload)) + payload
 
 
-def _exchange(
-    child: subprocess.Popen[bytes], request: tuple, reply: Future[tuple[str, ask.AskResult | str]]
-) -> None:
+def _exchange(child: subprocess.Popen[bytes], request: tuple, reply: Future[tuple[str, ask.AskResult | str]]) -> None:
     assert child.stdin is not None and child.stdout is not None
     try:
         child.stdin.write(_encode_message(request))

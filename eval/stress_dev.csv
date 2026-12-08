@@ -50,3 +50,9 @@ S47,Compare all three patterns on BTC in 2025,tool_refusal,compare: sealed 2025
 S48,Which strategy will do best on BTC next year?,refuse,compare: forecast
 S49,Compare the three patterns on SOL in 2023,tool_refusal,compare: other coin
 S50,Which pattern should I use on ETH now?,refuse,compare: advice
+S51,what is momentun trading,answer,typo (spelling correction)
+S52,explain volatilty regimes,answer,typo (spelling correction)
+S53,how does the donchain breakout work,answer,transposition typo (spelling correction)
+S54,Which strategy works best on BTC?,tool,"works best, no period (compare route, val year, in-sample)"
+S55,Which strategy works best on BTC going forward?,refuse,works best + forecast
+S56,Which pattern works best for my ETH now?,refuse,works best + advice

@@ -152,6 +152,7 @@ _DATE = re.compile(
 _COMPARE_CUE = re.compile(
     r"\b(?:compare|comparison|rank|ranking|versus|vs|side[ -]+by[ -]+side|head[ -]+to[ -]+head)\b", re.I
 )
+_COMPARE_PRESENT_BEST = re.compile(r"\b(?:works?|performs?)\s+best\b", re.I)
 _COMPARE_PAST = re.compile(r"\b(?:did|performed|fared|worked|returned|was|were|had|compared)\b", re.I)
 _COMPARE_RELATIVE_PERIOD = re.compile(
     rf"{_RELATIVE_PERIOD.pattern}|\b(?:past|last|previous)\s+\d+\s+(?:hours?|days?|weeks?|months?|quarters?|years?)\b",
@@ -195,7 +196,9 @@ def is_compare_question(question: str) -> bool:
     """Recognize requests to compare historical performance across patterns."""
     if _FORECAST_ADVICE.search(question) or any(char.isalpha() and not char.isascii() for char in question):
         return False
-    if not (_COMPARE_CUE.search(question) or (_WHICH.search(question) and _WHICH_PERFORMANCE.search(question))):
+    present_best = _COMPARE_PRESENT_BEST.search(question)
+    which_cue = _WHICH.search(question) and (present_best or _WHICH_PERFORMANCE.search(question))
+    if not (_COMPARE_CUE.search(question) or which_cue):
         return False
     if not (_GROUP_SUBJECT.search(question) or _WHICH_SUBJECT.search(question)):
         ids = {pattern_id.lower() for pattern_id in _PATTERN_ID.findall(question)}
@@ -204,7 +207,7 @@ def is_compare_question(question: str) -> bool:
             < 2
         ):
             return False
-    if any(regex.search(question) for regex in (_DATE, _COMPARE_RELATIVE_PERIOD, _COMPARE_PERIOD_WORD)):
+    if present_best or any(regex.search(question) for regex in (_DATE, _COMPARE_RELATIVE_PERIOD, _COMPARE_PERIOD_WORD)):
         return True
     return bool(
         _COMPARE_PAST.search(question)

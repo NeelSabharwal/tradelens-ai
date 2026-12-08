@@ -256,3 +256,9 @@ tool:                        # live backtest tool (owner, 6 Dec 2026); determini
   data_path: artifacts/app/tool_klines.parquet   # warmup/train/val bars only (scripts/build_tool_data.py)
   min_start: "2021-01-01"    # = splits.train.start; warm-up bars are history only
   max_end: "2024-12-31"      # 2025 is the sealed test split; opening it needs FREEZE=1 and the owner, after the quant test run
+
+spelling:
+  # conservative query typo fix before classifier and retrieval (owner, 8 Dec 2026)
+  enabled: true
+  words_path: data/spelling/english_words.txt
+  tie_min_count: 3  # tie-break: the only candidate seen >= this many times in the corpus/train intents wins
