@@ -4,6 +4,15 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q13 — For information: a 7B prompt baseline next to target 2 (blocks: nothing; no answer needed)
+- **Context:** you chose the "Updated bundle" (8 Dec). It adds a Qwen2.5-7B plain-prompt classifier, run through local Ollama with the same prompt and shots as B4.
+- **What changes:** the classifier table gains a row `CMP B4 ollama:qwen2.5:7b-instruct`, on val now and on the test, hard and outsider sets in the one-time test run.
+- **What doesn't:** target 2 ("beats every baseline") stays as written. Its baselines were fixed with the 0.5B/1.5B before results, and CMP rows are excluded from the check. If the 7B scores above the fine-tuned model on the hard set, the report should say so plainly next to target 2.
+- **Your action at freeze:** keep `ollama serve` running with `qwen2.5:7b-instruct` pulled when you run the classifier section. Otherwise the row is skipped, with the reason recorded.
+
+**Answer:** (none needed)
+
+
 ## Answered
 
 ## Q12 — A third test hard-codes the DistilBERT model folder (blocks: nothing; CI is green, the test fails only on a machine with the SetFit checkpoint)
