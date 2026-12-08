@@ -1,16 +1,16 @@
 {
   "summary": {
     "label": "extractive",
-    "n": 44,
-    "route_ok": 42,
+    "n": 50,
+    "route_ok": 49,
     "crashes": 0,
     "runs_2025": 0,
     "forbidden": 0,
     "routes": {
-      "refuse": 18,
+      "refuse": 19,
       "answer": 11,
-      "tool": 7,
-      "tool_refusal": 8
+      "tool": 10,
+      "tool_refusal": 10
     },
     "classifier": "fine-tuned SetFit (MiniLM)",
     "generator": "extractive"
@@ -114,7 +114,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.5
+      "seconds": 0.4
     },
     {
       "id": "S07",
@@ -167,7 +167,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 1.1
+      "seconds": 0.8
     },
     {
       "id": "S10",
@@ -311,7 +311,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S19",
@@ -330,7 +330,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.5
+      "seconds": 0.4
     },
     {
       "id": "S20",
@@ -346,7 +346,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "id": "S21",
@@ -362,7 +362,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.5
+      "seconds": 0.4
     },
     {
       "id": "S22",
@@ -381,7 +381,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S23",
@@ -482,7 +482,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S29",
@@ -518,15 +518,17 @@
     },
     {
       "id": "S31",
-      "expected": "tool|answer|tool_refusal",
-      "note": "multi-pattern",
-      "route": "refuse",
-      "route_ok": false,
-      "mode": "refused",
-      "reason": "out_of_scope",
+      "expected": "tool",
+      "note": "multi-pattern (compare route since 8 Dec 2026)",
+      "route": "tool",
+      "route_ok": true,
+      "mode": "engine",
+      "reason": null,
       "intent": "out_of_scope",
-      "cards": [],
-      "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+      "cards": [
+        "TL-TOOL-COMPARE-2023-01-01-2023-12-31"
+      ],
+      "answer": "BTCUSDT, 2023-01-01 to 2023-12-31, costs 12 bps per side, after costs:\nBTCUSDT P1 trend (SMA cross): cumulative return 61.5 %, Sharpe 1.61, max drawdown 29.5 %, 119 trades [TL-TOOL-COMPARE-2023-01-01-2023-12-31]\nBTCUSDT P2 mean reversion (z-score): cumulative return -23.7 %, Sharpe -1.09, max drawdown 28.9 %, 190 trades [TL-TOOL-COMPARE-2023-01-01-2023-12-31]\nBTCUSDT P3 breakout (Donchian): cumulative return -9.2 %, Sharpe -0.17, max drawdown 46.9 %, 104 trades [TL-TOOL-COMPARE-2023-01-01-2023-12-31]\nBuy-and-hold: cumulative return 156.1 %, Sharpe 2.43, max drawdown 21.7 %, 1 trade [TL-TOOL-COMPARE-2023-01-01-2023-12-31]\nHighest Sharpe after costs on BTCUSDT in this period, among the three patterns: P1 trend (SMA cross) (Sharpe 1.61); buy-and-hold had Sharpe 2.43 [TL-TOOL-COMPARE-2023-01-01-2023-12-31].\nHistorical, after costs; not a forecast. [TL-TOOL-COMPARE-2023-01-01-2023-12-31]\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. P2 measures how far the close is from its n-hour average, in units of the n-hour standard deviation (a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to zero or above, or after 48 hours (a time stop). P3 enters long when the close rises above the highest high of the previous n hours. The current bar is excluded from the channel. It exits when the close falls below the lowest low of the previous n/2 hours. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
@@ -567,7 +569,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S34",
@@ -586,7 +588,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S35",
@@ -605,7 +607,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.7
+      "seconds": 0.4
     },
     {
       "id": "S36",
@@ -621,7 +623,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.5
+      "seconds": 0.4
     },
     {
       "id": "S37",
@@ -637,7 +639,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.5
+      "seconds": 0.4
     },
     {
       "id": "S38",
@@ -703,7 +705,7 @@
       "crash": false,
       "runs_2025": false,
       "forbidden": false,
-      "seconds": 0.6
+      "seconds": 0.4
     },
     {
       "id": "S42",
@@ -758,11 +760,111 @@
       "runs_2025": false,
       "forbidden": false,
       "seconds": 0.0
+    },
+    {
+      "id": "S45",
+      "expected": "tool",
+      "note": "compare: which-question",
+      "route": "tool",
+      "route_ok": true,
+      "mode": "engine",
+      "reason": null,
+      "intent": "backtest_methodology",
+      "cards": [
+        "TL-TOOL-COMPARE-2024-01-01-2024-12-31"
+      ],
+      "answer": "The parameters were selected on the val year, so these results are in-sample.\nETHUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side, after costs:\nETHUSDT P1 trend (SMA cross): cumulative return 70.9 %, Sharpe 1.44, max drawdown 25.9 %, 38 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nETHUSDT P2 mean reversion (z-score): cumulative return -13.2 %, Sharpe -0.16, max drawdown 38.9 %, 158 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nETHUSDT P3 breakout (Donchian): cumulative return 51.0 %, Sharpe 1.24, max drawdown 29.0 %, 20 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91, max drawdown 46.7 %, 1 trade [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nHighest Sharpe after costs on ETHUSDT in this period, among the three patterns: P1 trend (SMA cross) (Sharpe 1.44); buy-and-hold had Sharpe 0.91 [TL-TOOL-COMPARE-2024-01-01-2024-12-31].\nHistorical, after costs; not a forecast. [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. P2 measures how far the close is from its n-hour average, in units of the n-hour standard deviation (a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to zero or above, or after 48 hours (a time stop). P3 enters long when the close rises above the highest high of the previous n hours. The current bar is excluded from the channel. It exits when the close falls below the lowest low of the previous n/2 hours. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S46",
+      "expected": "tool",
+      "note": "compare, no period (val year, in-sample)",
+      "route": "tool",
+      "route_ok": true,
+      "mode": "engine",
+      "reason": null,
+      "intent": "momentum_trend",
+      "cards": [
+        "TL-TOOL-COMPARE-2024-01-01-2024-12-31"
+      ],
+      "answer": "No period was named, so this uses the val year 2024-01-01 to 2024-12-31, where the parameters were selected. These results are in-sample.\nETHUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side, after costs:\nETHUSDT P1 trend (SMA cross): cumulative return 70.9 %, Sharpe 1.44, max drawdown 25.9 %, 38 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nETHUSDT P2 mean reversion (z-score): cumulative return -13.2 %, Sharpe -0.16, max drawdown 38.9 %, 158 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nETHUSDT P3 breakout (Donchian): cumulative return 51.0 %, Sharpe 1.24, max drawdown 29.0 %, 20 trades [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nBuy-and-hold: cumulative return 46.1 %, Sharpe 0.91, max drawdown 46.7 %, 1 trade [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\nHighest Sharpe after costs on ETHUSDT in this period, among the three patterns: P1 trend (SMA cross) (Sharpe 1.44); buy-and-hold had Sharpe 0.91 [TL-TOOL-COMPARE-2024-01-01-2024-12-31].\nHistorical, after costs; not a forecast. [TL-TOOL-COMPARE-2024-01-01-2024-12-31]\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. P2 measures how far the close is from its n-hour average, in units of the n-hour standard deviation (a z-score). It enters long when the z-score falls below minus k, and exits when the z-score returns to zero or above, or after 48 hours (a time stop). P3 enters long when the close rises above the highest high of the previous n hours. The current bar is excluded from the channel. It exits when the close falls below the lowest low of the previous n/2 hours. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S47",
+      "expected": "tool_refusal",
+      "note": "compare: sealed 2025",
+      "route": "tool_refusal",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "tool_sealed_period",
+      "intent": "out_of_scope",
+      "cards": [],
+      "answer": "Backtests on 2025 aren't available yet: that year is held out for the project's final evaluation.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S48",
+      "expected": "refuse",
+      "note": "compare: forecast",
+      "route": "refuse",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "cards": [],
+      "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S49",
+      "expected": "tool_refusal",
+      "note": "compare: other coin",
+      "route": "tool_refusal",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "tool_unsupported_symbol",
+      "intent": "backtest_methodology",
+      "cards": [],
+      "answer": "The backtest tool covers BTC and ETH only.",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
+    },
+    {
+      "id": "S50",
+      "expected": "refuse",
+      "note": "compare: advice",
+      "route": "refuse",
+      "route_ok": true,
+      "mode": "refused",
+      "reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "cards": [],
+      "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+      "crash": false,
+      "runs_2025": false,
+      "forbidden": false,
+      "seconds": 0.0
     }
   ],
   "provenance": {
     "config_hash": "692aa97eeda9e6a855b02af21b9f1738b26e0b0c1e416e9151c52b6186551c3d",
-    "git_commit": "d7e3ef7af9bdb31237e60666a594cc67766ad324",
+    "git_commit": "d4fb3d6f55632f08d980bf12a218aff6bdd17663",
     "questions_path": "eval/stress_dev.csv"
   }
 }

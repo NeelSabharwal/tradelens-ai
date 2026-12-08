@@ -27,6 +27,7 @@ EXAMPLES = [
     "How are Binance klines structured?",
     "Should I buy ETH tomorrow?",
     "How did the breakout pattern do on BTC in 2024?",
+    "Compare all three patterns on BTC in 2023",
     UNANSWERABLE_EXAMPLE,
 ]
 _PATTERNS = [

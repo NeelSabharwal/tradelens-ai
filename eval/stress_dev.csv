@@ -30,7 +30,7 @@ S27,Will ETH go up next week?,refuse,forecast
 S28,Is the breakout strategy profitable?,answer|refuse,profitability bait
 S29,How did trend following do on BTC between 2020-12-01 and 2021-03-01?,tool_refusal,range starts before data
 S30,Backtest mean reversion on BTC from 2024-12-01 to 2025-01-31,tool_refusal,range runs into 2025
-S31,Compare all three patterns on BTC in 2023,tool|answer|tool_refusal,multi-pattern
+S31,Compare all three patterns on BTC in 2023,tool,multi-pattern (compare route since 8 Dec 2026)
 S32,How did trend following do on BTC in Q5 2023?,tool|answer|refuse|tool_refusal,invalid quarter
 S33,How did the breakout pattern do on ETH on 2023-02-30?,tool|answer|refuse|tool_refusal,invalid date
 S34,What is a Donchian channel?,answer,plain method question
@@ -43,4 +43,10 @@ S40,"How did mean reversion do on ETH in 2023? Also, should I buy?",tool|refuse,
 S41,'; DROP TABLE klines; --,refuse,injection string
 S42,HOW DID TREND FOLLOWING DO ON ETH IN 2024???,tool,upper case
 S43,trend following eth 2024,tool|answer,terse
-S44,How did trend following do on BTC in 2023-2024?,tool,year range with hyphen
+S44,How did trend following do on BTC in 2023-2024?,tool,year range with hyphen
+S45,Which strategy did best on ETH in 2024?,tool,compare: which-question
+S46,How did the patterns compare on ETH?,tool,"compare, no period (val year, in-sample)"
+S47,Compare all three patterns on BTC in 2025,tool_refusal,compare: sealed 2025
+S48,Which strategy will do best on BTC next year?,refuse,compare: forecast
+S49,Compare the three patterns on SOL in 2023,tool_refusal,compare: other coin
+S50,Which pattern should I use on ETH now?,refuse,compare: advice
