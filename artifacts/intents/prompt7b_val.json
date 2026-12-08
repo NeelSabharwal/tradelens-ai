@@ -1,0 +1,208 @@
+{
+  "provenance": {
+    "config_hash": "f434d07ee3ca3145e14a27ac15eaebcf9a5de4f295eb7eab7702552669c529d2",
+    "dataset_sha256": "b847ddb398fe2624d0cb8d7e43468ee0f9dfa9d3257412de55d7cdef9e71c4fd",
+    "git_commit": "0eb7807514c6be63b0fac21de10ca75645c6f9c9",
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "rows": [
+    {
+      "accuracy": 0.832579185520362,
+      "confusion": [
+        [
+          36,
+          0,
+          0,
+          0,
+          12,
+          0
+        ],
+        [
+          0,
+          22,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          33,
+          13,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          31,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        [
+          0,
+          9,
+          0,
+          0,
+          0,
+          31
+        ]
+      ],
+      "macro_f1": 0.8311328743604284,
+      "model": "CMP B4",
+      "oos_recall": 0.775,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.8378378378378378,
+          "precision": 0.7209302325581395,
+          "recall": 1.0,
+          "support": 31
+        },
+        "mean_reversion": {
+          "f1": 0.8,
+          "precision": 0.7096774193548387,
+          "recall": 0.9166666666666666,
+          "support": 24
+        },
+        "momentum_trend": {
+          "f1": 0.8470588235294118,
+          "precision": 0.972972972972973,
+          "recall": 0.75,
+          "support": 48
+        },
+        "out_of_scope": {
+          "f1": 0.8611111111111112,
+          "precision": 0.96875,
+          "recall": 0.775,
+          "support": 40
+        },
+        "volatility_regime": {
+          "f1": 0.825,
+          "precision": 1.0,
+          "recall": 0.7021276595744681,
+          "support": 47
+        },
+        "volume_orderflow": {
+          "f1": 0.8157894736842105,
+          "precision": 0.6888888888888889,
+          "recall": 1.0,
+          "support": 31
+        }
+      },
+      "prompt_model": "ollama:qwen2.5:7b-instruct",
+      "shots_per_class": 0,
+      "split": "val"
+    },
+    {
+      "accuracy": 0.9004524886877828,
+      "confusion": [
+        [
+          39,
+          0,
+          0,
+          0,
+          9,
+          0
+        ],
+        [
+          0,
+          22,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          44,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          31,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0,
+          0,
+          32
+        ]
+      ],
+      "macro_f1": 0.8953429286762621,
+      "model": "CMP B4",
+      "oos_recall": 0.8,
+      "per_class": {
+        "backtest_methodology": {
+          "f1": 0.8611111111111112,
+          "precision": 0.7560975609756098,
+          "recall": 1.0,
+          "support": 31
+        },
+        "mean_reversion": {
+          "f1": 0.8148148148148148,
+          "precision": 0.7333333333333333,
+          "recall": 0.9166666666666666,
+          "support": 24
+        },
+        "momentum_trend": {
+          "f1": 0.8863636363636364,
+          "precision": 0.975,
+          "recall": 0.8125,
+          "support": 48
+        },
+        "out_of_scope": {
+          "f1": 0.8888888888888888,
+          "precision": 1.0,
+          "recall": 0.8,
+          "support": 40
+        },
+        "volatility_regime": {
+          "f1": 0.967032967032967,
+          "precision": 1.0,
+          "recall": 0.9361702127659575,
+          "support": 47
+        },
+        "volume_orderflow": {
+          "f1": 0.9538461538461539,
+          "precision": 0.9117647058823529,
+          "recall": 1.0,
+          "support": 31
+        }
+      },
+      "prompt_model": "ollama:qwen2.5:7b-instruct",
+      "shots_per_class": 1,
+      "split": "val"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+model,prompt_model,shots_per_class,split,accuracy,macro_f1,oos_recall
+CMP B4,ollama:qwen2.5:7b-instruct,0,val,0.832579185520362,0.8311328743604284,0.775
+CMP B4,ollama:qwen2.5:7b-instruct,1,val,0.9004524886877828,0.8953429286762621,0.8
