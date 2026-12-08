@@ -292,7 +292,7 @@ def ollama_generate_fn(tag, cfg):
                 "stream": False,
                 "options": {"temperature": 0, "top_k": 1, "seed": 42, "num_predict": max_new_tokens},
             },
-            timeout=120,
+            timeout=900,  # queued behind other local Ollama work on a CPU laptop
         )
         response.raise_for_status()
         return response.json()["message"]["content"].strip()
