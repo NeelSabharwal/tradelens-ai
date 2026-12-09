@@ -784,6 +784,21 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Adversarial review (Codex, same day) and fix round 1:** the first trigger let present-tense advice through ("Which strategy is best for BTC going forward?", "Rank the strategies for allocating my BTC portfolio", a Spanish advice sentence after an English compare), and silently replaced unreadable periods (FY2025, 20250101, "past 48 hours") and unknown coins (BCH, USDC) with defaults. Fixes: the trigger needs a historical anchor (explicit period or past-tense verb); first-person, allocation, "going forward", "ought", "when to", "go long" and non-ASCII letters veto it; unreadable period text and other tickers are refused; ties name every tied pattern; `run_compare` rejects non-canonical dates. So "Compare the patterns on ETH" (no anchor) no longer matches; "How did the patterns compare on ETH?" does and uses the val year (in-sample, stated).
 - **Alternatives:** retrain the classifier with a compare intent (too late before the freeze, changes a graded model); send compare questions to the LLM with three cards (the 6 Dec live checks showed the LLM swaps figures between owners).
 
+## 2026-12-08 — Closed-book vs RAG comparison (reported, no target; owner's "Updated bundle" choice)
+- **Decision:** the same generator answers the same questions twice. The RAG arm uses the app pipeline. The closed-book arm uses the app's prompt rules with no context and no cards (`closed_book.build_prompt`).
+- **Measures:** automatic only, no hand grading, all on the raw generations before any post-check:
+  - unanswerable questions refused (the don't-know sentence; for RAG also a layer-1 or τ refusal);
+  - answerable questions answered;
+  - answers with a number found in no corpus chunk and no results card;
+  - answers with citations, and answers citing an ID that is no real source or card.
+- **Where:** dev, on the 26 questions (`scripts/eval_closed_book_dev.py` → `eval/results/closed_book_dev/`), and in the rag section of the one-time test run as `closed_book`. The test run's evidence includes the archived test cards.
+- **Notes:**
+  - In the test run, the RAG arm calls `pipeline.stage` again. Decoding is greedy, so this repeats the scored generations at extra compute.
+  - A closed-book generation error counts as a refusal, and the error is recorded on that row.
+- **Alternatives:** hand-graded correctness (ruled out: no grading for the owner); the 3B (the app's generator is the 7B dev comparison model; the brief asked for the same 7B).
+- **Dev result (9 Dec, `eval/results/closed_book_dev/ollama-7B-q4.json`, `qwen2.5:7b-instruct`):** unanswerable refused: RAG 6/7, closed-book 5/7; answerable answered: RAG 19/19, closed-book 17/19; answers with unsupported numbers: 0 and 0; answers with citations: RAG 20, closed-book 0; invented citations: 0 and 0. On 26 dev questions the differences are small; the clear one is that only RAG answers can be traced to a source. Reported, no target.
+- **Resumable run:** `--cache <jsonl>` appends each finished generation and a re-run reuses them (greedy, fixed seed). The overnight run died when WSL restarted; the re-run's cache was pushed every ~10 answers and is kept next to the result.
+
 ## 2026-12-08 — Qwen2.5-7B plain-prompt classifier baseline (extra comparison; owner's "Updated bundle" choice)
 - **Decision:** add the 7B as a plain-prompt classifier baseline, run through local Ollama (`qwen2.5:7b-instruct`, Q4_K_M, greedy, seed 42, €0). It uses the same prompt and shots as B4: zero-shot and 1-shot per class on val (`scripts/run_prompt_7b_val.py` → `artifacts/intents/prompt7b_val.*`), and zero-shot in the one-time test run, like the B4 rows there.
 - **Target 2 stays as written.** The baselines were fixed with the 1.5B before any results. The 7B row is named `CMP B4 ollama:qwen2.5:7b-instruct`, and `targets._baseline_comparison` already ignores `CMP` rows (test-checked), so the row is reported next to target 2 but cannot change its status.

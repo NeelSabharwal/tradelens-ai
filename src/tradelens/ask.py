@@ -27,14 +27,18 @@ QUOTA_HEADER = (
 VOLUME_NOTE = "Order-flow analysis is limited to kline taker-buy fields, with no order book or trade-level data."
 CITATION_REMINDER = "End every sentence with the ID of the context block it uses, in brackets, e.g. [QC08]."
 _RESULTS_NUMBERS = "Numbers: copy them exactly from a TL-RESULTS block."
-_SYSTEM = f"""You are TradeLens, a research assistant for historical crypto trading patterns.
+_ROLE = "You are TradeLens, a research assistant for historical crypto trading patterns."
+_NO_CALCULATION = "Never calculate, estimate or invent numbers."
+_NO_ADVICE = "Never predict future prices or give buy/sell advice."
+_DONT_KNOW_INSTRUCTION = f'reply exactly:\n"{DONT_KNOW}"'
+_SENTENCE_LIMIT = "Maximum 5 sentences."
+_SYSTEM = f"""{_ROLE}
 Answer ONLY from the context. Each context block starts with its ID in brackets.
 After every sentence that uses the context, cite the ID like [QC08] or [TL-RESULTS-P2-TEST].
-{_RESULTS_NUMBERS} Never calculate, estimate or invent numbers.
-Never predict future prices or give buy/sell advice.
-If the context does not answer the question, reply exactly:
-"{DONT_KNOW}"
-Maximum 5 sentences."""
+{_RESULTS_NUMBERS} {_NO_CALCULATION}
+{_NO_ADVICE}
+If the context does not answer the question, {_DONT_KNOW_INSTRUCTION}
+{_SENTENCE_LIMIT}"""
 
 _CARDS_BY_INTENT = {
     "momentum_trend": ("P1", "REGIMES"),
@@ -245,6 +249,12 @@ def _normalise_llm_text(raw: str) -> str:
     while (stripped := _strip_markdown_links(text)) != text:
         text = stripped
     return " ".join(_URL.sub("", text).split())
+
+
+def is_dont_know(answer: str) -> bool:
+    """Recognize the refusal in normalized text, including when followed by a citation."""
+    bare = " ".join(_CITATION.sub(" ", answer).split()).rstrip(". ")
+    return answer == DONT_KNOW or bare == DONT_KNOW.rstrip(".")
 
 
 def _clean_citations(text: str, valid_ids: set[str]) -> str:
@@ -464,8 +474,7 @@ class Pipeline:
             return "extractive", self._extractive(stage, unavailable=unavailable), reason
 
         answer = _normalise_llm_text(stage.raw_text)
-        bare = " ".join(_CITATION.sub(" ", answer).split()).rstrip(". ")
-        if answer == DONT_KNOW or bare == DONT_KNOW.rstrip("."):  # 7B dev run: "<don't know> [WP03]"
+        if is_dont_know(answer):
             return "refused", DONT_KNOW, "dont_know"
         answer, reason = _check_answer(answer, stage, self.cfg)
         if reason is None:
