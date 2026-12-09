@@ -20,6 +20,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", help="Filename stem for the JSON report")
     parser.add_argument("generator", metavar="ollama:<tag>")
+    parser.add_argument("--cache", type=Path, help="JSONL of finished generations; a re-run resumes from it")
     args = parser.parse_args()
     if not args.label or args.label in {".", ".."} or Path(args.label).name != args.label:
         parser.error("label must be a filename stem")
@@ -31,7 +32,19 @@ def main() -> int:
     questions, source = rag_eval.load_dev_questions(cfg)
     max_new = cfg["llm"]["max_new_tokens"]
 
+    done = {}
+    if args.cache and args.cache.is_file():  # greedy + fixed seed, so a cached answer equals a re-generated one
+        done = {(r := json.loads(line))["prompt"]: r["answer"] for line in args.cache.read_text().splitlines() if line}
+
     def generate(prompt: str) -> str:
+        if prompt not in done:
+            done[prompt] = _generate(prompt)
+            if args.cache:
+                with args.cache.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({"prompt": prompt, "answer": done[prompt]}) + "\n")
+        return done[prompt]
+
+    def _generate(prompt: str) -> str:
         response = requests.post(
             "http://127.0.0.1:11434/api/chat",
             json={
