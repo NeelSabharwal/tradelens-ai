@@ -1,0 +1,211 @@
+{
+  "provenance": {
+    "config_hash": "a775eb5a58e4ccef2ce9e2814e75c652949d0ed71eb24182c028c728890cf5b0",
+    "git_commit": "7a91a29c2db8d5e5cb7b44a621631ad701a4a4f6",
+    "questions_path": "eval/rag_dev.yaml"
+  },
+  "label": "ollama-7B-q4",
+  "generator": "ollama:qwen2.5:7b-instruct",
+  "rag": {
+    "n": 26,
+    "n_unanswerable": 7,
+    "unanswerable_refused": 6,
+    "answerable_answered": 19,
+    "answers_with_unsupported_numbers": 0,
+    "answers_with_citations": 20,
+    "answers_with_invented_citations": 0
+  },
+  "closed_book": {
+    "n": 26,
+    "n_unanswerable": 7,
+    "unanswerable_refused": 5,
+    "answerable_answered": 17,
+    "answers_with_unsupported_numbers": 0,
+    "answers_with_citations": 0,
+    "answers_with_invented_citations": 0
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "answerable": true,
+      "rag_text": "Data-mining driven research involves identifying statistical anomalies and discontinuities through the analysis of historical data, without necessarily starting with a specific hypothesis [QC05]. This approach contrasts with beginning with a hypothesis, where one might test a specific idea or theory about market behavior [QC05].",
+      "rag_refusal": null,
+      "closed_book_text": "Data-mining driven research involves analyzing large datasets to identify patterns, relationships, and insights without having a preconceived hypothesis. It is often used in fields like finance to uncover hidden trends and opportunities. In contrast, starting with a hypothesis involves forming a specific idea or theory about what you expect to find in the data, which is then tested through analysis. The key difference lies in the approach: data-mining is exploratory, while hypothesis-driven research is confirmatory."
+    },
+    {
+      "id": "D02",
+      "answerable": true,
+      "rag_text": "Common ways to handle outliers include the winsorization method, the interquartile range method, and the factor ranking method [QC04].",
+      "rag_refusal": null,
+      "closed_book_text": "Common ways to handle outliers before fitting a model include identifying and removing them, capping the values at a certain threshold, or transforming the data to reduce the impact of outliers. These methods help improve the accuracy and reliability of the model."
+    },
+    {
+      "id": "D03",
+      "answerable": true,
+      "rag_text": "Walk-forward optimization periodically adjusts the logic or parameters of a strategy to optimize some objective function over a trailing window of time, whereas tuning parameters once over the whole history does not adapt to changing market conditions [QC12]. This means that while walk-forward optimization tailors the strategy to the latest market trends and patterns, a single historical tuning might not perform well in different market environments [QC12].",
+      "rag_refusal": null,
+      "closed_book_text": "Walk-forward optimization involves splitting historical data into training and validation sets, where the model is trained on the training set and validated on the validation set. This process is repeated by moving the validation set forward in time, allowing the model to be continuously re-tuned based on new data. In contrast, tuning parameters once over the whole history means adjusting model parameters using the entire historical dataset at once, without any subsequent re-tuning. This approach can lead to overfitting, as the model may become too closely aligned with historical data and perform poorly on new data."
+    },
+    {
+      "id": "D04",
+      "answerable": true,
+      "rag_text": "Backtests need models of trade fills to accurately simulate the behavior of a real brokerage [QC14]. These models determine the price and quantity of fills, incorporate spread costs, and work with the slippage model to add slippage into the fill price [QC14].",
+      "rag_refusal": null,
+      "closed_book_text": "Backtests need models of trade fills to accurately simulate historical trading scenarios. These models help in understanding how trading strategies would have performed in the past by accounting for the actual execution prices and sizes of trades. Without such models, backtests might overestimate the profitability of strategies due to unrealistic assumptions about trade execution. Accurate trade fill models are crucial for realistic performance evaluation and strategy validation."
+    },
+    {
+      "id": "D05",
+      "answerable": true,
+      "rag_text": "The average true range (ATR) is computed by first calculating the true range (TR) for each period. The true range is the greatest of the following: the difference between the current high and low, the absolute value of the difference between the current high and the previous close, or the absolute value of the difference between the current low and the previous close [WP06]. The ATR is then calculated as an N-period smoothed moving average of these true range values, with Wilder recommending a 14-period smoothing [WP06].",
+      "rag_refusal": null,
+      "closed_book_text": "The Average True Range (ATR) is a technical indicator used to measure market volatility. It is calculated by first determining the True Range (TR) for each period, which is the greatest of the following: the current high minus the current low, the absolute value of the current high minus the previous close, and the absolute value of the current low minus the previous close. The ATR is then the average of these True Ranges over a specified period, typically 14 days."
+    },
+    {
+      "id": "D06",
+      "answerable": true,
+      "rag_text": "Realized variance is the sum of squared returns, which can be daily returns or intraday returns, and it provides a measure of price variation [WP09]. Realized volatility is the square root of the realized variance, or the square root of the RV multiplied by a suitable constant to bring the measure of volatility to an annualized scale [WP09].",
+      "rag_refusal": null,
+      "closed_book_text": "Realized variance is a measure of the actual volatility of an asset over a specific period, calculated as the sum of the squared daily returns. It is an estimate of the asset's true variance based on high-frequency data. Realized volatility, which is the square root of realized variance, provides a more accurate measure of the asset's price variability over time compared to traditional historical volatility measures. Both are used in financial markets to better understand and model the volatility of assets."
+    },
+    {
+      "id": "D07",
+      "answerable": true,
+      "rag_text": "A golden cross occurs when 50 days simple moving average crosses 200 days simple moving average from below [WP03].",
+      "rag_refusal": null,
+      "closed_book_text": "A golden cross in moving-average analysis occurs when a short-term moving average crosses above a long-term moving average. This crossover is often seen as a bullish signal, indicating that the momentum of the asset may be shifting upwards. However, it is important to note that this is a general market indicator and does not guarantee future price movements."
+    },
+    {
+      "id": "D08",
+      "answerable": true,
+      "rag_text": "A hidden Markov model assumes that the system being modeled is a Markov process where the state is unobserved, or hidden, [QC18].",
+      "rag_refusal": null,
+      "closed_book_text": "A hidden Markov model assumes that the market is in one of several regimes, and the transitions between these regimes are probabilistic. The actual regime is not directly observable, but the effects of the regime on observable market data are. This allows the model to infer the likely regime from the observed market data."
+    },
+    {
+      "id": "D09",
+      "answerable": true,
+      "rag_text": "A Binance kline file contains the columns: symbol, open time (milliseconds, UTC), open, high, low, close, volume, close time, quote asset volume, number of trades, taker buy base volume, taker buy quote volume, a missing flag and the split name. [TL-DATA] From January 2025 Binance files use microsecond timestamps; TradeLens converts them to milliseconds. [TL-DATA]",
+      "rag_refusal": null,
+      "closed_book_text": "I don't have that information in the TradeLens sources.\nBinance kline files typically contain columns such as open price, high price, low price, close price, volume, and timestamp.\nThere is no information available regarding changes in timestamps in 2025 in the TradeLens sources."
+    },
+    {
+      "id": "D10",
+      "answerable": true,
+      "rag_text": "The three forms of the efficient-market hypothesis are weak, semi-strong, and strong-form tests [WP13].",
+      "rag_refusal": null,
+      "closed_book_text": "The efficient-market hypothesis (EMH) posits that financial markets are efficient, meaning that asset prices fully reflect all available information. There are three main forms of the EMH:\n\n1. Weak-form efficiency suggests that asset prices fully reflect all past price information.\n2. Semi-strong-form efficiency implies that asset prices fully reflect all publicly available information.\n3. Strong-form efficiency asserts that asset prices fully reflect all information, both public and private."
+    },
+    {
+      "id": "D11",
+      "answerable": true,
+      "rag_text": "A typical mean-reversion algorithm selects assets, computes a measure of deviation from the mean, and enters a contrarian position when the deviation exceeds a threshold [QC08]. It uses stop-losses to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction [QC08].",
+      "rag_refusal": null,
+      "closed_book_text": "A typical mean-reversion algorithm identifies and trades on the assumption that asset prices will revert to their historical average. It buys when prices fall below the mean and sells when prices rise above the mean. A stop-loss is often used to limit potential losses if the trade moves against the position, providing a predefined exit point to prevent further financial loss."
+    },
+    {
+      "id": "D12",
+      "answerable": true,
+      "rag_text": "A series needs to be stationary before trading on its z-score because we can assume that its current statistical properties will remain constant [QC17]. This allows us to predict future values and the error in our forecast [QC17].",
+      "rag_refusal": null,
+      "closed_book_text": "A series needs to be stationary before trading on its z-score to ensure that the statistical properties of the series, such as mean and variance, are constant over time. This is important because non-stationary data can lead to misleading results when applying statistical tests or models. Stationarity allows for the reliable application of techniques like z-score normalization, which standardizes the data for comparison and analysis."
+    },
+    {
+      "id": "D13",
+      "answerable": true,
+      "rag_text": "Slippage can become larger in low-liquidity situations, such as with less-popular and thinly traded cryptocurrencies [WP12]. The size of the order and the market impact contribute to slippage, with larger orders having a greater effect [QC15].",
+      "rag_refusal": null,
+      "closed_book_text": "Slippage is generally larger during periods of high market volatility, as the difference between the expected price and the actual price at which a trade is executed increases. Slippage can also be affected by the size of the trade; larger trades may experience more slippage as they can impact the market price. Liquidity in the market also plays a significant role; in less liquid markets, slippage tends to be higher because it is harder to execute trades without affecting the market price. Trading during market open hours or times of high trading activity can reduce slippage, as more liquidity is available."
+    },
+    {
+      "id": "D14",
+      "answerable": true,
+      "rag_text": "If I optimise parameters over a period and then backtest that same period, that is look-ahead bias because the backtest period becomes part of the in-sample data [QC11].",
+      "rag_refusal": null,
+      "closed_book_text": "Look-ahead bias occurs when you use information that is not available at the time the decision is made during the backtesting process. If you optimize parameters over a period and then immediately backtest the same period, you are inadvertently using future information to inform your decisions, which does not reflect real-world trading conditions where future data is unknown. This can lead to overly optimistic performance metrics that do not generalize to new data."
+    },
+    {
+      "id": "D15",
+      "answerable": true,
+      "rag_text": "To avoid look-ahead bias, trade a dynamic universe of assets and use point-in-time data [QC01]. If point-in-time data is not available for the dataset you use, apply a reporting lag [QC01].",
+      "rag_refusal": null,
+      "closed_book_text": "Backtests in TradeLens, or any similar system, avoid look-ahead bias by using historical data that is only available up to the point in time being tested. This means that when testing a strategy, only data up to the date of the backtest is used to determine the positions. Future data is not considered, ensuring that the strategy would have operated as if it were implemented in the past."
+    },
+    {
+      "id": "D16",
+      "answerable": true,
+      "rag_text": "The Donchian channel was tested extensively using 360 years of exchange data and 4,887 test trades, with the default setting of 20, and it was found to be ineffective [WP05]. In the context of the TradeLens results, the P3 Donchian channel breakout pattern performed with a cumulative return of 58.4% for BTCUSDT and 51.0% for ETHUSDT, but these results are subject to the limitations of the data and past performance may not indicate future results [TL-RESULTS-P3-VAL].",
+      "rag_refusal": null,
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "D17",
+      "answerable": true,
+      "rag_text": "Academic evidence on the effectiveness of technical analysis is mixed [WP14]. Of 95 modern studies, 56 concluded that technical analysis had positive results, although data-snooping bias and other problems make the analysis difficult [WP14]. Some techniques, like Drummond Geometry, attempt to address past data bias by projecting support and resistance levels into the near-term future [WP14].",
+      "rag_refusal": null,
+      "closed_book_text": "The academic evidence on technical analysis is mixed. Some studies suggest that technical analysis can provide some predictive power, while others find little to no evidence supporting its effectiveness. The majority view is that while technical analysis may work in the short term, it is not a reliable strategy for long-term success in the stock or cryptocurrency markets."
+    },
+    {
+      "id": "D18",
+      "answerable": true,
+      "rag_text": "A fast trend follower cannot avoid rising costs by using limit orders instead of market orders, as limit-order execution is detrimental in trend following environments [AX02]. The trend follower faces increased missed-opportunity costs, which scale with the informativeness of the signal [AX02]. Therefore, limit orders re-label costs, turning visible slippage into invisible opportunity loss [AX02].",
+      "rag_refusal": null,
+      "closed_book_text": "A fast trend follower could potentially avoid rising costs by using limit orders instead of market orders. Limit orders allow the trader to specify the price at which they are willing to buy or sell, potentially at a lower cost than market orders, which execute at the current market price. However, the effectiveness of this strategy depends on the market conditions and the speed at which the trend follower can react to price movements. I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "D19",
+      "answerable": true,
+      "rag_text": "The machine-learning strategies performed worse as transaction costs increased. At 10 bp costs, the mean realised return dropped to 65.34, and the Sharpe ratio decreased to 2.30 [AX04].",
+      "rag_refusal": null,
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "DU01",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "no_match",
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "DU02",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "no_match",
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "DU03",
+      "answerable": false,
+      "rag_text": "TradeLens uses K-Means to find market regimes, and for BTCUSDT, it identified two regimes: Volatile flat, choppy (55.7%) and Calm flat, choppy (44.3%) [TL-RESULTS-REGIMES-VAL]. This is similar to the Hidden Markov Model approach, which also segments the market into different states, though the specific methods differ [QC18].",
+      "rag_refusal": null,
+      "closed_book_text": "I don't have that information in the TradeLens sources. K-Means and hidden Markov models can both be used to identify market regimes, but their methods and results may differ. K-Means clustering groups data points into clusters based on their similarity, while a hidden Markov model (HMM) is used to model sequences of observations, inferring the underlying states. Without specific data and analysis, it's not possible to determine if K-Means would find the same market regimes as an HMM on BTC."
+    },
+    {
+      "id": "DU04",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "out_of_scope",
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "DU05",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "no_match",
+      "closed_book_text": "Binance was founded by Changpeng Zhao, also known as CZ, in 2017."
+    },
+    {
+      "id": "DU06",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "out_of_scope",
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    },
+    {
+      "id": "DU07",
+      "answerable": false,
+      "rag_text": null,
+      "rag_refusal": "tool_out_of_range",
+      "closed_book_text": "I don't have that information in the TradeLens sources."
+    }
+  ]
+}

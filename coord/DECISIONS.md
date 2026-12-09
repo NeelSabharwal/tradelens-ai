@@ -796,6 +796,8 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - In the test run, the RAG arm calls `pipeline.stage` again. Decoding is greedy, so this repeats the scored generations at extra compute.
   - A closed-book generation error counts as a refusal, and the error is recorded on that row.
 - **Alternatives:** hand-graded correctness (ruled out: no grading for the owner); the 3B (the app's generator is the 7B dev comparison model; the brief asked for the same 7B).
+- **Dev result (9 Dec, `eval/results/closed_book_dev/ollama-7B-q4.json`, `qwen2.5:7b-instruct`):** unanswerable refused: RAG 6/7, closed-book 5/7; answerable answered: RAG 19/19, closed-book 17/19; answers with unsupported numbers: 0 and 0; answers with citations: RAG 20, closed-book 0; invented citations: 0 and 0. On 26 dev questions the differences are small; the clear one is that only RAG answers can be traced to a source. Reported, no target.
+- **Resumable run:** `--cache <jsonl>` appends each finished generation and a re-run reuses them (greedy, fixed seed). The overnight run died when WSL restarted; the re-run's cache was pushed every ~10 answers and is kept next to the result.
 
 ## 2026-12-08 — Qwen2.5-7B plain-prompt classifier baseline (extra comparison; owner's "Updated bundle" choice)
 - **Decision:** add the 7B as a plain-prompt classifier baseline, run through local Ollama (`qwen2.5:7b-instruct`, Q4_K_M, greedy, seed 42, €0). It uses the same prompt and shots as B4: zero-shot and 1-shot per class on val (`scripts/run_prompt_7b_val.py` → `artifacts/intents/prompt7b_val.*`), and zero-shot in the one-time test run, like the B4 rows there.
