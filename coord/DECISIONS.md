@@ -797,6 +797,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - A closed-book generation error counts as a refusal, and the error is recorded on that row.
 - **Alternatives:** hand-graded correctness (ruled out: no grading for the owner); the 3B (the app's generator is the 7B dev comparison model; the brief asked for the same 7B).
 
+## 2026-12-08 — Qwen2.5-7B plain-prompt classifier baseline (extra comparison; owner's "Updated bundle" choice)
+- **Decision:** add the 7B as a plain-prompt classifier baseline, run through local Ollama (`qwen2.5:7b-instruct`, Q4_K_M, greedy, seed 42, €0). It uses the same prompt and shots as B4: zero-shot and 1-shot per class on val (`scripts/run_prompt_7b_val.py` → `artifacts/intents/prompt7b_val.*`), and zero-shot in the one-time test run, like the B4 rows there.
+- **Target 2 stays as written.** The baselines were fixed with the 1.5B before any results. The 7B row is named `CMP B4 ollama:qwen2.5:7b-instruct`, and `targets._baseline_comparison` already ignores `CMP` rows (test-checked), so the row is reported next to target 2 but cannot change its status.
+- **Test run:** if Ollama is not reachable at freeze time, the row is skipped and `compare_prompt_skipped` records why. The run never fails because of it.
+- **Caveats:** the model is 4-bit quantised and served by llama.cpp, while B4 uses full-precision transformers. Both use the Qwen chat template.
+- **Alternatives:** full-precision 7B in transformers (does not fit in 15 GB RAM); making the 7B a target-2 baseline (would change a fixed target after the fact).
+- **Val result (8 Dec, `artifacts/intents/prompt7b_val.*`):** 0-shot macro-F1 0.831, accuracy 0.833, OOS recall 0.775; 1-shot macro-F1 0.895, accuracy 0.900, OOS recall 0.80. For reference on val: B4 (1.5B, 1-shot) macro-F1 0.862; the deployed SetFit MiniLM 0.877–0.885 (seeds 42–44) with OOS recall 0.95–0.975. So the 7B 1-shot prompt is slightly above SetFit on val macro-F1 but refuses out-of-scope questions less often; the report states both. Target 2 is unchanged.
+
 ## 2026-12-08 — Query spelling fix and "which strategy works best" (owner's "Updated bundle" choice)
 - **Spelling (`src/tradelens/spelling.py`, `spelling:` in config):** before the classifier and retrieval, a token of 4+ letters that is not a known word is replaced by the single nearest known word (optimal string alignment distance 1, or 2 for 8+ letters). When the question changes, the answer starts with "Interpreted as: …".
   - Never changed: tokens with digits, all-caps tokens (tickers, IDs), dates, numbers, any question with a non-ASCII character, inflections or prefix variants of the token (trade/trading, restricted/unrestricted), and British/American variants (optimise/optimize).

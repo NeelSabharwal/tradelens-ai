@@ -274,6 +274,44 @@ def qwen_generate_fn(model_name, cfg):
     return generate
 
 
+_OLLAMA_URL = "http://127.0.0.1:11434"
+
+
+def ollama_generate_fn(tag, cfg):
+    """Build a greedy chat generator backed by local Ollama."""
+    max_new_tokens = cfg["classifier"]["prompt_max_new_tokens"]
+
+    def generate(prompt):
+        import requests
+
+        response = requests.post(
+            f"{_OLLAMA_URL}/api/chat",
+            json={
+                "model": tag,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+                "options": {"temperature": 0, "top_k": 1, "seed": 42, "num_predict": max_new_tokens},
+            },
+            timeout=900,  # queued behind other local Ollama work on a CPU laptop
+        )
+        response.raise_for_status()
+        return response.json()["message"]["content"].strip()
+
+    return generate
+
+
+def ollama_available(tag) -> bool:
+    """Check whether local Ollama serves the requested model tag."""
+    try:
+        import requests
+
+        response = requests.get(f"{_OLLAMA_URL}/api/tags", timeout=2)
+        response.raise_for_status()
+        return any(model["name"] == tag for model in response.json()["models"])
+    except Exception:
+        return False
+
+
 def apply_fallback(probs, classes, threshold, fallback_label):
     """Return the routed labels and their original maximum softmax scores."""
     probs = np.asarray(probs)
@@ -374,6 +412,7 @@ _RUNTIME_ONLY_KEYS = {  # settings that never change the deployed checkpoint's w
     "latency_target_ms",
     "curve_sizes",
     "prompt_models",
+    "compare_prompt_ollama",
     "prompt_max_new_tokens",
     "out_dir",
 }

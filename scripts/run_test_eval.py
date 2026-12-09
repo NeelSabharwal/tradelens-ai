@@ -162,9 +162,19 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         generate = im.qwen_generate_fn(model_name, cfg)
         return im.PromptClassifier(generate, cfg).predict(texts)
 
+    def predict_ollama(tag, texts):
+        generate = im.ollama_generate_fn(tag, cfg)
+        return im.PromptClassifier(generate, cfg).predict(texts)
+
+    compare_prompt_skipped = []
     if not args.skip_prompt:
         for model_name in settings["prompt_models"]:
             models[f"B4 {model_name}"] = partial(predict_prompt, model_name)
+        for tag in settings.get("compare_prompt_ollama", []):
+            if im.ollama_available(tag):
+                models[f"CMP B4 ollama:{tag}"] = partial(predict_ollama, tag)
+            else:
+                compare_prompt_skipped.append({"tag": tag, "reason": "ollama unavailable"})
 
     target = im.target_settings(cfg)
     base = _REPO_ROOT / target["model_dir"]
@@ -280,6 +290,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         "t2_note": "The owner's question set is empty." if hard.empty else None,
         "checkpoints": checkpoints,
         "prompts_skipped": args.skip_prompt,
+        "compare_prompt_skipped": compare_prompt_skipped,
         "latency": latency,
         "latency_path": _relative(latency_path) if latency is not None else None,
         "error_sheet": error_path,
